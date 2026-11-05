@@ -394,6 +394,23 @@ at its first event is 1/2.98 within three standard errors over 2000 runs, which 
 the next reaction method; `S:t = -beta*S*I/N` is read as flows; a concern cannot sum over another concern's
 attribute) and the series extraction of `Visualization` (`VisualizationSpecTest`).
 
+`GoldenTrajectoriesTest` is the safety net of changes that should not change behavior, such as
+refactorings. It runs the four scripts of the paper (`src/test/resources/golden/Model1.st` to `Model4.st`,
+copied from the artifacts repository) and compares their trajectories, at 36 times from day 0 to day 1500,
+with the trajectories the paper reports (`generated/kendrick-trajectories` of the artifacts repository,
+JKendrick v0.2.6), to 1e-9 of the largest value of each compartment: room for the rounding of reordered
+floating-point operations, not for a change. It also pins, as exact counts, what the paper's trajectories
+do not see: the draws of the three stochastic solvers on Model 1 (200 days, two runs with seed 42) and on
+Model 4 (the first day for Gillespie's and the next reaction methods; 1500 days by tau-leaping with seed 1,
+the first of the ten runs of Section 5.2 of the paper); the order of the 990 transitions of Model 4, which
+decides which transition a draw selects; and a seasonal force of infection, which only the next reaction
+method and the sub-steps of a step exercise (Model 1 over 30 days: next reaction, tau-leaping and Runge-Kutta
+with four sub-steps). A last test checks that the command line writes `Trajectory.toCsv()`, the format the
+artifacts read. After a deliberate change of behavior, regenerate the references with
+`mvn test -Dtest=GoldenTrajectoriesTest -Dgolden.update=true` (the run then fails, so that a forgotten switch
+cannot turn the net off), review `git diff`, regenerate `generated/kendrick-trajectories` in the artifacts
+repository, check that the paper's numbers still hold, and say in the commit why the references changed.
+
 ## Publications
 
 See [Mikal Ziane's web page](https://perso.lip6.fr/Mikal.Ziane/). The Kendrick project (Pharo
