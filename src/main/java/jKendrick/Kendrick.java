@@ -21,12 +21,17 @@ import org.knowm.xchart.XYChart;
 /**
  * Entry point of the DSL pipeline: script -> AST -> ground model -> trajectories.
  *
- * <p>Command line: {@code java -cp ... jKendrick.Kendrick model.kendrick [--csv out.csv] [--png
- * out.png] [--show]} runs the script's Simulation entity and prints the totals per status (and
- * species) at the last time. {@code --csv} writes the full trajectory of the first run; {@code
- * --png} draws the script's Visualization entities (one file per entity when there are several,
- * suffixed with the entity's name) and {@code --show} opens them in windows. Without a
- * Visualization entity the chart shows one curve per status.
+ * <p>Command line:
+ *
+ * <pre>
+ * java -cp ... jKendrick.Kendrick model.kendrick [--csv out.csv] [--png out.png] [--show]
+ * </pre>
+ *
+ * It runs the script's Simulation entity and prints the totals per status (and species) at the last
+ * time. {@code --csv} writes the full trajectory of the first run; {@code --png} draws the script's
+ * Visualization entities (one file per entity when there are several, suffixed with the entity's
+ * name) and {@code --show} opens them in windows. Without a Visualization entity the chart shows
+ * one curve per status.
  */
 public final class Kendrick {
     private Kendrick() {}

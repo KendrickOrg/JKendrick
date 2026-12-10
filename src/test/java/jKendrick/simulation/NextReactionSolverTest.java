@@ -21,12 +21,14 @@ class NextReactionSolverTest {
     static final int RUNS = 200;
 
     static String decay(String rate, String solver) {
-        return "KModel Decay\n"
-                + "    attribute: #(status in (A B));\n"
-                + "    parameters: #(r);\n"
-                + "    transitions: #(A -- r --> B).\n"
-                + "Composition C model: 'Decay'.\n"
-                + "Scenario Sc on: 'C'; r: "
+        return """
+        KModel Decay
+            attribute: #(status in (A B));
+            parameters: #(r);
+            transitions: #(A -- r --> B).
+        Composition C model: 'Decay'.
+        Scenario Sc on: 'C'; r: \
+        """
                 + (rate.matches("[0-9.]+") ? rate : "#(" + rate + ")")
                 + "; A: "
                 + N
@@ -198,15 +200,17 @@ class NextReactionSolverTest {
     @Test
     void sirEpidemicWithSeasonalForcingIsCloseToTheOdeOnAverage() {
         String sir =
-                "KModel SIR\n"
-                        + "    attribute: #(status in (S I R));\n"
-                        + "    parameters: #(beta gamma lambda);\n"
-                        + "    lambda: #(beta*(1+0.5*cos(t/10))*I/N);\n"
-                        + "    transitions: #(S -- lambda --> I. I -- gamma --> R).\n"
-                        + "Composition C model: 'SIR'.\n"
-                        + "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 9900; I: 100.\n"
-                        + "Simulation Sim solver: 'nextReaction'; scenario: 'Sc'; from: 0; to: 60;"
-                        + " step: 1; runs: 20; seed: 7.\n";
+                """
+                KModel SIR
+                    attribute: #(status in (S I R));
+                    parameters: #(beta gamma lambda);
+                    lambda: #(beta*(1+0.5*cos(t/10))*I/N);
+                    transitions: #(S -- lambda --> I. I -- gamma --> R).
+                Composition C model: 'SIR'.
+                Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 9900; I: 100.
+                Simulation Sim solver: 'nextReaction'; scenario: 'Sc'; \
+                from: 0; to: 60; step: 1; runs: 20; seed: 7.
+                """;
         GroundModel model = Kendrick.load(sir);
         List<Trajectory> runs = Kendrick.run(model);
         double meanR60 = 0;

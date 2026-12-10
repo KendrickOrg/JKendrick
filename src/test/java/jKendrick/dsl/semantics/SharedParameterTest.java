@@ -19,15 +19,15 @@ class SharedParameterTest {
                     "KModel SIR",
                     "    attribute: #(status in (S I R));",
                     "    parameters: #(beta gamma mu);",
-                    "    transitions: #(S -- beta*I/N --> I. I -- gamma --> R. status -- mu -->"
-                            + " Empty. Empty -- mu*N --> S.).",
+                    "    transitions: #(S -- beta*I/N --> I. I -- gamma --> R."
+                            + " status -- mu --> Empty. Empty -- mu*N --> S.).",
                     "KModel Species",
                     "    attribute: #(species in (humans birds));",
                     "    parameters: #(mu).",
                     "Composition M model: 'SIR'; model: 'Species'.",
                     "Scenario Scr on: 'M'; beta: 0.5; gamma: 0.1; mu: 0.01; S: 99; I: 1.",
-                    "Simulation Sim solver: 'rungeKutta'; scenario: 'Scr'; from: 0; to: 10; step:"
-                            + " 1.");
+                    "Simulation Sim solver: 'rungeKutta'; scenario: 'Scr';"
+                            + " from: 0; to: 10; step: 1.");
 
     @Test
     void aParameterDeclaredByTwoConcernsIsRejected() {

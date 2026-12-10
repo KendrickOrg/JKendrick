@@ -13,9 +13,10 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Integrates the composed models with a fixed-step RK4 and compares the totals at t = 1500 days
- * with the results of the hand-written MATLAB versions of the same models (paper repository, {@code
- * matlab models/M1..M4}, run with Octave 8.4 and ode45). The MATLAB models write the combined ODE
- * system by hand; here it is produced by the tensor sum of the concerns.
+ * with the results of the hand-written MATLAB versions of the same models, run with Octave 8.4 and
+ * ode45. The MATLAB versions are {@code matlab models/M1..M4} in the artifacts repository
+ * (KendrickOrg/Kendrick-separation-of-concerns-artifacts). They write the combined ODE system by
+ * hand; here it is produced by the tensor sum of the concerns.
  */
 class GroundModelSimulationTest {
 

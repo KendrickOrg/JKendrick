@@ -190,9 +190,9 @@ public final class Concern {
 
     /**
      * A transition {@code source -- rate --> target} between two values of the concern's attribute.
-     * A null {@code source} is a birth from the outside, whose rate is absolute; a null {@code
-     * target} is a death to the outside. Otherwise the rate is per capita of the source
-     * compartment.
+     * A null {@code source} is an inflow (a birth) from the outside, at an absolute rate. A null
+     * {@code target} is an outflow (a death) to the outside. Otherwise the rate is per capita of
+     * the source compartment.
      */
     public static final class LocalTransition {
         /** Null for a birth (from the outside). */

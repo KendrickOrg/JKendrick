@@ -10,8 +10,8 @@ import java.util.Map;
 /**
  * The value of a parameter in a ground model: a function of the compartment and of the bound
  * variables (a functional rate in the sense of stochastic automata networks), given either as a
- * constant, as a table indexed by attributes ({@code mu_species: #(...)}) or by variables ({@code
- * beta_ki: #(...)}), or as a formula ({@code lambda_pk: #(sum_ ...)}).
+ * constant, as a table indexed by attributes ({@code mu_species: #(...)}) or by bound variables
+ * ({@code beta_ki: #(...)}), or as a formula ({@code lambda_pk: #(sum_ ...)}).
  */
 public interface ParameterValue {
 
@@ -26,9 +26,8 @@ public interface ParameterValue {
     double at(List<String> referenceValues, Context context);
 
     /**
-     * The value compiled for the context's compartment and variable values (see {@link
-     * RateCompiler}); a constant unless the parameter is a formula that depends on the state or the
-     * time.
+     * The value compiled, by {@link RateCompiler}, for the context's compartment and variable
+     * values; a constant unless the parameter is a formula that depends on the state or the time.
      */
     Compiled compile(List<String> referenceValues, Context context, RateCompiler.Reads reads);
 
@@ -140,8 +139,9 @@ public interface ParameterValue {
     }
 
     /**
-     * A formula over bound variables, e.g. {@code lambda_pk: #(sum_ (i in species) beta_ki * I_ip /
-     * N_ip)}.
+     * A formula over zero or more bound variables. A concern's default formula has none, as in
+     * {@code lambda: #(beta*I/N)}. A scenario formula may have several: Model 3 binds k and p in
+     * {@code lambda_pk: #(sum_ (i in species) beta_ki*I_ip/N_ip)}.
      */
     final class Formula implements ParameterValue {
         public final List<IndexSpec> specs;

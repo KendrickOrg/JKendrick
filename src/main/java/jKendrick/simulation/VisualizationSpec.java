@@ -27,9 +27,9 @@ import java.util.Map;
  *     title: 'Avian influenza'.  -- optional (no title by default)
  * </pre>
  *
- * A data name is an attribute value ({@code I}) optionally followed by attribute names ({@code
- * I_species}, {@code I_species_zone}): the series are the totals of the compartments with that
- * value, one per combination of the listed attributes' values, summed over the attributes not
+ * A data name is an attribute value ({@code I}) optionally followed by attribute names, as in
+ * {@code I_species} or {@code I_species_zone}: the series are the totals of the compartments with
+ * that value, one per combination of the listed attributes' values, summed over the attributes not
  * listed. Without {@code data:}, there is one series per value of the model's first attribute (the
  * statuses of the core concern).
  */

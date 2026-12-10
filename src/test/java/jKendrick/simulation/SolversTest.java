@@ -24,15 +24,17 @@ class SolversTest {
 
     /** SIR with the transition syntax, so that the stochastic solvers apply. */
     static final String SIR =
-            "KModel SIR\n"
-                + "    attribute: #(status in (S I R));\n"
-                + "    parameters: #(beta gamma lambda);\n"
-                + "    lambda: #(beta*I/N);\n"
-                + "    transitions: #(S -- lambda --> I. I -- gamma --> R).\n"
-                + "Composition C model: 'SIR'.\n"
-                + "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 990; I: 10.\n"
-                + "Simulation Sim solver: 'gillespie'; scenario: 'Sc'; from: 0; to: 60; step: 1;"
-                + " runs: 20; seed: 7.\n";
+            """
+            KModel SIR
+                attribute: #(status in (S I R));
+                parameters: #(beta gamma lambda);
+                lambda: #(beta*I/N);
+                transitions: #(S -- lambda --> I. I -- gamma --> R).
+            Composition C model: 'SIR'.
+            Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 990; I: 10.
+            Simulation Sim solver: 'gillespie'; scenario: 'Sc'; \
+            from: 0; to: 60; step: 1; runs: 20; seed: 7.
+            """;
 
     @Test
     void theSimulationEntityDrivesTheRun() throws IOException {
@@ -117,9 +119,12 @@ class SolversTest {
     @Test
     void stochasticSolversRefuseEquationsThatAreNotFlows() {
         String script =
-                "KModel A attribute: #(status in (S I)); parameters: #(beta);\n"
-                        + "    equations: #(S:t=0 - beta*I. I:t=beta*I).\n"
-                        + "Composition C model: 'A'.\nScenario Sc on: 'C'; beta: 1; S: 10; I: 1.\n";
+                """
+                KModel A attribute: #(status in (S I)); parameters: #(beta);
+                    equations: #(S:t=0 - beta*I. I:t=beta*I).
+                Composition C model: 'A'.
+                Scenario Sc on: 'C'; beta: 1; S: 10; I: 1.
+                """;
         GroundModel groundModel = Kendrick.load(script);
         IllegalStateException ex =
                 assertThrows(

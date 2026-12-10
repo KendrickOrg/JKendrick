@@ -93,8 +93,8 @@ class SecondReviewTest {
                         "        R:t = gamma*I.).",
                         "Composition C model: 'SIR'.",
                         "Scenario Sc on: 'C'; beta: 2; gamma: 1; S: 99; I: 1.",
-                        "Simulation Sim solver: 'gillespie'; scenario: 'Sc'; from: 0; to: 5; step:"
-                                + " 1; runs: 2; seed: 1.");
+                        "Simulation Sim solver: 'gillespie'; scenario: 'Sc';"
+                                + " from: 0; to: 5; step: 1; runs: 2; seed: 1.");
         GroundModelHolder holder = new GroundModelHolder(script);
         Concern sir = holder.concern();
         assertFalse(sir.definedByOdesOnly(), "the equations should be read as flows");
@@ -114,8 +114,8 @@ class SecondReviewTest {
                             + " topology: #(complete); transitionRate: #(sum_ (x in status) rho).",
                         "Composition C model: 'SIR'; model: 'Zone'.",
                         "Scenario Sc on: 'C'; beta: 1; rho: 0.1; S_a: 10.",
-                        "Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step:"
-                                + " 1.");
+                        "Simulation Sim solver: 'rungeKutta'; scenario: 'Sc';"
+                                + " from: 0; to: 1; step: 1.");
         SemanticException e =
                 assertThrows(
                         SemanticException.class,

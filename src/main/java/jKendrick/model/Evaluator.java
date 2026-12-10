@@ -20,8 +20,8 @@ import java.util.Map;
  *       owner's attribute for {@code N}); an indexed name fixes only the attributes its indices
  *       mention and sums over the others.
  *   <li>An index token is an attribute name (value taken from the current compartment), an
- *       attribute value ({@code free}, {@code 1}) or a run of bound single-letter variables ({@code
- *       ip}).
+ *       attribute value ({@code free}, {@code 1}) or a run of bound single-letter variables, such
+ *       as {@code ip}.
  *   <li>{@code sum_ (i in a) e} sums e over the values of attribute a.
  * </ul>
  */

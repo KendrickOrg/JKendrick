@@ -21,11 +21,13 @@ class ValidationSetTest {
     static final double TOLERANCE = 1e-12;
 
     static String sir(String extra) {
-        return "KModel SIR\n"
-                + "    attribute: #(status in (S I R));\n"
-                + "    parameters: #(beta gamma lambda);\n"
-                + "    lambda: #(beta*I/N);\n"
-                + "    transitions: #(S -- lambda --> I. I -- gamma --> R).\n"
+        return """
+        KModel SIR
+            attribute: #(status in (S I R));
+            parameters: #(beta gamma lambda);
+            lambda: #(beta*I/N);
+            transitions: #(S -- lambda --> I. I -- gamma --> R).
+        """
                 + extra
                 + "Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.\n";
     }
@@ -76,10 +78,12 @@ class ValidationSetTest {
         GroundModel groundModel =
                 Kendrick.load(
                         sir(
-                                "KModel Species attribute: #(species in (humans birds)).\n"
-                                    + "Composition C model: 'SIR'; model: 'Species'.\n"
-                                    + "Scenario Sc on: 'C'; beta: 0; gamma_species: #(0.25 0.1);"
-                                    + " S_species: #(100 100); I_species: #(10 20).\n"));
+                                """
+                                KModel Species attribute: #(species in (humans birds)).
+                                Composition C model: 'SIR'; model: 'Species'.
+                                Scenario Sc on: 'C'; beta: 0; gamma_species: #(0.25 0.1); \
+                                S_species: #(100 100); I_species: #(10 20).
+                                """));
         double[] state = groundModel.initialState();
         // dR/dt = gamma_species * I_species: 0.25 * 10 and 0.1 * 20
         assertEquals(
@@ -108,13 +112,13 @@ class ValidationSetTest {
         GroundModel groundModel =
                 Kendrick.load(
                         sir(
-                                "KModel Species attribute: #(species in (humans birds)).\n"
-                                    + "Composition C model: 'SIR'; model: 'Species'.\n"
-                                    + "Scenario Sc on: 'C'; var: #((k in species) (i in species));"
-                                    + " gamma: 0;\n"
-                                    + "    beta_ki: #(#(0.5 0.1) #(0.2 0.3)); lambda_k: #(sum_ (i"
-                                    + " in species) beta_ki*I_i/N_i);\n"
-                                    + "    S_species: #(90 180); I_species: #(10 20).\n"));
+                                """
+KModel Species attribute: #(species in (humans birds)).
+Composition C model: 'SIR'; model: 'Species'.
+Scenario Sc on: 'C'; var: #((k in species) (i in species)); gamma: 0;
+    beta_ki: #(#(0.5 0.1) #(0.2 0.3)); lambda_k: #(sum_ (i in species) beta_ki*I_i/N_i);
+    S_species: #(90 180); I_species: #(10 20).
+"""));
         double[] state = groundModel.initialState();
         // lambda_humans = 0.5 * 10/100 + 0.1 * 20/200 = 0.06; lambda_birds = 0.2 * 10/100 +
         // 0.3 * 20/200 = 0.05
@@ -139,19 +143,18 @@ class ValidationSetTest {
     @Test
     void mixedInheritedAndAcquiredEntryStatesPlaceTheBirthsPerZoneAmongTheFree() {
         String si =
-                "KModel SI\n"
-                    + "    attribute: #(status in (S I));\n"
-                    + "    parameters: #(beta mu);\n"
-                    + "    transitions: #(S -- beta*I/N --> I. Empty -- mu*N --> S. status -- mu"
-                    + " --> Empty).\n"
-                    + "KModel Zone attribute: #(zone in (a b)).\n"
-                    + "KModel Isolation attribute: #(isolation in (free isolated)); entry:"
-                    + " #(free).\n"
-                    + "Composition C model: 'SI'; model: 'Zone'; model: 'Isolation'.\n"
-                    + "Scenario Sc on: 'C'; beta: 0.5; mu: 0.1; I: 0;\n"
-                    + "    S_a_free: 80; S_a_isolated: 20; S_b_free: 40; S_b_isolated: 10.\n"
-                    + "Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step:"
-                    + " 1.\n";
+                """
+KModel SI
+    attribute: #(status in (S I));
+    parameters: #(beta mu);
+    transitions: #(S -- beta*I/N --> I. Empty -- mu*N --> S. status -- mu --> Empty).
+KModel Zone attribute: #(zone in (a b)).
+KModel Isolation attribute: #(isolation in (free isolated)); entry: #(free).
+Composition C model: 'SI'; model: 'Zone'; model: 'Isolation'.
+Scenario Sc on: 'C'; beta: 0.5; mu: 0.1; I: 0;
+    S_a_free: 80; S_a_isolated: 20; S_b_free: 40; S_b_isolated: 10.
+Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.
+""";
         GroundModel groundModel = Kendrick.load(si);
         double[] state = groundModel.initialState();
         // zone a: births mu * N_a = 10 enter S_a_free; deaths 8 among the free and 2
@@ -191,15 +194,16 @@ class ValidationSetTest {
     @Test
     void twoTransitionsBetweenTheSameCompartmentsStayTwoEventsWhoseRatesAdd() {
         String two =
-                "KModel SI\n"
-                    + "    attribute: #(status in (S I));\n"
-                    + "    parameters: #(beta lambda iota);\n"
-                    + "    lambda: #(beta*I/N);\n"
-                    + "    transitions: #(S -- lambda --> I. S -- iota --> I).\n"
-                    + "Composition C model: 'SI'.\n"
-                    + "Scenario Sc on: 'C'; beta: 0.5; iota: 0.02; S: 90; I: 10.\n"
-                    + "Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step:"
-                    + " 1.\n";
+                """
+                KModel SI
+                    attribute: #(status in (S I));
+                    parameters: #(beta lambda iota);
+                    lambda: #(beta*I/N);
+                    transitions: #(S -- lambda --> I. S -- iota --> I).
+                Composition C model: 'SI'.
+                Scenario Sc on: 'C'; beta: 0.5; iota: 0.02; S: 90; I: 10.
+                Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.
+                """;
         GroundModel groundModel = Kendrick.load(two);
         double[] state = groundModel.initialState();
         // lambda = 0.5 * 10 / 100 = 0.05: two events S -> I, rates 0.05 and 0.02, dS/dt =
@@ -218,15 +222,16 @@ class ValidationSetTest {
     @Test
     void twoCoincidentTermsOfEquationsInFlowFormAreTwoEvents() {
         String two =
-                "KModel SI\n"
-                    + "    attribute: #(status in (S I));\n"
-                    + "    parameters: #(beta lambda iota);\n"
-                    + "    lambda: #(beta*I/N);\n"
-                    + "    equations: #(S:t=0 - lambda*S - iota*S. I:t=lambda*S + iota*S).\n"
-                    + "Composition C model: 'SI'.\n"
-                    + "Scenario Sc on: 'C'; beta: 0.5; iota: 0.02; S: 90; I: 10.\n"
-                    + "Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step:"
-                    + " 1.\n";
+                """
+                KModel SI
+                    attribute: #(status in (S I));
+                    parameters: #(beta lambda iota);
+                    lambda: #(beta*I/N);
+                    equations: #(S:t=0 - lambda*S - iota*S. I:t=lambda*S + iota*S).
+                Composition C model: 'SI'.
+                Scenario Sc on: 'C'; beta: 0.5; iota: 0.02; S: 90; I: 10.
+                Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.
+                """;
         GroundModel groundModel = Kendrick.load(two);
         double[] state = groundModel.initialState();
         assertEquals(
@@ -254,13 +259,17 @@ class ValidationSetTest {
     @Test
     void theCompositionInTheOtherOrderIsTheSameModelUpToThePermutationOfTheCompartments() {
         String zones =
-                "KModel Zones\n"
-                        + "    attribute: #(zone in (a b));\n"
-                        + "    parameters: #(rho);\n"
-                        + "    transitions: #(a -- rho --> b. b -- 2*rho --> a).\n";
+                """
+                KModel Zones
+                    attribute: #(zone in (a b));
+                    parameters: #(rho);
+                    transitions: #(a -- rho --> b. b -- 2*rho --> a).
+                """;
         String scenario =
-                "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; rho: 0.1; S_zone: #(80 40); I_zone:"
-                        + " #(10 20); R: 0.\n";
+                """
+                Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; rho: 0.1; S_zone: #(80 40); \
+                I_zone: #(10 20); R: 0.
+                """;
         GroundModel groundModel1 =
                 Kendrick.load(
                         sir(zones + "Composition C model: 'SIR'; model: 'Zones'.\n" + scenario));

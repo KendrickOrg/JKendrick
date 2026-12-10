@@ -44,9 +44,9 @@ public final class Trajectory {
     }
 
     /**
-     * Totals over the compartments that agree on the given attributes, e.g. {@code
-     * aggregate("status", "species")} gives one series per (status, species), summed over the
-     * zones. The keys are the values joined by underscores.
+     * Totals over the compartments that agree on the given attributes. For instance, the call
+     * {@code aggregate("status", "species")} gives one series per (status, species), summed over
+     * the zones. The keys are the values joined by underscores.
      */
     public Map<String, double[]> aggregate(String... attributes) {
         Map<String, double[]> series = new LinkedHashMap<>();

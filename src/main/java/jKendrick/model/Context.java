@@ -16,8 +16,9 @@ import java.util.Set;
  *       unindexed names are localized to it ({@code S} means "the sibling of the current
  *       compartment with status S").
  *   <li>{@code owner} is J, the concern the expression belongs to, or null; {@code N} in an owner's
- *       expression sums over the owner's attribute, the other attributes being those of {@code
- *       current}. Scenario formulas have no owner and must index their names.
+ *       expression sums over the owner's attribute, the other attributes being fixed to those of
+ *       {@code current}, except those of F, summed out for an inflow. Scenario formulas have no
+ *       owner and must index their names.
  *   <li>{@code variableValues} is rho: it maps single-letter variables ({@code (k in species)}) to
  *       attribute values.
  *   <li>{@code summed} is F, the attributes summed out (empty except for an inflow).

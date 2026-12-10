@@ -25,8 +25,8 @@ class FormulaCycleTest {
                         + "\n"
                         + scenario
                         + "\n"
-                        + "Simulation Sim solver: 'rungeKutta'; scenario: 'Scr'; from: 0; to: 10;"
-                        + " step: 1.";
+                        + "Simulation Sim solver: 'rungeKutta'; scenario: 'Scr';"
+                        + " from: 0; to: 10; step: 1.";
         return assertThrows(
                 SemanticException.class,
                 () -> ModelBuilder.build(KendrickParserFacade.parse(script, "cycle.kendrick")));
@@ -54,9 +54,11 @@ class FormulaCycleTest {
         String script =
                 SIR
                         + "\n"
-                        + "Scenario Scr on: 'M'; gamma: 0.1; beta: #(gamma*3); S: 99; I: 1.\n"
-                        + "Simulation Sim solver: 'rungeKutta'; scenario: 'Scr'; from: 0; to: 10;"
-                        + " step: 1.";
+                        + """
+                        Scenario Scr on: 'M'; gamma: 0.1; beta: #(gamma*3); S: 99; I: 1.
+                        Simulation Sim solver: 'rungeKutta'; scenario: 'Scr'; \
+                        from: 0; to: 10; step: 1.\
+                        """;
         ModelBuilder.build(KendrickParserFacade.parse(script, "nocycle.kendrick"));
     }
 }

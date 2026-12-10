@@ -137,8 +137,8 @@ public final class Ast {
 
     /**
      * {@code topology: #(ring oneWay)}: a named graph over the attribute's values ({@code ring},
-     * {@code line}, {@code complete}), with an optional direction ({@code oneWay} or {@code
-     * twoWay}, the default).
+     * {@code line}, {@code complete}), with an optional direction, {@code oneWay} or {@code twoWay}
+     * (the default).
      */
     public static final class Topology extends Node {
         public final String kind;
@@ -372,12 +372,12 @@ public final class Ast {
     // ------------------------------------------------------------------ names
 
     /**
-     * An underscored name split at its underscores: {@code beta_ki} is base {@code beta} with
-     * indices {@code ["ki"]}; {@code I_ip_free} is base {@code I} with indices {@code ["ip",
-     * "free"]}. Each index is either a run of bound single-letter variables (e.g. {@code ki}), an
-     * attribute name (e.g. {@code species}), or an attribute value (e.g. {@code free}, {@code 1});
-     * telling them apart needs the scenario's bindings and the composed model, so it is left to the
-     * semantic layer.
+     * An underscored name split at its underscores: {@code beta_ki} is base {@code beta}, indices
+     * {@code ["ki"]}; {@code I_ip_free} is base {@code I}, indices {@code ["ip", "free"]}. Each
+     * index is either a run of bound single-letter variables (e.g. {@code ki}), an attribute name
+     * (e.g. {@code species}), or an attribute value (e.g. {@code free}, {@code 1}); telling them
+     * apart needs the scenario's bindings and the composed model, so it is left to the semantic
+     * layer.
      */
     public static final class Indexed {
         public final String base;

@@ -16,8 +16,8 @@ import java.util.Map;
  *
  * <ul>
  *   <li>A term {@code -T} in the equation of X and the same term {@code +T} in the equation of Y is
- *       the transition X --> Y; its per-capita rate is T with one factor X removed ({@code
- *       -lambda*S} in S and {@code +lambda*S} in E give {@code S -- lambda --> E}).
+ *       the transition X --> Y; its per-capita rate is T with one factor X removed (for example,
+ *       {@code -lambda*S} in S and {@code +lambda*S} in E give {@code S -- lambda --> E}).
  *   <li>A term {@code -T} in X matched by no {@code +T} is a death, X --> outside, at per-capita
  *       rate T/X.
  *   <li>A term {@code +T} matched by no {@code -T} is a birth, outside --> Y, at absolute rate T

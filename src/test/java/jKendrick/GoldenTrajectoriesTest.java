@@ -45,9 +45,9 @@ import org.junit.jupiter.params.provider.ValueSource;
  * <p>The deterministic values may move by {@link #RELATIVE_TOLERANCE}; the stochastic values are
  * counts and must be equal. After a deliberate change of behavior, regenerate the references with
  * {@code mvn test -Dtest=GoldenTrajectoriesTest -Dgolden.update=true} (the run then fails, so that
- * a forgotten switch cannot turn the net off), review {@code git diff}, regenerate {@code
- * generated/kendrick-trajectories} in the artifacts repository, check that the paper's numbers
- * still hold, and say in the commit why the references changed.
+ * a forgotten switch cannot turn the net off), review {@code git diff}, regenerate the directory
+ * {@code generated/kendrick-trajectories} in the artifacts repository, check that the paper's
+ * numbers still hold, and say in the commit why the references changed.
  */
 class GoldenTrajectoriesTest {
 
@@ -223,8 +223,8 @@ class GoldenTrajectoriesTest {
     }
 
     /**
-     * {@link #sampled} for every run, each row prefixed by its run number in a first column {@code
-     * run}.
+     * {@link #sampled} for every run, each row prefixed by its run number in a first column named
+     * {@code run}.
      */
     private static String sampledRuns(List<Trajectory> runs, double[] times) {
         StringBuilder csv = new StringBuilder();
@@ -260,8 +260,8 @@ class GoldenTrajectoriesTest {
     }
 
     /**
-     * A CSV reference, compared value by value within {@code relativeTolerance} (see {@link
-     * #RELATIVE_TOLERANCE}).
+     * A CSV reference, compared value by value within the given {@code relativeTolerance} (see
+     * {@link #RELATIVE_TOLERANCE}).
      */
     private static void assertMatchesReference(String name, String actual, double relativeTolerance)
             throws IOException {

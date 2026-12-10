@@ -114,8 +114,8 @@ final class Quadrature {
     }
 
     /**
-     * The smallest x in [t0, horizon] such that the integral of f over [t0, x] reaches {@code
-     * target}, or +infinity when the integral over [t0, horizon] stays below it.
+     * The smallest x in [t0, horizon] such that the integral of f over [t0, x] reaches the given
+     * {@code target}, or +infinity when the integral over [t0, horizon] stays below it.
      */
     static double timeToReach(
             DoubleUnaryOperator f, double t0, double target, double horizon, double h) {

@@ -7,8 +7,8 @@ import java.util.List;
  * Runs a ground model from {@code from} to {@code to}, recording the state every {@code step}.
  *
  * <p>Deterministic solvers integrate {@link GroundModel#derivatives(double, double[])} and return
- * one trajectory; stochastic solvers simulate the composed CTMC through {@link
- * GroundModel#transitions()} and return one trajectory per run.
+ * one trajectory. Stochastic solvers simulate the composed CTMC, whose transitions are given by
+ * {@link GroundModel#transitions()}, and return one trajectory per run.
  */
 public interface Solver {
 

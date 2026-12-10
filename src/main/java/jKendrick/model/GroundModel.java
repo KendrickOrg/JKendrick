@@ -280,8 +280,8 @@ public final class GroundModel {
     }
 
     /**
-     * Propensities of all transitions, written into {@code propensities} (of length {@code
-     * transitions().size()}).
+     * Propensities of all transitions, written into the array {@code propensities} (of length
+     * {@code transitions().size()}).
      */
     public void propensities(double t, double[] state, double[] propensities) {
         if (compiledRates == null) {

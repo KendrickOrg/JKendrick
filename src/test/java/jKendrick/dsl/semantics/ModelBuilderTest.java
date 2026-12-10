@@ -300,11 +300,14 @@ class ModelBuilderTest {
 
     @Test
     void equationsNotInFlowFormKeepTheOdeReadingOnly() {
+        // the outflow of S is not proportional to S
         String script =
-                "KModel A attribute: #(status in (S I)); parameters: #(beta);\n"
-                        + "    equations: #(S:t=0 - beta*I. I:t=beta*I).\n" // the outflow of S is
-                        // not proportional to S
-                        + "Composition C model: 'A'.\nScenario Sc on: 'C'; beta: 1; S: 10; I: 1.\n";
+                """
+                KModel A attribute: #(status in (S I)); parameters: #(beta);
+                    equations: #(S:t=0 - beta*I. I:t=beta*I).
+                Composition C model: 'A'.
+                Scenario Sc on: 'C'; beta: 1; S: 10; I: 1.
+                """;
         GroundModel groundModel = ModelBuilder.build(KendrickParserFacade.parse(script));
         assertTrue(groundModel.composed.concerns.get(0).definedByOdesOnly());
         assertEquals(0, groundModel.transitions().size());
@@ -312,12 +315,14 @@ class ModelBuilderTest {
         assertEquals(-1.0, derivatives[0], 1e-12);
         assertEquals(1.0, derivatives[1], 1e-12);
         // the same term with the same sign in two equations makes the pairing ambiguous:
-        // ODE reading only
+        // ODE reading only (+beta*S in I and in R)
         String ambiguous =
-                "KModel A attribute: #(status in (S I R)); parameters: #(beta);\n"
-                        + "    equations: #(S:t=0 - beta*S. I:t=beta*S. R:t=beta*S).\n" // +beta*S
-                        // in I and in R
-                        + "Composition C model: 'A'.\nScenario Sc on: 'C'; beta: 1; S: 10; I: 1.\n";
+                """
+                KModel A attribute: #(status in (S I R)); parameters: #(beta);
+                    equations: #(S:t=0 - beta*S. I:t=beta*S. R:t=beta*S).
+                Composition C model: 'A'.
+                Scenario Sc on: 'C'; beta: 1; S: 10; I: 1.
+                """;
         GroundModel ambiguousModel = ModelBuilder.build(KendrickParserFacade.parse(ambiguous));
         assertTrue(ambiguousModel.composed.concerns.get(0).definedByOdesOnly());
         assertEquals(0, ambiguousModel.transitions().size());
@@ -331,11 +336,12 @@ class ModelBuilderTest {
     @Test
     void emptyDenotesTheOutsideInTheTransitionSyntax() {
         String script =
-                "KModel A attribute: #(status in (S I)); parameters: #(beta mu);\n"
-                    + "    transitions: #(S -- beta --> I. status -- mu --> Empty. Empty -- mu*N"
-                    + " --> S).\n"
-                    + "Composition C model: 'A'.\n"
-                    + "Scenario Sc on: 'C'; beta: 0.5; mu: 0.1; S: 90; I: 10.\n";
+                """
+                KModel A attribute: #(status in (S I)); parameters: #(beta mu);
+                    transitions: #(S -- beta --> I. status -- mu --> Empty. Empty -- mu*N --> S).
+                Composition C model: 'A'.
+                Scenario Sc on: 'C'; beta: 0.5; mu: 0.1; S: 90; I: 10.
+                """;
         GroundModel groundModel = ModelBuilder.build(KendrickParserFacade.parse(script));
         assertEquals(4, groundModel.transitions().size()); // S->I, S->out, I->out, out->S
         double[] derivatives = groundModel.derivatives(0, groundModel.initialState());
@@ -346,16 +352,22 @@ class ModelBuilderTest {
     @Test
     void inflowsLandOnTheEntryValueAndAreBornFromTheWholePopulation() throws IOException {
         String sir =
-                "KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma mu);\n"
-                    + "  transitions: #(Empty -- mu*N --> S. status -- mu --> Empty. S -- beta*I/N"
-                    + " --> I. I -- gamma --> R).\n";
+                """
+                KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma mu);
+                  transitions: #(Empty -- mu*N --> S. status -- mu --> Empty. \
+                S -- beta*I/N --> I. I -- gamma --> R).
+                """;
         String age =
-                "KModel Age attribute: #(age in (young old)); parameters: #(a); %s transitions:"
-                        + " #(young -- a --> old).\n";
+                """
+                KModel Age attribute: #(age in (young old)); parameters: #(a); %s \
+                transitions: #(young -- a --> old).
+                """;
         String rest =
-                "Composition C model: 'SIR'; model: 'Age'.\n"
-                        + "Scenario Sc on: 'C'; beta: 1; gamma: 0.1; mu: 0.01; a: 0.02; S_age: #(60"
-                        + " 30); I_age: #(5 5).\n";
+                """
+                Composition C model: 'SIR'; model: 'Age'.
+                Scenario Sc on: 'C'; beta: 1; gamma: 0.1; mu: 0.01; a: 0.02; \
+                S_age: #(60 30); I_age: #(5 5).
+                """;
         // without entry, age is inherited: one birth per age class, proportional to its population
         GroundModel inherited =
                 ModelBuilder.build(KendrickParserFacade.parse(sir + String.format(age, "") + rest));
@@ -413,9 +425,11 @@ class ModelBuilderTest {
                         () ->
                                 ModelBuilder.build(
                                         KendrickParserFacade.parse(
-                                                "KModel A entry: #(x); parameters: #(p).\n"
-                                                        + "Composition C model: 'A'.\n"
-                                                        + "Scenario Sc on: 'C'; p: 1.\n")));
+                                                """
+                                                KModel A entry: #(x); parameters: #(p).
+                                                Composition C model: 'A'.
+                                                Scenario Sc on: 'C'; p: 1.
+                                                """)));
         assertTrue(e.getMessage().contains("entry without attribute"), e.getMessage());
     }
 
@@ -436,10 +450,12 @@ class ModelBuilderTest {
     @Test
     void topologiesDenoteTheirAdjacencyMatrices() throws IOException {
         String head =
-                "KModel Z attribute: #(zone in (range 1 4)); parameters: #(rho); transitionRate:"
-                        + " #(rho); topology: #(%s).\n"
-                        + "Composition C model: 'Z'.\n"
-                        + "Scenario Sc on: 'C'; rho: 1.\n";
+                """
+                KModel Z attribute: #(zone in (range 1 4)); parameters: #(rho); \
+                transitionRate: #(rho); topology: #(%s).
+                Composition C model: 'Z'.
+                Scenario Sc on: 'C'; rho: 1.
+                """;
         assertEquals(List.of("1>2", "2>3", "3>4", "4>1"), arcs(String.format(head, "ring oneWay")));
         assertEquals(
                 List.of("1>2", "1>4", "2>1", "2>3", "3>2", "3>4", "4>1", "4>3"),
@@ -474,8 +490,8 @@ class ModelBuilderTest {
         String both =
                 head.replace(
                         "topology: #(%s)",
-                        "topology: #(ring); connectionMatrix: #(#(0 1 0 0) #(0 0 1 0) #(0 0 0 1)"
-                                + " #(1 0 0 0))");
+                        "topology: #(ring); connectionMatrix:"
+                                + " #(#(0 1 0 0) #(0 0 1 0) #(0 0 0 1) #(1 0 0 0))");
         e =
                 assertThrows(
                         SemanticException.class,
@@ -499,10 +515,12 @@ class ModelBuilderTest {
     @Test
     void aConcernMayNotDependOnAnotherOne() {
         String script =
-                "KModel A attribute: #(status in (S I)); parameters: #(beta); transitions: #(S --"
-                        + " beta*humans --> I).\n"
-                        + "Composition C model: 'A'.\n"
-                        + "Scenario Sc on: 'C'; beta: 1.\n";
+                """
+                KModel A attribute: #(status in (S I)); parameters: #(beta); \
+                transitions: #(S -- beta*humans --> I).
+                Composition C model: 'A'.
+                Scenario Sc on: 'C'; beta: 1.
+                """;
         SemanticException e =
                 assertThrows(
                         SemanticException.class,
@@ -513,11 +531,13 @@ class ModelBuilderTest {
     @Test
     void arrayShapesMustMatchTheAttributes() {
         String script =
-                "KModel A attribute: #(status in (S I)); parameters: #(beta); transitions: #(S --"
-                        + " beta --> I).\n"
-                        + "KModel B attribute: #(species in (h b)).\n"
-                        + "Composition C model: 'A'; model: 'B'.\n"
-                        + "Scenario Sc on: 'C'; beta_species: #(1 2 3).\n";
+                """
+                KModel A attribute: #(status in (S I)); parameters: #(beta); \
+                transitions: #(S -- beta --> I).
+                KModel B attribute: #(species in (h b)).
+                Composition C model: 'A'; model: 'B'.
+                Scenario Sc on: 'C'; beta_species: #(1 2 3).
+                """;
         SemanticException e =
                 assertThrows(
                         SemanticException.class,
@@ -530,10 +550,12 @@ class ModelBuilderTest {
     @Test
     void unknownTargetsAreReported() {
         String script =
-                "KModel A attribute: #(status in (S I)); parameters: #(beta); transitions: #(S --"
-                        + " beta --> I).\n"
-                        + "Composition C model: 'A'.\n"
-                        + "Scenario Sc on: 'C'; gamma: 1.\n";
+                """
+                KModel A attribute: #(status in (S I)); parameters: #(beta); \
+                transitions: #(S -- beta --> I).
+                Composition C model: 'A'.
+                Scenario Sc on: 'C'; gamma: 1.
+                """;
         SemanticException e =
                 assertThrows(
                         SemanticException.class,
@@ -546,8 +568,12 @@ class ModelBuilderTest {
     @Test
     void theSameAttributeValueMayNotBelongToTwoConcerns() {
         String script =
-                "KModel A attribute: #(status in (S I)).\nKModel B attribute: #(other in (I J)).\n"
-                        + "Composition C model: 'A'; model: 'B'.\nScenario Sc on: 'C'.\n";
+                """
+                KModel A attribute: #(status in (S I)).
+                KModel B attribute: #(other in (I J)).
+                Composition C model: 'A'; model: 'B'.
+                Scenario Sc on: 'C'.
+                """;
         assertThrows(
                 SemanticException.class,
                 () -> ModelBuilder.build(KendrickParserFacade.parse(script)));
@@ -555,13 +581,16 @@ class ModelBuilderTest {
 
     @Test
     void semanticErrorsAreLocatedInTheScript() {
-        // the faulty assignment is on line 4, column 22; the faulty transition on line 1, column 77
+        // the backslash joins the first two lines of the block into line 1 of the script, where the
+        // faulty transition starts at column 77; the faulty assignment is on line 4, column 22
         String script =
-                "KModel A attribute: #(status in (S I)); parameters: #(beta); transitions: #(S --"
-                        + " beta --> I).\n"
-                        + "Composition C model: 'A'.\n"
-                        + "Scenario Sc on: 'C';\n"
-                        + "    beta: 1;         gamma: 1.\n";
+                """
+                KModel A attribute: #(status in (S I)); parameters: #(beta); \
+                transitions: #(S -- beta --> I).
+                Composition C model: 'A'.
+                Scenario Sc on: 'C';
+                    beta: 1;         gamma: 1.
+                """;
         SemanticException e =
                 assertThrows(
                         SemanticException.class,
@@ -579,7 +608,10 @@ class ModelBuilderTest {
         String twice =
                 script.replace(
                         "Composition C model: 'A'.",
-                        "KModel A attribute: #(x in (a b)).\nComposition C model: 'A'.");
+                        """
+                        KModel A attribute: #(x in (a b)).
+                        Composition C model: 'A'.\
+                        """);
         e =
                 assertThrows(
                         SemanticException.class,
@@ -592,13 +624,21 @@ class ModelBuilderTest {
         List<String> bad =
                 List.of(
                         // no composition
-                        "KModel A attribute: #(status in (S I)).\nScenario Sc on: 'C'.\n",
+                        """
+                        KModel A attribute: #(status in (S I)).
+                        Scenario Sc on: 'C'.
+                        """,
                         // no scenario
-                        "KModel A attribute: #(status in (S I)).\n" + "Composition C model: 'A'.\n",
+                        """
+                        KModel A attribute: #(status in (S I)).
+                        Composition C model: 'A'.
+                        """,
                         // the composition names an undefined concern
-                        "KModel A attribute: #(status in (S I)).\n"
-                                + "Composition C model: 'X'.\n"
-                                + "Scenario Sc on: 'C'.\n");
+                        """
+                        KModel A attribute: #(status in (S I)).
+                        Composition C model: 'X'.
+                        Scenario Sc on: 'C'.
+                        """);
         for (String script : bad) {
             assertThrows(
                     SemanticException.class,
@@ -607,9 +647,11 @@ class ModelBuilderTest {
         }
         Ast.Script ok =
                 KendrickParserFacade.parse(
-                        "KModel A attribute: #(status in (S I)).\n"
-                                + "Composition C model: 'A'.\n"
-                                + "Scenario Sc on: 'C'.\n");
+                        """
+                        KModel A attribute: #(status in (S I)).
+                        Composition C model: 'A'.
+                        Scenario Sc on: 'C'.
+                        """);
         assertEquals(2, ModelBuilder.build(ok).dimension());
     }
 }

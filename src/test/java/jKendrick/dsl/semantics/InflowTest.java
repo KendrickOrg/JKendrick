@@ -36,8 +36,8 @@ class InflowTest {
                         + "\n"
                         + tail
                         + "\n"
-                        + "Simulation Sim solver: 'rungeKutta'; scenario: 'Scr'; from: 0; to: 1;"
-                        + " step: 1.";
+                        + "Simulation Sim solver: 'rungeKutta'; scenario: 'Scr';"
+                        + " from: 0; to: 1; step: 1.";
         return ModelBuilder.build(KendrickParserFacade.parse(script, "inflow.kendrick"));
     }
 
@@ -69,8 +69,8 @@ class InflowTest {
                                 "\n",
                                 "KModel Zone attribute: #(zone in (1 2)).",
                                 "Composition M model: 'SI'; model: 'Zone'.",
-                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0; S_zone: #(100"
-                                        + " 50); I: 0."));
+                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0;"
+                                        + " S_zone: #(100 50); I: 0."));
         // zone 1: births mu*N_1 = 10, deaths mu*S_1 = 10; zone 2: 5 and 5. N is the
         // local population.
         assertEquals(10.0 - 10.0, derivative(model, "status", "S", "zone", "1"), 1e-12);
@@ -88,8 +88,8 @@ class InflowTest {
                                 "    attribute: #(isolation in (free isolated));",
                                 "    entry: #(free).",
                                 "Composition M model: 'SI'; model: 'Isolation'.",
-                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0; S_isolation:"
-                                        + " #(100 50); I: 0."));
+                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0;"
+                                        + " S_isolation: #(100 50); I: 0."));
         // all births (mu * (100 + 50) = 15) enter S_free; deaths are local: 10 among the free, 5
         // among the isolated
         assertEquals(
@@ -109,8 +109,8 @@ class InflowTest {
                                 "KModel Isolation",
                                 "    attribute: #(isolation in (free isolated)).",
                                 "Composition M model: 'SI'; model: 'Isolation'.",
-                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0; S_isolation:"
-                                        + " #(100 50); I: 0."));
+                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0;"
+                                        + " S_isolation: #(100 50); I: 0."));
         // the attribute is then inherited: the isolated population breeds isolated newborns, the
         // error of Model 4
         assertEquals(
@@ -135,8 +135,8 @@ class InflowTest {
                                 "KModel Isolation",
                                 "    attribute: #(isolation in (free isolated)); inherited.",
                                 "Composition M model: 'SI'; model: 'Isolation'.",
-                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0; S_isolation:"
-                                        + " #(100 50); I: 0."));
+                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0;"
+                                        + " S_isolation: #(100 50); I: 0."));
         assertEquals(
                 10.0 - 10.0, derivative(groundModel, "status", "S", "isolation", "free"), 1e-12);
         assertEquals(
@@ -155,8 +155,8 @@ class InflowTest {
                                 "    attribute: #(isolation in (free isolated)); entry: #(free);"
                                         + " inherited.",
                                 "Composition M model: 'SI'; model: 'Isolation'.",
-                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0; S_isolation:"
-                                        + " #(100 50); I: 0."));
+                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0;"
+                                        + " S_isolation: #(100 50); I: 0."));
         assertTrue(message.contains("inherited"), message);
     }
 
@@ -186,8 +186,8 @@ class InflowTest {
                                 "    attribute: #(isolation in (free isolated));",
                                 "    entry: #(free).",
                                 "Composition M model: 'SI'; model: 'Isolation'.",
-                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0; S: 150; I:"
-                                        + " 0."));
+                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0;"
+                                        + " S: 150; I: 0."));
         double[] state = spread.initialState();
         assertEquals(
                 75.0,
@@ -211,8 +211,8 @@ class InflowTest {
                                 "    attribute: #(isolation in (free isolated));",
                                 "    entry: #(free).",
                                 "Composition M model: 'SI'; model: 'Isolation'.",
-                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0; S_free: 150; I:"
-                                        + " 0."));
+                                "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0;"
+                                        + " S_free: 150; I: 0."));
         assertTrue(placed.warnings.isEmpty(), placed.warnings.toString());
         assertEquals(
                 150.0,

@@ -47,10 +47,12 @@ class RateCompilerTest {
         // an equation not in flow form (the concern keeps its ODE reading) and a
         // time-dependent rate
         String script =
-                "KModel A attribute: #(status in (S I)); parameters: #(beta);\n"
-                        + "    equations: #(S:t=0 - beta*I*sin(t). I:t=beta*I*sin(t)).\n"
-                        + "Composition C model: 'A'.\n"
-                        + "Scenario Sc on: 'C'; beta: 0.3; S: 10; I: 4.\n";
+                """
+                KModel A attribute: #(status in (S I)); parameters: #(beta);
+                    equations: #(S:t=0 - beta*I*sin(t). I:t=beta*I*sin(t)).
+                Composition C model: 'A'.
+                Scenario Sc on: 'C'; beta: 0.3; S: 10; I: 4.
+                """;
         GroundModel model = Kendrick.load(script);
         double[] derivatives = model.derivatives(2.0, new double[] {10, 4});
         assertEquals(-0.3 * 4 * Math.sin(2.0), derivatives[0], 1e-12);
@@ -106,11 +108,13 @@ class RateCompilerTest {
                     0, model.timeDependent().length, "the four models have no time-dependent rate");
         }
         String timed =
-                "KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma lambda);\n"
-                        + "    lambda: #(beta*(1+cos(t))*I/N);\n"
-                        + "    transitions: #(S -- lambda --> I. I -- gamma --> R).\n"
-                        + "Composition C model: 'SIR'.\n"
-                        + "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 990; I: 10.\n";
+                """
+                KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma lambda);
+                    lambda: #(beta*(1+cos(t))*I/N);
+                    transitions: #(S -- lambda --> I. I -- gamma --> R).
+                Composition C model: 'SIR'.
+                Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 990; I: 10.
+                """;
         GroundModel model = Kendrick.load(timed);
         assertEquals(1, model.timeDependent().length);
         assertTrue(

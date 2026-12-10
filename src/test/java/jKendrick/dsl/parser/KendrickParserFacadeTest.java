@@ -14,8 +14,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Parses the four models of the paper (copied from the paper repository, {@code kendrick
- * models/Model*.st}) and checks the shape of the resulting AST.
+ * Parses the scripts of the four models of the paper and checks the shape of the resulting AST. The
+ * scripts are copies of {@code kendrick models/Model*.st} in the artifacts repository
+ * (KendrickOrg/Kendrick-separation-of-concerns-artifacts).
  */
 class KendrickParserFacadeTest {
 

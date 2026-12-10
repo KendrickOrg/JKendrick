@@ -26,8 +26,8 @@ class RenamingTest {
                     "    attribute: #(status in (S I));",
                     "    parameters: #(beta lambda mu);",
                     "    lambda: #(beta*I/N);",
-                    "    transitions: #(S -- lambda --> I. Empty -- mu*N --> S. status -- mu -->"
-                            + " Empty).");
+                    "    transitions: #(S -- lambda --> I. Empty -- mu*N --> S."
+                            + " status -- mu --> Empty).");
 
     static final String TAIL =
             "\nSimulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.";
@@ -49,12 +49,14 @@ class RenamingTest {
         String script =
                 INFECTION
                         + "\n"
-                        + "KModel Age attribute: #(age in (1 2)); inherited.\n"
-                        + "KModel Zone attribute: #(zone in (1 2)); inherited; parameters: #(rho);"
-                        + " topology: #(complete); transitionRate: #(rho).\n"
-                        + "Composition C model: 'Infection'; model: 'Age'; model: 'Zone' renaming:"
-                        + " #((1 z1) (2 z2)).\n"
-                        + "Scenario Sc on: 'C'; beta: 1; mu: 0; rho: 0.1; S_1_z1: 100; I_1_z1: 1."
+                        + """
+                        KModel Age attribute: #(age in (1 2)); inherited.
+                        KModel Zone attribute: #(zone in (1 2)); inherited; parameters: #(rho); \
+                        topology: #(complete); transitionRate: #(rho).
+                        Composition C model: 'Infection'; model: 'Age'; \
+                        model: 'Zone' renaming: #((1 z1) (2 z2)).
+                        Scenario Sc on: 'C'; beta: 1; mu: 0; rho: 0.1; S_1_z1: 100; I_1_z1: 1.\
+                        """
                         + TAIL;
         GroundModel model = built(script);
         List<String> names = compartmentNames(model);
@@ -68,12 +70,14 @@ class RenamingTest {
         String script =
                 INFECTION
                         + "\n"
-                        + "KModel Vaccination attribute: #(vac in (unvaccinated vaccinated));"
-                        + " parameters: #(mu); transitions: #(unvaccinated -- mu --> vaccinated).\n"
-                        + "Composition C model: 'Infection'; model: 'Vaccination' renaming: #((mu"
-                        + " birth)).\n"
-                        + "Scenario Sc on: 'C'; beta: 1; mu: 0.01; birth: 0.02; S_unvaccinated:"
-                        + " 100; I_unvaccinated: 1."
+                        + """
+                        KModel Vaccination attribute: #(vac in (unvaccinated vaccinated)); \
+                        parameters: #(mu); transitions: #(unvaccinated -- mu --> vaccinated).
+                        Composition C model: 'Infection'; \
+                        model: 'Vaccination' renaming: #((mu birth)).
+                        Scenario Sc on: 'C'; beta: 1; mu: 0.01; birth: 0.02; \
+                        S_unvaccinated: 100; I_unvaccinated: 1.\
+                        """
                         + TAIL;
         GroundModel model = built(script);
         assertTrue(model.parameters.containsKey("birth"), model.parameters.keySet().toString());
@@ -84,10 +88,13 @@ class RenamingTest {
     void withoutTheRenamingTheSameValuesAreRejected() {
         String script =
                 INFECTION
-                        + "\nKModel Age attribute: #(age in (1 2)); inherited."
-                        + "\nKModel Zone attribute: #(zone in (1 2)); inherited."
-                        + "\nComposition C model: 'Infection'; model: 'Age'; model: 'Zone'."
-                        + "\nScenario Sc on: 'C'; beta: 1; mu: 0; S_1_1: 100."
+                        + "\n"
+                        + """
+                        KModel Age attribute: #(age in (1 2)); inherited.
+                        KModel Zone attribute: #(zone in (1 2)); inherited.
+                        Composition C model: 'Infection'; model: 'Age'; model: 'Zone'.
+                        Scenario Sc on: 'C'; beta: 1; mu: 0; S_1_1: 100.\
+                        """
                         + TAIL;
         SemanticException e = assertThrows(SemanticException.class, () -> built(script));
         assertTrue(e.getMessage().contains("1"), e.getMessage());
@@ -97,9 +104,12 @@ class RenamingTest {
     void renamingAnUndeclaredNameIsRejected() {
         String script =
                 INFECTION
-                        + "\nKModel Zone attribute: #(zone in (1 2)); inherited."
-                        + "\nComposition C model: 'Infection'; model: 'Zone' renaming: #((3 z3))."
-                        + "\nScenario Sc on: 'C'; beta: 1; mu: 0; S_1: 100."
+                        + "\n"
+                        + """
+                        KModel Zone attribute: #(zone in (1 2)); inherited.
+                        Composition C model: 'Infection'; model: 'Zone' renaming: #((3 z3)).
+                        Scenario Sc on: 'C'; beta: 1; mu: 0; S_1: 100.\
+                        """
                         + TAIL;
         SemanticException e = assertThrows(SemanticException.class, () -> built(script));
         assertTrue(e.getMessage().contains("declares no '3'"), e.getMessage());
@@ -109,9 +119,12 @@ class RenamingTest {
     void aRenamingThatStillClashesIsRejected() {
         String script =
                 INFECTION
-                        + "\nKModel Zone attribute: #(zone in (1 2)); inherited."
-                        + "\nComposition C model: 'Infection'; model: 'Zone' renaming: #((1 S))."
-                        + "\nScenario Sc on: 'C'; beta: 1; mu: 0; S_2: 100."
+                        + "\n"
+                        + """
+                        KModel Zone attribute: #(zone in (1 2)); inherited.
+                        Composition C model: 'Infection'; model: 'Zone' renaming: #((1 S)).
+                        Scenario Sc on: 'C'; beta: 1; mu: 0; S_2: 100.\
+                        """
                         + TAIL;
         SemanticException e = assertThrows(SemanticException.class, () -> built(script));
         assertTrue(e.getMessage().contains("S"), e.getMessage());
@@ -122,10 +135,12 @@ class RenamingTest {
         String script =
                 INFECTION
                         + "\n"
-                        + "KModel Zone attribute: #(zone in (a b)); inherited; parameters: #(rho);"
-                        + " topology: #(complete); transitionRate: #(rho).\n"
-                        + "Composition C model: 'Infection'; model: 'Zone' renaming: #((rho N)).\n"
-                        + "Scenario Sc on: 'C'; beta: 1; mu: 0; S_a: 100."
+                        + """
+                        KModel Zone attribute: #(zone in (a b)); inherited; parameters: #(rho); \
+                        topology: #(complete); transitionRate: #(rho).
+                        Composition C model: 'Infection'; model: 'Zone' renaming: #((rho N)).
+                        Scenario Sc on: 'C'; beta: 1; mu: 0; S_a: 100.\
+                        """
                         + TAIL;
         Exception e = assertThrows(Exception.class, () -> built(script));
         assertTrue(

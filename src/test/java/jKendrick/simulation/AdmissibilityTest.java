@@ -13,11 +13,13 @@ import org.junit.jupiter.api.Test;
 class AdmissibilityTest {
 
     static final String SIR =
-            "KModel SIR\n"
-                    + "    attribute: #(status in (S I R));\n"
-                    + "    parameters: #(beta gamma lambda);\n"
-                    + "    lambda: #(beta*I/N);\n"
-                    + "    transitions: #(S -- lambda --> I. I -- gamma --> R).\n";
+            """
+            KModel SIR
+                attribute: #(status in (S I R));
+                parameters: #(beta gamma lambda);
+                lambda: #(beta*I/N);
+                transitions: #(S -- lambda --> I. I -- gamma --> R).
+            """;
 
     static final String ZONES = "KModel Zones attribute: #(zone in (a b)).\n";
 
@@ -26,11 +28,12 @@ class AdmissibilityTest {
         GroundModel model =
                 Kendrick.load(
                         SIR
-                                + "Composition C model: 'SIR'.\n"
-                                + "Scenario Sc on: 'C'; beta: 0.5; gamma: #(0-0.25); S: 990; I:"
-                                + " 10.\n"
-                                + "Simulation Sim solver: 'gillespie'; scenario: 'Sc'; from: 0; to:"
-                                + " 10; step: 1.\n");
+                                + """
+                                Composition C model: 'SIR'.
+                                Scenario Sc on: 'C'; beta: 0.5; gamma: #(0-0.25); S: 990; I: 10.
+                                Simulation Sim solver: 'gillespie'; scenario: 'Sc'; \
+                                from: 0; to: 10; step: 1.
+                                """);
         IllegalStateException ex =
                 assertThrows(IllegalStateException.class, () -> Kendrick.run(model));
         assertTrue(ex.getMessage().contains("I --> R"), ex.getMessage());
@@ -44,11 +47,13 @@ class AdmissibilityTest {
                 Kendrick.load(
                         SIR
                                 + ZONES
-                                + "Composition C model: 'SIR'; model: 'Zones'.\n"
-                                + "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; lambda:"
-                                + " #(beta*I_b/N_b); S_zone: #(990 0); I_zone: #(10 0).\n"
-                                + "Simulation Sim solver: 'gillespie'; scenario: 'Sc'; from: 0; to:"
-                                + " 10; step: 1.\n");
+                                + """
+                                Composition C model: 'SIR'; model: 'Zones'.
+                                Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; \
+                                lambda: #(beta*I_b/N_b); S_zone: #(990 0); I_zone: #(10 0).
+                                Simulation Sim solver: 'gillespie'; scenario: 'Sc'; \
+                                from: 0; to: 10; step: 1.
+                                """);
         IllegalStateException ex =
                 assertThrows(IllegalStateException.class, () -> Kendrick.run(model));
         assertTrue(ex.getMessage().contains("NaN"), ex.getMessage());
@@ -60,11 +65,12 @@ class AdmissibilityTest {
         GroundModel model =
                 Kendrick.load(
                         SIR
-                                + "Composition C model: 'SIR'.\n"
-                                + "Scenario Sc on: 'C'; beta: 0.5; gamma: #(0-0.25); S: 990; I:"
-                                + " 10.\n"
-                                + "Simulation Sim solver: 'nextReaction'; scenario: 'Sc'; from: 0;"
-                                + " to: 10; step: 1.\n");
+                                + """
+                                Composition C model: 'SIR'.
+                                Scenario Sc on: 'C'; beta: 0.5; gamma: #(0-0.25); S: 990; I: 10.
+                                Simulation Sim solver: 'nextReaction'; scenario: 'Sc'; \
+                                from: 0; to: 10; step: 1.
+                                """);
         assertThrows(IllegalStateException.class, () -> Kendrick.run(model));
     }
 
@@ -75,10 +81,12 @@ class AdmissibilityTest {
                 Kendrick.load(
                         SIR
                                 + ZONES
-                                + "Composition C model: 'SIR'; model: 'Zones'.\n"
-                                + "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 5; I: 1.\n"
-                                + "Simulation Sim solver: 'gillespie'; scenario: 'Sc'; from: 0; to:"
-                                + " 2; step: 1.\n");
+                                + """
+                                Composition C model: 'SIR'; model: 'Zones'.
+                                Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 5; I: 1.
+                                Simulation Sim solver: 'gillespie'; scenario: 'Sc'; \
+                                from: 0; to: 2; step: 1.
+                                """);
         IllegalStateException ex =
                 assertThrows(IllegalStateException.class, () -> Kendrick.run(model));
         assertTrue(ex.getMessage().contains("S_a is 2.5"), ex.getMessage());
@@ -91,10 +99,12 @@ class AdmissibilityTest {
         GroundModel model =
                 Kendrick.load(
                         SIR
-                                + "Composition C model: 'SIR'.\n"
-                                + "Scenario Sc on: 'C'; beta: 50; gamma: 0.25; S: 10; I: 990.\n"
-                                + "Simulation Sim solver: 'tauLeap'; scenario: 'Sc'; from: 0; to:"
-                                + " 5; step: 1; seed: 7.\n");
+                                + """
+                                Composition C model: 'SIR'.
+                                Scenario Sc on: 'C'; beta: 50; gamma: 0.25; S: 10; I: 990.
+                                Simulation Sim solver: 'tauLeap'; scenario: 'Sc'; \
+                                from: 0; to: 5; step: 1; seed: 7.
+                                """);
         List<Trajectory> runs = Kendrick.run(model);
         for (double[] state : runs.get(0).states) {
             assertEquals(1000.0, state[0] + state[1] + state[2], 0.0);
