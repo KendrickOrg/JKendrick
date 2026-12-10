@@ -15,11 +15,12 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Rule B.4 of the paper (Appendix B): the {@code Scenario} denotes a {@link GroundModel}. Its
- * {@code var:} clause binds single-letter variables to attributes of the composition, each variable
- * once. The default formulas of the concerns are installed first. Then the assignments are applied
- * in order, and a later assignment overrides an earlier one. An assignment to a parameter gives it
- * a constant, a table or a formula; an assignment to a value sets initial sizes, through {@link
+ * Rule B.4 of the paper (Appendix B): the {@code Scenario} denotes a {@link GroundModel}. A script
+ * has exactly one Scenario, and it must be on the Composition of the script. Its {@code var:}
+ * clause binds single-letter variables to attributes of the composition, each variable once. The
+ * default formulas of the concerns are installed first. Then the assignments are applied in order,
+ * and a later assignment overrides an earlier one. An assignment to a parameter gives it a
+ * constant, a table or a formula; an assignment to a value sets initial sizes, through {@link
  * InitialStateBuilder}. Finally, the formulas must not depend on each other circularly.
  *
  * <p>Underscore rules of the scenario. The indices of a name are its underscore-separated tokens. A
@@ -38,6 +39,42 @@ final class ScenarioBuilder {
     private final Map<String, String> variables = new LinkedHashMap<>();
     private final Map<String, ParameterValue> parameters = new LinkedHashMap<>();
     private final InitialStateBuilder initialState;
+
+    /**
+     * The Scenario of a script. The script must have exactly one, and it must be on the script's
+     * Composition.
+     */
+    static Ast.Scenario scenario(Ast.Script script, Ast.Composition composition) {
+        List<Ast.Scenario> scenarios = script.entitiesOf(Ast.Scenario.class);
+        if (scenarios.size() != 1) {
+            throw new SemanticException(
+                    "a script must contain exactly one Scenario, found %s"
+                            .formatted(scenarios.size()));
+        }
+        Ast.Scenario scenario = scenarios.get(0);
+        if (!scenario.composition.equals(composition.name)) {
+            throw new SemanticException(
+                            "Scenario %s is on '%s' but the Composition is %s"
+                                    .formatted(
+                                            scenario.name, scenario.composition, composition.name))
+                    .at(scenario);
+        }
+        return scenario;
+    }
+
+    /**
+     * The ground model denoted by the scenario; its errors are located at the scenario unless they
+     * are already located at one of its assignments.
+     */
+    static GroundModel groundModel(
+            ComposedModel composed, Ast.Scenario scenario, RunSettings settings) {
+        try {
+            return new ScenarioBuilder(composed, scenario)
+                    .build(settings.simulationArguments(), settings.visualizations());
+        } catch (SemanticException e) {
+            throw e.at(scenario);
+        }
+    }
 
     ScenarioBuilder(ComposedModel composed, Ast.Scenario scenario) {
         this.composed = composed;

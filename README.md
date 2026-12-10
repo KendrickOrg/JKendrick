@@ -342,7 +342,10 @@ The pipeline is script -> AST -> meta-model objects -> trajectories, one package
   Cartesian product of the attributes' values, in lexicographic order, `transitions()` = every local
   transition replicated over the other concerns' states); a `Scenario` denotes a `GroundModel`, with
   a `ParameterValue` (`Constant`, `Table` or `Formula`) per parameter and an initial state.
-  `FlowExtractor` reads equations in flow form as transitions.
+  `ModelBuilder.build` applies the rules of Appendix B of the paper, each in its own class:
+  `ConcernBuilder` and `IndependenceCheck` (B.2, concerns), `CompositionBuilder` (B.3, composition),
+  `ScenarioBuilder` and `InitialStateBuilder` (B.4, scenario) and `RunSettings` (B.5, the Simulation
+  and Visualization arguments). `FlowExtractor` reads equations in flow form as transitions.
 - `jKendrick.model.Evaluator` is the interpreter of expressions and fixes the meaning of names as
   described above; `RateCompiler` compiles each rate once into a closure over `(t, state)` that means
   exactly what `Evaluator` computes (tables become constants, cardinalities sums over precomputed

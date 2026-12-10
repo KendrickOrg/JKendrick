@@ -27,6 +27,26 @@ final class ConcernBuilder {
     private ConcernBuilder() {}
 
     /**
+     * The concerns of a script, by KModel name, in the order of the script. A KModel name is
+     * defined once. An error in a KModel is located at it unless it is already located.
+     */
+    static Map<String, Concern> concerns(Ast.Script script) {
+        Map<String, Concern> concerns = new LinkedHashMap<>();
+        for (Ast.KModel kmodel : script.entitiesOf(Ast.KModel.class)) {
+            if (concerns.containsKey(kmodel.name)) {
+                throw new SemanticException("KModel %s is defined twice".formatted(kmodel.name))
+                        .at(kmodel);
+            }
+            try {
+                concerns.put(kmodel.name, concern(kmodel));
+            } catch (SemanticException e) {
+                throw e.at(kmodel);
+            }
+        }
+        return concerns;
+    }
+
+    /**
      * The adjacency matrix denoted by {@code topology: #(kind [direction])} over the values of an
      * attribute in declaration order, the attribute having n = {@code size} values; two-way unless
      * the direction is {@code oneWay}:

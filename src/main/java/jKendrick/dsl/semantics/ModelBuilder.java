@@ -4,8 +4,6 @@ import jKendrick.dsl.ast.Ast;
 import jKendrick.model.ComposedModel;
 import jKendrick.model.Concern;
 import jKendrick.model.GroundModel;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -28,8 +26,8 @@ import java.util.Map;
  *
  * <p>Each rule of Appendix B of the paper is translated by its own class: {@link ConcernBuilder}
  * the concerns (rule B.2), with {@link IndependenceCheck}; {@link CompositionBuilder} the
- * composition (B.3); {@link ScenarioBuilder} the scenario (B.4); {@link RunSettings} the arguments
- * of the Simulations and Visualizations (B.5).
+ * composition (B.3); {@link ScenarioBuilder} the scenario (B.4), with {@link InitialStateBuilder};
+ * {@link RunSettings} the arguments of the Simulations and Visualizations (B.5).
  */
 public final class ModelBuilder {
 
@@ -41,48 +39,19 @@ public final class ModelBuilder {
 
     private ModelBuilder() {}
 
+    /**
+     * The ground model denoted by a script. The rules are applied, and their checks made, in this
+     * order: the concerns (B.2), the composition (B.3), the Scenario entity (B.4), the arguments of
+     * the Simulations and Visualizations (B.5), and then the body of the scenario (B.4): its
+     * bindings, its assignments and the cycles between its formulas. A script with several errors
+     * reports the first one in this order.
+     */
     public static GroundModel build(Ast.Script script) {
-        // ---- concerns
-        Map<String, Concern> concerns = new LinkedHashMap<>();
-        for (Ast.KModel kmodel : script.entitiesOf(Ast.KModel.class)) {
-            if (concerns.containsKey(kmodel.name)) {
-                throw new SemanticException("KModel %s is defined twice".formatted(kmodel.name))
-                        .at(kmodel);
-            }
-            try {
-                concerns.put(kmodel.name, ConcernBuilder.concern(kmodel));
-            } catch (SemanticException e) {
-                throw e.at(kmodel);
-            }
-        }
-
-        // ---- composition
+        Map<String, Concern> concerns = ConcernBuilder.concerns(script);
         Ast.Composition composition = CompositionBuilder.composition(script);
         ComposedModel composed = CompositionBuilder.compose(composition, concerns);
-
-        // ---- scenario
-        List<Ast.Scenario> scenarios = script.entitiesOf(Ast.Scenario.class);
-        if (scenarios.size() != 1) {
-            throw new SemanticException(
-                    "a script must contain exactly one Scenario, found %s"
-                            .formatted(scenarios.size()));
-        }
-        Ast.Scenario scenario = scenarios.get(0);
-        if (!scenario.composition.equals(composition.name)) {
-            throw new SemanticException(
-                            "Scenario %s is on '%s' but the Composition is %s"
-                                    .formatted(
-                                            scenario.name, scenario.composition, composition.name))
-                    .at(scenario);
-        }
-
+        Ast.Scenario scenario = ScenarioBuilder.scenario(script, composition);
         RunSettings settings = RunSettings.of(script);
-
-        try {
-            return new ScenarioBuilder(composed, scenario)
-                    .build(settings.simulationArguments(), settings.visualizations());
-        } catch (SemanticException e) {
-            throw e.at(scenario);
-        }
+        return ScenarioBuilder.groundModel(composed, scenario, settings);
     }
 }
