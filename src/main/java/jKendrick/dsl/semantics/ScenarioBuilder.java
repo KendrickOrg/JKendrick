@@ -106,7 +106,7 @@ final class ScenarioBuilder {
             }
             List<String> dependsOn = new ArrayList<>();
             for (Ast.Indexed name :
-                    ModelBuilder.names(
+                    IndependenceCheck.names(
                             ((ParameterValue.Formula) parameter.getValue()).expression)) {
                 if (parameters.get(name.base) instanceof ParameterValue.Formula
                         && !dependsOn.contains(name.base)) {

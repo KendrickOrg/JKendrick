@@ -1,5 +1,5 @@
-The errors of ModelBuilder.build and of the KModels (ModelBuilder.concern, topologyMatrix,
-checkIndependence): each KModel denotes a concern, the script has one Composition of known concerns
+The errors of ModelBuilder.build and of the KModels (ConcernBuilder.concern and topologyMatrix,
+IndependenceCheck): each KModel denotes a concern, the script has one Composition of known concerns
 and one Scenario on it, and the Visualizations are named once and for a known Simulation. The
 position suffix of SemanticException is in every located message.
 
