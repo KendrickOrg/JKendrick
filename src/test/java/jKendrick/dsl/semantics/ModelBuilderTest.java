@@ -28,9 +28,8 @@ class ModelBuilderTest {
     static GroundModel model(int number) throws IOException {
         String path = "/models/Model" + number + ".kendrick";
         try (InputStream stream = ModelBuilderTest.class.getResourceAsStream(path)) {
-            return ModelBuilder.build(
-                    KendrickParserFacade.parse(
-                            new String(stream.readAllBytes(), StandardCharsets.UTF_8), path));
+            String script = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            return ModelBuilder.build(KendrickParserFacade.parse(script, path));
         }
     }
 
@@ -144,9 +143,9 @@ class ModelBuilderTest {
         }
 
         double[] state = model4.initialState();
-        Compartment iFree =
+        Compartment infectiousFree =
                 compartment("status", "I", "species", "birds", "zone", "1", "isolation", "free");
-        Compartment rIsolated =
+        Compartment recoveredIsolated =
                 compartment(
                         "status", "R", "species", "birds", "zone", "1", "isolation", "isolated");
         int seen = 0;
@@ -154,25 +153,26 @@ class ModelBuilderTest {
             if (transition.source == null) {
                 continue; // births
             }
-            if (transition.source.equals(iFree) && transition.concern.name.equals("Isolation")) {
+            if (transition.source.equals(infectiousFree)
+                    && transition.concern.name.equals("Isolation")) {
                 assertEquals("I_birds_1_isolated", transition.target.toString());
                 assertEquals(0.2, model4.rate(transition, 0, state), 1e-12);
                 seen++;
             }
-            if (transition.source.equals(iFree)
+            if (transition.source.equals(infectiousFree)
                     && transition.concern.name.equals("MetaPopulation")) {
                 assertEquals("I_birds_2_free", transition.target.toString());
                 // rho_species_isolation for birds, free
                 assertEquals(0.1, model4.rate(transition, 0, state), 1e-12);
                 seen++;
             }
-            if (transition.source.equals(rIsolated)
+            if (transition.source.equals(recoveredIsolated)
                     && transition.concern.name.equals("MetaPopulation")) {
                 // no migration while isolated
                 assertEquals(0.0, model4.rate(transition, 0, state), 1e-12);
                 seen++;
             }
-            if (transition.source.equals(rIsolated)
+            if (transition.source.equals(recoveredIsolated)
                     && transition.concern.name.equals("Isolation")) {
                 assertEquals(1.0, model4.rate(transition, 0, state), 1e-12); // epsilon_status for R
                 seen++;
@@ -185,35 +185,21 @@ class ModelBuilderTest {
     void isolatedInfectiousAreExcludedFromTheForceOfInfection() throws IOException {
         GroundModel groundModel = model(4);
         double[] state = groundModel.initialState();
-        Compartment sBirds1 =
+        Compartment susceptibleBirds =
                 compartment("status", "S", "species", "birds", "zone", "1", "isolation", "free");
-        assertEquals(0.5 * 100 / 50000, groundModel.parameter("lambda", sBirds1, 0, state), 1e-15);
+        assertEquals(
+                0.5 * 100 / 50000,
+                groundModel.parameter("lambda", susceptibleBirds, 0, state),
+                1e-15);
         // move the 100 infectious birds into isolation: lambda drops to 0, N - I_isolated = 49900
-        int free =
-                groundModel.composed.indexOf(
-                        compartment(
-                                "status",
-                                "I",
-                                "species",
-                                "birds",
-                                "zone",
-                                "1",
-                                "isolation",
-                                "free"));
-        int isolated =
-                groundModel.composed.indexOf(
-                        compartment(
-                                "status",
-                                "I",
-                                "species",
-                                "birds",
-                                "zone",
-                                "1",
-                                "isolation",
-                                "isolated"));
-        state[free] = 0;
-        state[isolated] = 100;
-        assertEquals(0.0, groundModel.parameter("lambda", sBirds1, 0, state), 1e-15);
+        Compartment infectiousFree =
+                compartment("status", "I", "species", "birds", "zone", "1", "isolation", "free");
+        Compartment infectiousIsolated =
+                compartment(
+                        "status", "I", "species", "birds", "zone", "1", "isolation", "isolated");
+        state[groundModel.composed.indexOf(infectiousFree)] = 0;
+        state[groundModel.composed.indexOf(infectiousIsolated)] = 100;
+        assertEquals(0.0, groundModel.parameter("lambda", susceptibleBirds, 0, state), 1e-15);
     }
 
     @Test
@@ -242,7 +228,7 @@ class ModelBuilderTest {
         for (Concern.LocalTransition transition : seirs.transitions) {
             got.add(transition + " @ " + FlowExtractor.text(transition.rate));
         }
-        assertEquals(
+        List<String> expected =
                 List.of(
                         "S --> E @ lambda",
                         "S --> outside @ mu",
@@ -252,8 +238,8 @@ class ModelBuilderTest {
                         "I --> outside @ mu",
                         "R --> outside @ mu",
                         "R --> S @ nu",
-                        "outside --> S @ (mu*N)"),
-                got);
+                        "outside --> S @ (mu*N)");
+        assertEquals(expected, got);
     }
 
     @Test
@@ -354,23 +340,23 @@ class ModelBuilderTest {
         String sir =
                 """
                 KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma mu);
-                  transitions: #(Empty -- mu*N --> S. status -- mu --> Empty. \
-                S -- beta*I/N --> I. I -- gamma --> R).
+                    transitions: #(Empty -- mu*N --> S. status -- mu --> Empty.
+                        S -- beta*I/N --> I. I -- gamma --> R).
                 """;
         String age =
                 """
-                KModel Age attribute: #(age in (young old)); parameters: #(a); %s \
-                transitions: #(young -- a --> old).
+                KModel Age attribute: #(age in (young old)); parameters: #(a); %s
+                    transitions: #(young -- a --> old).
                 """;
         String rest =
                 """
                 Composition C model: 'SIR'; model: 'Age'.
-                Scenario Sc on: 'C'; beta: 1; gamma: 0.1; mu: 0.01; a: 0.02; \
-                S_age: #(60 30); I_age: #(5 5).
+                Scenario Sc on: 'C'; beta: 1; gamma: 0.1; mu: 0.01; a: 0.02;
+                    S_age: #(60 30); I_age: #(5 5).
                 """;
         // without entry, age is inherited: one birth per age class, proportional to its population
-        GroundModel inherited =
-                ModelBuilder.build(KendrickParserFacade.parse(sir + String.format(age, "") + rest));
+        String withoutEntry = sir + String.format(age, "") + rest;
+        GroundModel inherited = ModelBuilder.build(KendrickParserFacade.parse(withoutEntry));
         double[] state = inherited.initialState();
         double births = 0;
         for (ComposedModel.Transition transition : inherited.transitions()) {
@@ -385,10 +371,8 @@ class ModelBuilderTest {
         assertEquals(0.01 * 100, births, 1e-12);
         // with entry: #(young), the whole inflow lands on the young, at the rate mu x
         // whole population
-        GroundModel acquired =
-                ModelBuilder.build(
-                        KendrickParserFacade.parse(
-                                sir + String.format(age, "entry: #(young);") + rest));
+        String withEntry = sir + String.format(age, "entry: #(young);") + rest;
+        GroundModel acquired = ModelBuilder.build(KendrickParserFacade.parse(withEntry));
         int count = 0;
         for (ComposedModel.Transition transition : acquired.transitions()) {
             if (transition.isBirth()) {
@@ -407,29 +391,24 @@ class ModelBuilderTest {
                 inherited.derivatives(0, state),
                 plusBirthShift(acquired.derivatives(0, state), acquired, 0.01 * 35),
                 1e-12);
+        String unknownEntry = sir + String.format(age, "entry: #(newborn);") + rest;
         SemanticException e =
                 assertThrows(
                         SemanticException.class,
-                        () ->
-                                ModelBuilder.build(
-                                        KendrickParserFacade.parse(
-                                                sir
-                                                        + String.format(age, "entry: #(newborn);")
-                                                        + rest)));
+                        () -> ModelBuilder.build(KendrickParserFacade.parse(unknownEntry)));
         assertTrue(
                 e.getMessage().contains("entry value newborn is not a value of age"),
                 e.getMessage());
+        String noAttribute =
+                """
+                KModel A entry: #(x); parameters: #(p).
+                Composition C model: 'A'.
+                Scenario Sc on: 'C'; p: 1.
+                """;
         e =
                 assertThrows(
                         SemanticException.class,
-                        () ->
-                                ModelBuilder.build(
-                                        KendrickParserFacade.parse(
-                                                """
-                                                KModel A entry: #(x); parameters: #(p).
-                                                Composition C model: 'A'.
-                                                Scenario Sc on: 'C'; p: 1.
-                                                """)));
+                        () -> ModelBuilder.build(KendrickParserFacade.parse(noAttribute)));
         assertTrue(e.getMessage().contains("entry without attribute"), e.getMessage());
     }
 
@@ -451,8 +430,8 @@ class ModelBuilderTest {
     void topologiesDenoteTheirAdjacencyMatrices() throws IOException {
         String head =
                 """
-                KModel Z attribute: #(zone in (range 1 4)); parameters: #(rho); \
-                transitionRate: #(rho); topology: #(%s).
+                KModel Z attribute: #(zone in (range 1 4)); parameters: #(rho);
+                    transitionRate: #(rho); topology: #(%s).
                 Composition C model: 'Z'.
                 Scenario Sc on: 'C'; rho: 1.
                 """;
@@ -472,20 +451,17 @@ class ModelBuilderTest {
                 model(3).transitions().stream()
                         .filter(transition -> transition.concern.name.equals("MetaPopulation"))
                         .count());
+        String torus = String.format(head, "torus");
         SemanticException e =
                 assertThrows(
                         SemanticException.class,
-                        () ->
-                                ModelBuilder.build(
-                                        KendrickParserFacade.parse(String.format(head, "torus"))));
+                        () -> ModelBuilder.build(KendrickParserFacade.parse(torus)));
         assertTrue(e.getMessage().contains("unknown topology 'torus'"), e.getMessage());
+        String backwards = String.format(head, "ring backwards");
         e =
                 assertThrows(
                         SemanticException.class,
-                        () ->
-                                ModelBuilder.build(
-                                        KendrickParserFacade.parse(
-                                                String.format(head, "ring backwards"))));
+                        () -> ModelBuilder.build(KendrickParserFacade.parse(backwards)));
         assertTrue(e.getMessage().contains("oneWay or twoWay"), e.getMessage());
         String both =
                 head.replace(
@@ -516,8 +492,8 @@ class ModelBuilderTest {
     void aConcernMayNotDependOnAnotherOne() {
         String script =
                 """
-                KModel A attribute: #(status in (S I)); parameters: #(beta); \
-                transitions: #(S -- beta*humans --> I).
+                KModel A attribute: #(status in (S I)); parameters: #(beta);
+                    transitions: #(S -- beta*humans --> I).
                 Composition C model: 'A'.
                 Scenario Sc on: 'C'; beta: 1.
                 """;
@@ -532,8 +508,8 @@ class ModelBuilderTest {
     void arrayShapesMustMatchTheAttributes() {
         String script =
                 """
-                KModel A attribute: #(status in (S I)); parameters: #(beta); \
-                transitions: #(S -- beta --> I).
+                KModel A attribute: #(status in (S I)); parameters: #(beta);
+                    transitions: #(S -- beta --> I).
                 KModel B attribute: #(species in (h b)).
                 Composition C model: 'A'; model: 'B'.
                 Scenario Sc on: 'C'; beta_species: #(1 2 3).
@@ -551,8 +527,8 @@ class ModelBuilderTest {
     void unknownTargetsAreReported() {
         String script =
                 """
-                KModel A attribute: #(status in (S I)); parameters: #(beta); \
-                transitions: #(S -- beta --> I).
+                KModel A attribute: #(status in (S I)); parameters: #(beta);
+                    transitions: #(S -- beta --> I).
                 Composition C model: 'A'.
                 Scenario Sc on: 'C'; gamma: 1.
                 """;

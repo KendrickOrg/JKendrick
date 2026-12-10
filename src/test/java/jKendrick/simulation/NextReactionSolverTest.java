@@ -21,23 +21,18 @@ class NextReactionSolverTest {
     static final int RUNS = 200;
 
     static String decay(String rate, String solver) {
+        // a number as written, otherwise a formula in #(...)
+        String rateValue = rate.matches("[0-9.]+") ? rate : "#(" + rate + ")";
         return """
         KModel Decay
             attribute: #(status in (A B));
             parameters: #(r);
             transitions: #(A -- r --> B).
         Composition C model: 'Decay'.
-        Scenario Sc on: 'C'; r: \
+        Scenario Sc on: 'C'; r: %s; A: %s; B: 0.
+        Simulation Sim solver: '%s'; scenario: 'Sc'; from: 0; to: 10; step: 1; runs: %s; seed: 11.
         """
-                + (rate.matches("[0-9.]+") ? rate : "#(" + rate + ")")
-                + "; A: "
-                + N
-                + "; B: 0.\n"
-                + "Simulation Sim solver: '"
-                + solver
-                + "'; scenario: 'Sc'; from: 0; to: 10; step: 1; runs: "
-                + RUNS
-                + "; seed: 11.\n";
+                .formatted(rateValue, N, solver, RUNS);
     }
 
     /** Mean of A at the given day over the runs. */
@@ -180,18 +175,18 @@ class NextReactionSolverTest {
 
     @Test
     void gillespieRefusesARateThatReadsTheTime() {
-        GroundModel model = Kendrick.load(decay("0.1*t", "gillespie"));
+        GroundModel groundModel = Kendrick.load(decay("0.1*t", "gillespie"));
         IllegalStateException ex =
-                assertThrows(IllegalStateException.class, () -> Kendrick.run(model));
+                assertThrows(IllegalStateException.class, () -> Kendrick.run(groundModel));
         assertTrue(ex.getMessage().contains("reads the time"), ex.getMessage());
         assertTrue(ex.getMessage().contains("nextReaction"), ex.getMessage());
     }
 
     @Test
     void sameSeedSameTrajectory() {
-        GroundModel model = Kendrick.load(decay("0.1*(1+cos(t))", "nextReaction"));
-        Trajectory first = new NextReactionSolver(1, 3).solve(model, 0, 10, 1).get(0);
-        Trajectory second = new NextReactionSolver(1, 3).solve(model, 0, 10, 1).get(0);
+        GroundModel groundModel = Kendrick.load(decay("0.1*(1+cos(t))", "nextReaction"));
+        Trajectory first = new NextReactionSolver(1, 3).solve(groundModel, 0, 10, 1).get(0);
+        Trajectory second = new NextReactionSolver(1, 3).solve(groundModel, 0, 10, 1).get(0);
         for (int i = 0; i < first.size(); i++) {
             assertEquals(first.states[i][0], second.states[i][0], 0.0);
         }
@@ -208,11 +203,11 @@ class NextReactionSolverTest {
                     transitions: #(S -- lambda --> I. I -- gamma --> R).
                 Composition C model: 'SIR'.
                 Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 9900; I: 100.
-                Simulation Sim solver: 'nextReaction'; scenario: 'Sc'; \
-                from: 0; to: 60; step: 1; runs: 20; seed: 7.
+                Simulation Sim solver: 'nextReaction'; scenario: 'Sc';
+                    from: 0; to: 60; step: 1; runs: 20; seed: 7.
                 """;
-        GroundModel model = Kendrick.load(sir);
-        List<Trajectory> runs = Kendrick.run(model);
+        GroundModel groundModel = Kendrick.load(sir);
+        List<Trajectory> runs = Kendrick.run(groundModel);
         double meanR60 = 0;
         for (Trajectory run : runs) {
             for (double[] state : run.states) {
@@ -221,7 +216,7 @@ class NextReactionSolverTest {
             meanR60 += run.last()[2];
         }
         meanR60 /= runs.size();
-        double odeR60 = new RungeKuttaSolver(4).solve(model, 0, 60, 1).get(0).last()[2];
+        double odeR60 = new RungeKuttaSolver(4).solve(groundModel, 0, 60, 1).get(0).last()[2];
         assertEquals(odeR60, meanR60, odeR60 * 0.05);
     }
 }

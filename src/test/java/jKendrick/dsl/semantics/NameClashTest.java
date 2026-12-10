@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jKendrick.dsl.parser.KendrickParserFacade;
+import jKendrick.model.GroundModel;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -16,17 +18,16 @@ import org.junit.jupiter.api.Test;
 class NameClashTest {
 
     static final String INFECTION =
-            String.join(
-                    "\n",
-                    "KModel Infection",
-                    "    attribute: #(status in (S I));",
-                    "    parameters: #(beta lambda);",
-                    "    lambda: #(beta*I/N);",
-                    "    transitions: #(S -- lambda --> I).");
+            """
+            KModel Infection
+                attribute: #(status in (S I));
+                parameters: #(beta lambda);
+                lambda: #(beta*I/N);
+                transitions: #(S -- lambda --> I).
+            """;
 
     static String composed(String other, String scenario) {
         return INFECTION
-                + "\n"
                 + other
                 + "\nComposition C model: 'Infection'; model: 'Other'.\n"
                 + "Scenario Sc on: 'C'; beta: 1; "
@@ -35,13 +36,13 @@ class NameClashTest {
                 + "Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.";
     }
 
+    static GroundModel build(String script, String fileName) {
+        return ModelBuilder.build(KendrickParserFacade.parse(script, fileName));
+    }
+
     static void rejected(String script, String... words) {
         SemanticException e =
-                assertThrows(
-                        SemanticException.class,
-                        () ->
-                                ModelBuilder.build(
-                                        KendrickParserFacade.parse(script, "clash.kendrick")));
+                assertThrows(SemanticException.class, () -> build(script, "clash.kendrick"));
         for (String word : words) {
             assertTrue(e.getMessage().contains(word), e.getMessage());
         }
@@ -49,51 +50,30 @@ class NameClashTest {
 
     @Test
     void aParameterNamedLikeAValueOfAnotherConcernIsRejected() {
-        rejected(
-                composed(
-                        "KModel Other attribute: #(flag in (present)); parameters: #(I).", "I: 7;"),
-                "I",
-                "Other",
-                "Infection");
+        String other = "KModel Other attribute: #(flag in (present)); parameters: #(I).";
+        rejected(composed(other, "I: 7;"), "I", "Other", "Infection");
     }
 
     @Test
     void aValueNamedLikeAParameterOfAnotherConcernIsRejected() {
-        rejected(
-                composed("KModel Other attribute: #(flag in (beta)).", ""),
-                "beta",
-                "Other",
-                "Infection");
+        String other = "KModel Other attribute: #(flag in (beta)).";
+        rejected(composed(other, ""), "beta", "Other", "Infection");
     }
 
     @Test
     void aParameterNamedLikeAnAttributeOfAnotherConcernIsRejected() {
-        rejected(
-                composed(
-                        "KModel Other attribute: #(flag in (present)); parameters: #(status).",
-                        "status: 1;"),
-                "status",
-                "Other");
+        String other = "KModel Other attribute: #(flag in (present)); parameters: #(status).";
+        rejected(composed(other, "status: 1;"), "status", "Other");
     }
 
     @Test
     void theReservedNamesAreRejected() {
         // N and t are reserved words of the grammar, so the parser rejects them before
         // the composition can
-        for (String script :
-                new String[] {
-                    composed(
-                            "KModel Other attribute: #(flag in (present)); parameters: #(N).",
-                            "N: 1;"),
-                    composed("KModel Other attribute: #(flag in (t)).", "")
-                }) {
-            Exception e =
-                    assertThrows(
-                            Exception.class,
-                            () ->
-                                    ModelBuilder.build(
-                                            KendrickParserFacade.parse(
-                                                    script, "reserved.kendrick")));
+        String parameterN = "KModel Other attribute: #(flag in (present)); parameters: #(N).";
+        String valueT = "KModel Other attribute: #(flag in (t)).";
+        for (String script : List.of(composed(parameterN, "N: 1;"), composed(valueT, ""))) {
+            Exception e = assertThrows(Exception.class, () -> build(script, "reserved.kendrick"));
             assertTrue(
                     e instanceof SemanticException
                             || e instanceof KendrickParserFacade.KendrickSyntaxException,
@@ -103,11 +83,7 @@ class NameClashTest {
 
     @Test
     void distinctNamesAreAccepted() {
-        ModelBuilder.build(
-                KendrickParserFacade.parse(
-                        composed(
-                                "KModel Other attribute: #(flag in (present)); parameters: #(k).",
-                                "k: 7;"),
-                        "ok.kendrick"));
+        String other = "KModel Other attribute: #(flag in (present)); parameters: #(k).";
+        build(composed(other, "k: 7;"), "ok.kendrick");
     }
 }

@@ -19,9 +19,9 @@ class VisualizationSpecTest {
 
     @Test
     void theVisualizationEntityIsCollected() throws IOException {
-        GroundModel model = SolversTest.model(4);
-        assertEquals(1, model.visualizations.size());
-        VisualizationSpec spec = Kendrick.visualizations(model).get(0);
+        GroundModel groundModel = SolversTest.model(4);
+        assertEquals(1, groundModel.visualizations.size());
+        VisualizationSpec spec = Kendrick.visualizations(groundModel).get(0);
         assertEquals("InfluenzaViz", spec.name);
         assertEquals("diagram", spec.plot);
         assertEquals("InfluenzaSim", spec.simulation);
@@ -39,10 +39,10 @@ class VisualizationSpecTest {
 
     @Test
     void dataNamesSumOverTheAttributesNotListed() throws IOException {
-        GroundModel model = SolversTest.model(3); // status x species x zone(15)
-        Trajectory trajectory = new RungeKuttaSolver(1).solve(model, 0, 10, 1).get(0);
+        GroundModel groundModel = SolversTest.model(3); // status x species x zone(15)
+        Trajectory trajectory = new RungeKuttaSolver(1).solve(groundModel, 0, 10, 1).get(0);
         Map<String, double[]> perZone =
-                Kendrick.visualizations(model).get(0).series(trajectory); // I_birds_zone
+                Kendrick.visualizations(groundModel).get(0).series(trajectory); // I_birds_zone
         assertEquals(15, perZone.size());
         assertEquals(
                 List.of("I_birds_1", "I_birds_2"), new ArrayList<>(perZone.keySet()).subList(0, 2));
@@ -90,9 +90,9 @@ class VisualizationSpecTest {
 
     @Test
     void withoutDataThereIsOneSeriesPerStatus() throws IOException {
-        GroundModel model = SolversTest.model(1); // its Visualization has no data: argument
-        Trajectory trajectory = new RungeKuttaSolver(1).solve(model, 0, 5, 1).get(0);
-        VisualizationSpec spec = Kendrick.visualizations(model).get(0);
+        GroundModel groundModel = SolversTest.model(1); // its Visualization has no data: argument
+        Trajectory trajectory = new RungeKuttaSolver(1).solve(groundModel, 0, 5, 1).get(0);
+        VisualizationSpec spec = Kendrick.visualizations(groundModel).get(0);
         assertTrue(spec.data.isEmpty());
         assertEquals(
                 List.of("S", "E", "I", "R"), new ArrayList<>(spec.series(trajectory).keySet()));
@@ -114,8 +114,8 @@ class VisualizationSpecTest {
 
     @Test
     void visualizationsAreValidated() throws IOException {
-        GroundModel model = SolversTest.model(3);
-        Trajectory trajectory = new RungeKuttaSolver(1).solve(model, 0, 2, 1).get(0);
+        GroundModel groundModel = SolversTest.model(3);
+        Trajectory trajectory = new RungeKuttaSolver(1).solve(groundModel, 0, 2, 1).get(0);
         assertThrows(
                 IllegalArgumentException.class,
                 () -> VisualizationSpec.of("V", args("plot", str("histogram"))));

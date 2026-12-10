@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test;
 /** The compiled rates must mean exactly what the interpreter ({@link Evaluator}) computes. */
 class RateCompilerTest {
 
-    private static double[] randomState(GroundModel model, Random random) {
-        double[] state = model.initialState();
+    private static double[] randomState(GroundModel groundModel, Random random) {
+        double[] state = groundModel.initialState();
         for (int i = 0; i < state.length; i++) {
             state[i] = Math.rint(state[i] * (0.5 + random.nextDouble()) + random.nextInt(50));
         }
@@ -24,14 +24,14 @@ class RateCompilerTest {
     void compiledPropensitiesEqualInterpretedOnesOnEveryModel() throws IOException {
         Random random = new Random(3);
         for (int number = 1; number <= 4; number++) {
-            GroundModel model = GroundModelSimulationTest.model(number);
-            List<ComposedModel.Transition> transitions = model.transitions();
+            GroundModel groundModel = GroundModelSimulationTest.model(number);
+            List<ComposedModel.Transition> transitions = groundModel.transitions();
             for (int trial = 0; trial < 5; trial++) {
-                double[] state = randomState(model, random);
+                double[] state = randomState(groundModel, random);
                 double t = random.nextDouble() * 100;
                 for (int i = 0; i < transitions.size(); i++) {
-                    double interpreted = model.propensity(transitions.get(i), t, state);
-                    double compiled = model.propensity(i, t, state);
+                    double interpreted = groundModel.propensity(transitions.get(i), t, state);
+                    double compiled = groundModel.propensity(i, t, state);
                     assertEquals(
                             interpreted,
                             compiled,
@@ -53,8 +53,8 @@ class RateCompilerTest {
                 Composition C model: 'A'.
                 Scenario Sc on: 'C'; beta: 0.3; S: 10; I: 4.
                 """;
-        GroundModel model = Kendrick.load(script);
-        double[] derivatives = model.derivatives(2.0, new double[] {10, 4});
+        GroundModel groundModel = Kendrick.load(script);
+        double[] derivatives = groundModel.derivatives(2.0, new double[] {10, 4});
         assertEquals(-0.3 * 4 * Math.sin(2.0), derivatives[0], 1e-12);
         assertEquals(0.3 * 4 * Math.sin(2.0), derivatives[1], 1e-12);
     }
@@ -63,15 +63,15 @@ class RateCompilerTest {
     void dependenciesCoverEveryPropensityThatAnEventCanChange() throws IOException {
         Random random = new Random(11);
         for (int number = 1; number <= 4; number++) {
-            GroundModel model = GroundModelSimulationTest.model(number);
-            int transitionCount = model.transitions().size();
-            double[] state = randomState(model, random);
+            GroundModel groundModel = GroundModelSimulationTest.model(number);
+            int transitionCount = groundModel.transitions().size();
+            double[] state = randomState(groundModel, random);
             double[] propensities = new double[transitionCount];
-            model.propensities(0.5, state, propensities);
+            groundModel.propensities(0.5, state, propensities);
             for (int fired = 0; fired < transitionCount; fired++) {
                 double[] after = state.clone();
-                int source = model.source(fired);
-                int target = model.target(fired);
+                int source = groundModel.source(fired);
+                int target = groundModel.target(fired);
                 if (source >= 0) {
                     after[source] -= 1;
                 }
@@ -79,16 +79,16 @@ class RateCompilerTest {
                     after[target] += 1;
                 }
                 double[] full = new double[transitionCount];
-                model.propensities(0.5, after, full);
+                groundModel.propensities(0.5, after, full);
                 double[] incremental = propensities.clone();
                 if (source >= 0) {
-                    for (int i : model.dependents(source)) {
-                        incremental[i] = model.propensity(i, 0.5, after);
+                    for (int i : groundModel.dependents(source)) {
+                        incremental[i] = groundModel.propensity(i, 0.5, after);
                     }
                 }
                 if (target >= 0) {
-                    for (int i : model.dependents(target)) {
-                        incremental[i] = model.propensity(i, 0.5, after);
+                    for (int i : groundModel.dependents(target)) {
+                        incremental[i] = groundModel.propensity(i, 0.5, after);
                     }
                 }
                 for (int i = 0; i < transitionCount; i++) {
@@ -99,13 +99,15 @@ class RateCompilerTest {
                             "model "
                                     + number
                                     + ": firing "
-                                    + model.transitions().get(fired)
+                                    + groundModel.transitions().get(fired)
                                     + " misses "
-                                    + model.transitions().get(i));
+                                    + groundModel.transitions().get(i));
                 }
             }
             assertEquals(
-                    0, model.timeDependent().length, "the four models have no time-dependent rate");
+                    0,
+                    groundModel.timeDependent().length,
+                    "the four models have no time-dependent rate");
         }
         String timed =
                 """
@@ -115,9 +117,10 @@ class RateCompilerTest {
                 Composition C model: 'SIR'.
                 Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 990; I: 10.
                 """;
-        GroundModel model = Kendrick.load(timed);
-        assertEquals(1, model.timeDependent().length);
-        assertTrue(
-                model.transitions().get(model.timeDependent()[0]).toString().startsWith("S --> I"));
+        GroundModel groundModel = Kendrick.load(timed);
+        assertEquals(1, groundModel.timeDependent().length);
+        ComposedModel.Transition timeDependentTransition =
+                groundModel.transitions().get(groundModel.timeDependent()[0]);
+        assertTrue(timeDependentTransition.toString().startsWith("S --> I"));
     }
 }

@@ -399,9 +399,10 @@ public final class ModelBuilder {
                                     ? kmodel.transitionRate
                                     : new Ast.Binary(
                                             '*', new Ast.Num(weight), kmodel.transitionRate);
-                    transitions.add(
+                    Concern.LocalTransition matrixTransition =
                             new Concern.LocalTransition(
-                                    attribute.values.get(i), rate, attribute.values.get(j)));
+                                    attribute.values.get(i), rate, attribute.values.get(j));
+                    transitions.add(matrixTransition);
                 }
             }
         }

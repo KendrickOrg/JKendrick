@@ -63,11 +63,12 @@ public final class RateCompiler {
                         Compiled right = compile(e.right, context);
                         if (left instanceof Compiled.Constant
                                 && right instanceof Compiled.Constant) {
-                            return new Compiled.Constant(
+                            double value =
                                     apply(
                                             e.operator,
                                             ((Compiled.Constant) left).value,
-                                            ((Compiled.Constant) right).value));
+                                            ((Compiled.Constant) right).value);
+                            return new Compiled.Constant(value);
                         }
                         switch (e.operator) {
                             case '+':

@@ -32,8 +32,8 @@ class SolversTest {
                 transitions: #(S -- lambda --> I. I -- gamma --> R).
             Composition C model: 'SIR'.
             Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 990; I: 10.
-            Simulation Sim solver: 'gillespie'; scenario: 'Sc'; \
-            from: 0; to: 60; step: 1; runs: 20; seed: 7.
+            Simulation Sim solver: 'gillespie'; scenario: 'Sc';
+                from: 0; to: 60; step: 1; runs: 20; seed: 7.
             """;
 
     @Test

@@ -25,9 +25,8 @@ class GroundModelSimulationTest {
     static GroundModel model(int number) throws IOException {
         String path = "/models/Model" + number + ".kendrick";
         try (InputStream in = GroundModelSimulationTest.class.getResourceAsStream(path)) {
-            return ModelBuilder.build(
-                    KendrickParserFacade.parse(
-                            new String(in.readAllBytes(), StandardCharsets.UTF_8), path));
+            String script = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return ModelBuilder.build(KendrickParserFacade.parse(script, path));
         }
     }
 

@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Abstract syntax of a Kendrick script (new syntax, see SYNTAX.md in the paper repository).
+ * Abstract syntax of a Kendrick script (new syntax, see {@code kendrick models/SYNTAX.md} in the
+ * artifacts repository).
  *
  * <p>The AST is a faithful, resolved-free image of the text: names are kept as written, underscored
  * identifiers are split into a base name and its indices ({@link Indexed}), but nothing is checked

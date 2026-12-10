@@ -10,19 +10,18 @@ import org.junit.jupiter.api.Test;
 class FormulaCycleTest {
 
     private static final String SIR =
-            String.join(
-                    "\n",
-                    "KModel SIR",
-                    "    attribute: #(status in (S I R));",
-                    "    parameters: #(beta gamma lambda);",
-                    "    lambda: #(beta*I/N);",
-                    "    transitions: #(S -- lambda --> I. I -- gamma --> R.).",
-                    "Composition M model: 'SIR'.");
+            """
+            KModel SIR
+                attribute: #(status in (S I R));
+                parameters: #(beta gamma lambda);
+                lambda: #(beta*I/N);
+                transitions: #(S -- lambda --> I. I -- gamma --> R.).
+            Composition M model: 'SIR'.
+            """;
 
     private static SemanticException failure(String scenario) {
         String script =
                 SIR
-                        + "\n"
                         + scenario
                         + "\n"
                         + "Simulation Sim solver: 'rungeKutta'; scenario: 'Scr';"
@@ -53,11 +52,10 @@ class FormulaCycleTest {
     void aFormulaOnAnotherFormulaWithoutCycleIsAccepted() {
         String script =
                 SIR
-                        + "\n"
                         + """
                         Scenario Scr on: 'M'; gamma: 0.1; beta: #(gamma*3); S: 99; I: 1.
-                        Simulation Sim solver: 'rungeKutta'; scenario: 'Scr'; \
-                        from: 0; to: 10; step: 1.\
+                        Simulation Sim solver: 'rungeKutta'; scenario: 'Scr';
+                            from: 0; to: 10; step: 1.
                         """;
         ModelBuilder.build(KendrickParserFacade.parse(script, "nocycle.kendrick"));
     }

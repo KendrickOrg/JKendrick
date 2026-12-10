@@ -1,5 +1,5 @@
 /*
- * Kendrick DSL grammar (new syntax, see kendrick models/SYNTAX.md in the paper repository).
+ * Kendrick DSL grammar (new syntax, see kendrick models/SYNTAX.md in the artifacts repository).
  *
  * A script is a sequence of entities, each terminated by a period, in the style of
  * Smalltalk cascades: an entity name followed by keyword clauses separated by semicolons.

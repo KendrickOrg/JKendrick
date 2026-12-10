@@ -84,13 +84,10 @@ public final class Concern {
         }
         List<LocalTransition> renamedTransitions = new ArrayList<>();
         for (LocalTransition transition : transitions) {
-            renamedTransitions.add(
-                    new LocalTransition(
-                            transition.source == null ? null : rename(transition.source, renaming),
-                            rename(transition.rate, renaming),
-                            transition.target == null
-                                    ? null
-                                    : rename(transition.target, renaming)));
+            String source = transition.source == null ? null : rename(transition.source, renaming);
+            Ast.Expr rate = rename(transition.rate, renaming);
+            String target = transition.target == null ? null : rename(transition.target, renaming);
+            renamedTransitions.add(new LocalTransition(source, rate, target));
         }
         return new Concern(
                 name,

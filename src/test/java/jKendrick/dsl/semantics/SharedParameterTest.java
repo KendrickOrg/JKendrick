@@ -3,6 +3,7 @@ package jKendrick.dsl.semantics;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import jKendrick.dsl.ast.Ast;
 import jKendrick.dsl.parser.KendrickParserFacade;
 import org.junit.jupiter.api.Test;
 
@@ -14,30 +15,25 @@ import org.junit.jupiter.api.Test;
 class SharedParameterTest {
 
     private static final String TWO_CONCERNS =
-            String.join(
-                    "\n",
-                    "KModel SIR",
-                    "    attribute: #(status in (S I R));",
-                    "    parameters: #(beta gamma mu);",
-                    "    transitions: #(S -- beta*I/N --> I. I -- gamma --> R."
-                            + " status -- mu --> Empty. Empty -- mu*N --> S.).",
-                    "KModel Species",
-                    "    attribute: #(species in (humans birds));",
-                    "    parameters: #(mu).",
-                    "Composition M model: 'SIR'; model: 'Species'.",
-                    "Scenario Scr on: 'M'; beta: 0.5; gamma: 0.1; mu: 0.01; S: 99; I: 1.",
-                    "Simulation Sim solver: 'rungeKutta'; scenario: 'Scr';"
-                            + " from: 0; to: 10; step: 1.");
+            """
+            KModel SIR
+                attribute: #(status in (S I R));
+                parameters: #(beta gamma mu);
+                transitions: #(S -- beta*I/N --> I. I -- gamma --> R.
+                    status -- mu --> Empty. Empty -- mu*N --> S.).
+            KModel Species
+                attribute: #(species in (humans birds));
+                parameters: #(mu).
+            Composition M model: 'SIR'; model: 'Species'.
+            Scenario Scr on: 'M'; beta: 0.5; gamma: 0.1; mu: 0.01; S: 99; I: 1.
+            Simulation Sim solver: 'rungeKutta'; scenario: 'Scr'; from: 0; to: 10; step: 1.
+            """;
 
     @Test
     void aParameterDeclaredByTwoConcernsIsRejected() {
+        Ast.Script parsed = KendrickParserFacade.parse(TWO_CONCERNS, "shared.kendrick");
         SemanticException e =
-                assertThrows(
-                        SemanticException.class,
-                        () ->
-                                ModelBuilder.build(
-                                        KendrickParserFacade.parse(
-                                                TWO_CONCERNS, "shared.kendrick")));
+                assertThrows(SemanticException.class, () -> ModelBuilder.build(parsed));
         assertTrue(
                 e.getMessage().contains("mu")
                         && e.getMessage().contains("SIR")

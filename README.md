@@ -123,7 +123,9 @@ over variables bound by `var: #((k in species) (i in species))`, and the force o
 `lambda_k: #(sum_ (i in species) beta_ki*I_i/N_i)`. `Model3.kendrick` adds a `MetaPopulation` concern
 (15 zones on a one-way ring, `topology: #(ring oneWay)`, and a `transitionRate:`) and `Model4.kendrick` an `Isolation` concern
 given by transitions; none of the earlier concerns is modified. The four scripts are the models of the
-paper; `kendrick models/SYNTAX.md` in the paper repository is the language reference.
+paper; `kendrick models/SYNTAX.md` in the
+[artifacts repository](https://github.com/KendrickOrg/Kendrick-separation-of-concerns-artifacts)
+of the paper is the language reference.
 
 ### Running a script from the command line
 
@@ -379,7 +381,7 @@ full SAN descriptor (tensor sum plus Plateau's synchronizing terms).
 semantic rules and their error messages (`ModelBuilderTest`), the agreement of the compiled rates
 with the interpreter and the completeness of the dependency lists (`RateCompilerTest`), the composed
 ODE systems against the hand-written MATLAB versions of the paper at 1500 days
-(`GroundModelSimulationTest`; the MATLAB scripts are in the paper repository, `matlab models/M1..M4`,
+(`GroundModelSimulationTest`; the MATLAB scripts are in the artifacts repository, `matlab models/M1..M4`,
 and were run with Octave), the solvers (`SolversTest`: Gillespie runs are integer, conservative and
 close to the ODE on average, tau-leap close to Gillespie, flow-form equations run stochastically;
 `NextReactionSolverTest`: the next reaction solver on pure death processes with a constant, a linear,

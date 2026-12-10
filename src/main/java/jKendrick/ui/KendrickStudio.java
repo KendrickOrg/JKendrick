@@ -213,7 +213,7 @@ public final class KendrickStudio extends JFrame {
         chartArea.repaint();
         Trajectory first = result.runs.get(0);
         StringBuilder sb = new StringBuilder();
-        sb.append(
+        String summary =
                 String.format(
                         "%s: %d concerns, %d compartments, %d transitions; %d run(s), t = %s .. %s,"
                                 + " %.2f s%n",
@@ -224,16 +224,17 @@ public final class KendrickStudio extends JFrame {
                         result.runs.size(),
                         first.times[0],
                         first.times[first.size() - 1],
-                        seconds));
+                        seconds);
+        sb.append(summary);
         String[] keys =
                 result.model.composed.attribute("species") == null
                         ? new String[] {"status"}
                         : new String[] {"status", "species"};
         for (Map.Entry<String, double[]> entry : first.aggregate(keys).entrySet()) {
-            sb.append(
+            String line =
                     String.format(
-                            "  %-24s %12.4f%n",
-                            entry.getKey(), entry.getValue()[first.size() - 1]));
+                            "  %-24s %12.4f%n", entry.getKey(), entry.getValue()[first.size() - 1]);
+            sb.append(line);
         }
         say(sb.toString().trim());
     }

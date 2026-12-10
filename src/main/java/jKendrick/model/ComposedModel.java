@@ -247,14 +247,9 @@ public final class ComposedModel {
                             result.add(new Transition(concern, local, null, c));
                         }
                     } else if (local.source.equals(c.get(attributeName))) {
-                        result.add(
-                                new Transition(
-                                        concern,
-                                        local,
-                                        c,
-                                        local.isDeath()
-                                                ? null
-                                                : c.with(attributeName, local.target)));
+                        Compartment targetCompartment =
+                                local.isDeath() ? null : c.with(attributeName, local.target);
+                        result.add(new Transition(concern, local, c, targetCompartment));
                     }
                 }
             }

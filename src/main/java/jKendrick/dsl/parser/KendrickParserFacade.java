@@ -146,23 +146,21 @@ public final class KendrickParserFacade {
                 } else if (clause instanceof KendrickParser.EquationsClauseContext) {
                     for (KendrickParser.EquationContext equation :
                             ((KendrickParser.EquationsClauseContext) clause).equation()) {
-                        equations.add(
-                                at(
-                                        new Ast.Equation(
-                                                keywordName(equation.compartment.getText()),
-                                                expression(equation.expr())),
-                                        equation));
+                        Ast.Equation equationNode =
+                                new Ast.Equation(
+                                        keywordName(equation.compartment.getText()),
+                                        expression(equation.expr()));
+                        equations.add(at(equationNode, equation));
                     }
                 } else if (clause instanceof KendrickParser.TransitionsClauseContext) {
                     for (KendrickParser.TransitionContext transition :
                             ((KendrickParser.TransitionsClauseContext) clause).transition()) {
-                        transitions.add(
-                                at(
-                                        new Ast.Transition(
-                                                transition.from.getText(),
-                                                expression(transition.rate),
-                                                transition.to.getText()),
-                                        transition));
+                        Ast.Transition transitionNode =
+                                new Ast.Transition(
+                                        transition.from.getText(),
+                                        expression(transition.rate),
+                                        transition.to.getText());
+                        transitions.add(at(transitionNode, transition));
                     }
                 } else if (clause instanceof KendrickParser.ConnectionMatrixClauseContext) {
                     List<KendrickParser.RowContext> rows =
@@ -178,14 +176,13 @@ public final class KendrickParserFacade {
                 } else if (clause instanceof KendrickParser.TopologyClauseContext) {
                     KendrickParser.TopologyClauseContext topologyClause =
                             (KendrickParser.TopologyClauseContext) clause;
-                    topology =
-                            at(
-                                    new Ast.Topology(
-                                            topologyClause.kind.getText(),
-                                            topologyClause.direction == null
-                                                    ? null
-                                                    : topologyClause.direction.getText()),
-                                    topologyClause);
+                    Ast.Topology topologyNode =
+                            new Ast.Topology(
+                                    topologyClause.kind.getText(),
+                                    topologyClause.direction == null
+                                            ? null
+                                            : topologyClause.direction.getText());
+                    topology = at(topologyNode, topologyClause);
                 } else if (clause instanceof KendrickParser.EntryClauseContext) {
                     entry = ((KendrickParser.EntryClauseContext) clause).entryValue.getText();
                 } else if (clause instanceof KendrickParser.InheritedClauseContext) {
@@ -202,7 +199,7 @@ public final class KendrickParserFacade {
                             expression(formulaClause.expr()));
                 }
             }
-            return at(
+            Ast.KModel kmodel =
                     new Ast.KModel(
                             ctx.name.getText(),
                             attribute,
@@ -214,8 +211,8 @@ public final class KendrickParserFacade {
                             topology,
                             transitionRate,
                             entry,
-                            inherited),
-                    ctx);
+                            inherited);
+            return at(kmodel, ctx);
         }
 
         private static List<String> domainValues(KendrickParser.DomainContext domain) {
@@ -250,15 +247,15 @@ public final class KendrickParserFacade {
                     String from = pair.from.getText();
                     String to = pair.to.getText();
                     if (renaming.put(from, to) != null) {
-                        throw new KendrickSyntaxException(
-                                List.of(
-                                        "line "
-                                                + pair.getStart().getLine()
-                                                + ": Composition "
-                                                + ctx.name.getText()
-                                                + ": '"
-                                                + from
-                                                + "' is renamed twice"));
+                        String message =
+                                "line "
+                                        + pair.getStart().getLine()
+                                        + ": Composition "
+                                        + ctx.name.getText()
+                                        + ": '"
+                                        + from
+                                        + "' is renamed twice";
+                        throw new KendrickSyntaxException(List.of(message));
                     }
                 }
                 renamings.add(renaming);
@@ -282,41 +279,36 @@ public final class KendrickParserFacade {
                 } else if (assignment instanceof KendrickParser.ArrayAssignmentContext) {
                     KendrickParser.ArrayAssignmentContext arrayAssignment =
                             (KendrickParser.ArrayAssignmentContext) assignment;
-                    assignments.add(
-                            at(
-                                    new Ast.ValueAssignment(
-                                            target(arrayAssignment.KEYWORD()),
-                                            numberArray(arrayAssignment.numberArray())),
-                                    arrayAssignment));
+                    Ast.ValueAssignment assignmentNode =
+                            new Ast.ValueAssignment(
+                                    target(arrayAssignment.KEYWORD()),
+                                    numberArray(arrayAssignment.numberArray()));
+                    assignments.add(at(assignmentNode, arrayAssignment));
                 } else if (assignment instanceof KendrickParser.ScalarAssignmentContext) {
                     KendrickParser.ScalarAssignmentContext scalarAssignment =
                             (KendrickParser.ScalarAssignmentContext) assignment;
-                    assignments.add(
-                            at(
-                                    new Ast.ValueAssignment(
-                                            target(scalarAssignment.KEYWORD()),
-                                            new Ast.NumberArray(
-                                                    Double.parseDouble(
-                                                            scalarAssignment.NUMBER().getText()))),
-                                    scalarAssignment));
+                    Ast.Indexed assignedName = target(scalarAssignment.KEYWORD());
+                    double value = Double.parseDouble(scalarAssignment.NUMBER().getText());
+                    Ast.ValueAssignment assignmentNode =
+                            new Ast.ValueAssignment(assignedName, new Ast.NumberArray(value));
+                    assignments.add(at(assignmentNode, scalarAssignment));
                 } else {
                     KendrickParser.FormulaAssignmentContext formulaAssignment =
                             (KendrickParser.FormulaAssignmentContext) assignment;
-                    assignments.add(
-                            at(
-                                    new Ast.FormulaAssignment(
-                                            target(formulaAssignment.KEYWORD()),
-                                            expression(formulaAssignment.expr())),
-                                    formulaAssignment));
+                    Ast.FormulaAssignment assignmentNode =
+                            new Ast.FormulaAssignment(
+                                    target(formulaAssignment.KEYWORD()),
+                                    expression(formulaAssignment.expr()));
+                    assignments.add(at(assignmentNode, formulaAssignment));
                 }
             }
-            return at(
+            Ast.Scenario scenario =
                     new Ast.Scenario(
                             ctx.name.getText(),
                             unquote(ctx.target.getText()),
                             bindings,
-                            assignments),
-                    ctx);
+                            assignments);
+            return at(scenario, ctx);
         }
 
         private static Ast.Indexed target(TerminalNode keyword) {

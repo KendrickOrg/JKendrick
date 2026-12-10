@@ -75,15 +75,15 @@ class ValidationSetTest {
 
     @Test
     void aHeterogeneousRateGivesEachSpeciesItsOwnTransition() {
-        GroundModel groundModel =
-                Kendrick.load(
-                        sir(
-                                """
-                                KModel Species attribute: #(species in (humans birds)).
-                                Composition C model: 'SIR'; model: 'Species'.
-                                Scenario Sc on: 'C'; beta: 0; gamma_species: #(0.25 0.1); \
-                                S_species: #(100 100); I_species: #(10 20).
-                                """));
+        String script =
+                sir(
+                        """
+                        KModel Species attribute: #(species in (humans birds)).
+                        Composition C model: 'SIR'; model: 'Species'.
+                        Scenario Sc on: 'C'; beta: 0; gamma_species: #(0.25 0.1);
+                            S_species: #(100 100); I_species: #(10 20).
+                        """);
+        GroundModel groundModel = Kendrick.load(script);
         double[] state = groundModel.initialState();
         // dR/dt = gamma_species * I_species: 0.25 * 10 and 0.1 * 20
         assertEquals(
@@ -109,16 +109,17 @@ class ValidationSetTest {
 
     @Test
     void aFunctionalRateAcrossConcernsSumsOverTheOtherConcern() {
-        GroundModel groundModel =
-                Kendrick.load(
-                        sir(
-                                """
-KModel Species attribute: #(species in (humans birds)).
-Composition C model: 'SIR'; model: 'Species'.
-Scenario Sc on: 'C'; var: #((k in species) (i in species)); gamma: 0;
-    beta_ki: #(#(0.5 0.1) #(0.2 0.3)); lambda_k: #(sum_ (i in species) beta_ki*I_i/N_i);
-    S_species: #(90 180); I_species: #(10 20).
-"""));
+        String script =
+                sir(
+                        """
+                        KModel Species attribute: #(species in (humans birds)).
+                        Composition C model: 'SIR'; model: 'Species'.
+                        Scenario Sc on: 'C'; var: #((k in species) (i in species)); gamma: 0;
+                            beta_ki: #(#(0.5 0.1) #(0.2 0.3));
+                            lambda_k: #(sum_ (i in species) beta_ki*I_i/N_i);
+                            S_species: #(90 180); I_species: #(10 20).
+                        """);
+        GroundModel groundModel = Kendrick.load(script);
         double[] state = groundModel.initialState();
         // lambda_humans = 0.5 * 10/100 + 0.1 * 20/200 = 0.06; lambda_birds = 0.2 * 10/100 +
         // 0.3 * 20/200 = 0.05
@@ -144,17 +145,18 @@ Scenario Sc on: 'C'; var: #((k in species) (i in species)); gamma: 0;
     void mixedInheritedAndAcquiredEntryStatesPlaceTheBirthsPerZoneAmongTheFree() {
         String si =
                 """
-KModel SI
-    attribute: #(status in (S I));
-    parameters: #(beta mu);
-    transitions: #(S -- beta*I/N --> I. Empty -- mu*N --> S. status -- mu --> Empty).
-KModel Zone attribute: #(zone in (a b)).
-KModel Isolation attribute: #(isolation in (free isolated)); entry: #(free).
-Composition C model: 'SI'; model: 'Zone'; model: 'Isolation'.
-Scenario Sc on: 'C'; beta: 0.5; mu: 0.1; I: 0;
-    S_a_free: 80; S_a_isolated: 20; S_b_free: 40; S_b_isolated: 10.
-Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.
-""";
+                KModel SI
+                    attribute: #(status in (S I));
+                    parameters: #(beta mu);
+                    transitions: #(S -- beta*I/N --> I. Empty -- mu*N --> S.
+                        status -- mu --> Empty).
+                KModel Zone attribute: #(zone in (a b)).
+                KModel Isolation attribute: #(isolation in (free isolated)); entry: #(free).
+                Composition C model: 'SI'; model: 'Zone'; model: 'Isolation'.
+                Scenario Sc on: 'C'; beta: 0.5; mu: 0.1; I: 0;
+                    S_a_free: 80; S_a_isolated: 20; S_b_free: 40; S_b_isolated: 10.
+                Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.
+                """;
         GroundModel groundModel = Kendrick.load(si);
         double[] state = groundModel.initialState();
         // zone a: births mu * N_a = 10 enter S_a_free; deaths 8 among the free and 2
@@ -267,15 +269,15 @@ Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.
                 """;
         String scenario =
                 """
-                Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; rho: 0.1; S_zone: #(80 40); \
-                I_zone: #(10 20); R: 0.
+                Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; rho: 0.1; S_zone: #(80 40);
+                    I_zone: #(10 20); R: 0.
                 """;
-        GroundModel groundModel1 =
-                Kendrick.load(
-                        sir(zones + "Composition C model: 'SIR'; model: 'Zones'.\n" + scenario));
-        GroundModel groundModel2 =
-                Kendrick.load(
-                        sir(zones + "Composition C model: 'Zones'; model: 'SIR'.\n" + scenario));
+        String sirThenZones =
+                sir(zones + "Composition C model: 'SIR'; model: 'Zones'.\n" + scenario);
+        String zonesThenSir =
+                sir(zones + "Composition C model: 'Zones'; model: 'SIR'.\n" + scenario);
+        GroundModel groundModel1 = Kendrick.load(sirThenZones);
+        GroundModel groundModel2 = Kendrick.load(zonesThenSir);
         List<String> attributes = new ArrayList<>();
         for (Attribute attribute : groundModel1.composed.attributes) {
             attributes.add(attribute.name);

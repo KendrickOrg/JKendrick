@@ -90,10 +90,10 @@ class GoldenTrajectoriesTest {
 
     @ParameterizedTest(name = "Model {0}")
     @ValueSource(ints = {1, 2, 3, 4})
-    void modelGivesThePaperTrajectory(int model) throws IOException {
-        Trajectory trajectory = Kendrick.run(Kendrick.load(paperScript(model))).get(0);
+    void modelGivesThePaperTrajectory(int number) throws IOException {
+        Trajectory trajectory = Kendrick.run(Kendrick.load(paperScript(number))).get(0);
         assertMatchesReference(
-                "Model" + model + ".csv", sampled(trajectory, PAPER_TIMES), RELATIVE_TOLERANCE);
+                "Model" + number + ".csv", sampled(trajectory, PAPER_TIMES), RELATIVE_TOLERANCE);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -124,8 +124,8 @@ class GoldenTrajectoriesTest {
     @Test
     void model4TransitionOrderIsPinned() throws IOException {
         StringBuilder order = new StringBuilder();
-        GroundModel model = Kendrick.load(paperScript(4));
-        for (ComposedModel.Transition transition : model.transitions()) {
+        GroundModel groundModel = Kendrick.load(paperScript(4));
+        for (ComposedModel.Transition transition : groundModel.transitions()) {
             order.append(transition).append(" : ").append(transition.local).append('\n');
         }
         assertMatchesReference("Model4-transitions.txt", order.toString());
@@ -165,8 +165,8 @@ class GoldenTrajectoriesTest {
         assertEquals(expected, Files.readString(csv, StandardCharsets.UTF_8));
     }
 
-    private static String paperScript(int model) throws IOException {
-        return resource("Model" + model + ".st");
+    private static String paperScript(int number) throws IOException {
+        return resource("Model" + number + ".st");
     }
 
     /**
