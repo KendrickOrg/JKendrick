@@ -1,0 +1,26 @@
+# The renames of readability step 2b (980b2c7), as input of same_bytecode.py:
+#   python -I tools/refactoring-proofs/same_bytecode.py --base 30406bb --at 980b2c7 \
+#       tools/refactoring-proofs/renames-2b.txt
+# Format: "field|method OWNER OLD NEW" or "class OLD NEW" (see same_bytecode.py).
+field jKendrick/model/GroundModel model composed
+field jKendrick/simulation/Trajectory model groundModel
+field jKendrick/model/Context env variableValues
+field jKendrick/model/Context free summed
+field jKendrick/model/Context ground groundModel
+method jKendrick/model/Context withEnv withVariableValues
+field jKendrick/model/Concern$LocalTransition from source
+field jKendrick/model/Concern$LocalTransition to target
+field jKendrick/model/ComposedModel$Transition from source
+field jKendrick/model/ComposedModel$Transition to target
+field jKendrick/dsl/ast/Ast$Transition from source
+field jKendrick/dsl/ast/Ast$Transition to target
+field jKendrick/dsl/semantics/ModelBuilder$ScenarioBuilder sc scenario
+field jKendrick/dsl/semantics/ModelBuilder$ScenarioBuilder model composed
+field jKendrick/ui/KendrickStudio run runButton
+field jKendrick/ui/KendrickStudio current currentChart
+field jKendrick/dsl/ast/Ast$Binary op operator
+field jKendrick/model/ParameterValue$Formula expr expression
+class jKendrick/model/Compiled$Const jKendrick/model/Compiled$Constant
+method jKendrick/dsl/parser/KendrickParserFacade$AstBuilder expr expression
+method jKendrick/dsl/parser/KendrickParserFacade$AstBuilder keywordArgs keywordArguments
+field jKendrick/model/ValidationSetTest EPS TOLERANCE

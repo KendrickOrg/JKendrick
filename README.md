@@ -433,6 +433,18 @@ deliberate change of a message, regenerate the references with
 `mvn test -Dtest=GoldenMessagesTest -Dgolden.update=true`, review `git diff --word-diff`, and say in the
 commit why the messages changed.
 
+The scripts of `tools/refactoring-proofs` check that a refactoring leaves the behavior unchanged,
+beyond what the tests see. They need Python 3, git, the JDK and Maven, which they run offline.
+`same_bytecode.py` builds two revisions and compares the bytecode of every class, with its string
+constants. Line numbers and the names of local variables are not compared; other renames are declared
+in a file (`renames-2a.txt` and `renames-2b.txt` list those of commits 30406bb and 980b2c7). A change of
+layout or of a comment, or a declared rename, thus leaves no difference. A rewrite of the error messages
+changes the bytecode, so `same_messages.py` checks it in the source. It reads each message at the base
+revision and in the working tree as a sequence of literal pieces and expressions. A concatenation and
+its template with `formatted` then compare equal, even for a message no script can reach. With
+`--across`, it compares the messages of a folder whatever file each is in, for code moved between
+classes. The first lines of each script say how to run it and what it does not see.
+
 ## Publications
 
 See [Mikal Ziane's web page](https://perso.lip6.fr/Mikal.Ziane/). The Kendrick project (Pharo

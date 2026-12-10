@@ -1,0 +1,8 @@
+# The renames of readability step 2a (30406bb), as input of same_bytecode.py:
+#   python -I tools/refactoring-proofs/same_bytecode.py --base 346d64c --at 30406bb \
+#       tools/refactoring-proofs/renames-2a.txt
+# Format: "field|method OWNER OLD NEW" or "class OLD NEW" (see same_bytecode.py).
+# Step 2a renamed local variables, which the bytecode does not name, except two locals
+# captured by anonymous classes, which become their synthetic fields val$NAME.
+field jKendrick/model/Evaluator$1 val$ctx val$context
+field jKendrick/model/RateCompiler$1 val$ctx val$context
