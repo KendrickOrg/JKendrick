@@ -4,12 +4,9 @@ import jKendrick.dsl.ast.Ast;
 import jKendrick.model.ComposedModel;
 import jKendrick.model.Concern;
 import jKendrick.model.GroundModel;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Builds the meta-model objects denoted by a script: this is the semantics of Kendrick, given by
@@ -29,8 +26,10 @@ import java.util.Set;
  *       cardinalities.
  * </ol>
  *
- * <p>Rule B.2, the concerns, is translated by {@link ConcernBuilder}, which calls {@link
- * IndependenceCheck}; rule B.4, the scenario, by {@link ScenarioBuilder}.
+ * <p>Each rule of Appendix B of the paper is translated by its own class: {@link ConcernBuilder}
+ * the concerns (rule B.2), with {@link IndependenceCheck}; {@link CompositionBuilder} the
+ * composition (B.3); {@link ScenarioBuilder} the scenario (B.4); {@link RunSettings} the arguments
+ * of the Simulations and Visualizations (B.5).
  */
 public final class ModelBuilder {
 
@@ -58,65 +57,8 @@ public final class ModelBuilder {
         }
 
         // ---- composition
-        List<Ast.Composition> compositions = script.entitiesOf(Ast.Composition.class);
-        if (compositions.size() != 1) {
-            throw new SemanticException(
-                    "a script must contain exactly one Composition, found %s"
-                            .formatted(compositions.size()));
-        }
-        Ast.Composition composition = compositions.get(0);
-        List<Concern> members = new ArrayList<>();
-        Set<String> composedNames = new HashSet<>();
-        for (int i = 0; i < composition.models.size(); i++) {
-            String name = composition.models.get(i);
-            Concern concern = concerns.get(name);
-            if (concern == null) {
-                throw new SemanticException(
-                                "Composition %s: unknown KModel '%s'"
-                                        .formatted(composition.name, name))
-                        .at(composition);
-            }
-            if (!composedNames.add(name)) {
-                throw new SemanticException(
-                                "Composition %s: %s is composed twice"
-                                        .formatted(composition.name, name))
-                        .at(composition);
-            }
-            // renaming: the concern is composed under other names for some of the names it declares
-            Map<String, String> renaming = composition.renamings.get(i);
-            Set<String> declared = concern.declaredNames();
-            for (Map.Entry<String, String> pair : renaming.entrySet()) {
-                if (!declared.contains(pair.getKey())) {
-                    throw new SemanticException(
-                                    ("Composition %s: %s declares no '%s' to rename "
-                                                    + "(its names are %s)")
-                                            .formatted(
-                                                    composition.name,
-                                                    name,
-                                                    pair.getKey(),
-                                                    declared))
-                            .at(composition);
-                }
-                if (pair.getValue().equals("N") || pair.getValue().equals("t")) {
-                    throw new SemanticException(
-                                    "Composition %s: '%s' cannot be renamed to the reserved name %s"
-                                            .formatted(
-                                                    composition.name,
-                                                    pair.getKey(),
-                                                    pair.getValue()))
-                            .at(composition);
-                }
-            }
-            members.add(concern.renamed(renaming));
-        }
-        ComposedModel composed;
-        try {
-            composed = new ComposedModel(composition.name, members);
-        } catch (IllegalArgumentException e) {
-            throw new SemanticException(
-                            "Composition %s: %s".formatted(composition.name, e.getMessage()))
-                    .at(composition);
-        }
+        Ast.Composition composition = CompositionBuilder.composition(script);
+        ComposedModel composed = CompositionBuilder.compose(composition, concerns);
 
         // ---- scenario
         List<Ast.Scenario> scenarios = script.entitiesOf(Ast.Scenario.class);
@@ -134,37 +76,11 @@ public final class ModelBuilder {
                     .at(scenario);
         }
 
-        Map<String, Ast.Literal> simulationArguments = new LinkedHashMap<>();
-        for (Ast.Simulation simulation : script.entitiesOf(Ast.Simulation.class)) {
-            simulationArguments.putAll(simulation.arguments);
-        }
-        Map<String, Map<String, Ast.Literal>> visualizations = new LinkedHashMap<>();
-        for (Ast.Visualization visualization : script.entitiesOf(Ast.Visualization.class)) {
-            if (visualizations.put(visualization.name, visualization.arguments) != null) {
-                throw new SemanticException(
-                                "Visualization %s is defined twice".formatted(visualization.name))
-                        .at(visualization);
-            }
-            Ast.Literal target = visualization.arguments.get("for");
-            if (target != null
-                    && target.string != null
-                    && !script.entitiesOf(Ast.Simulation.class).isEmpty()) {
-                boolean found = false;
-                for (Ast.Simulation simulation : script.entitiesOf(Ast.Simulation.class)) {
-                    found |= simulation.name.equals(target.string);
-                }
-                if (!found) {
-                    throw new SemanticException(
-                                    "Visualization %s is for unknown Simulation '%s'"
-                                            .formatted(visualization.name, target.string))
-                            .at(visualization);
-                }
-            }
-        }
+        RunSettings settings = RunSettings.of(script);
 
         try {
             return new ScenarioBuilder(composed, scenario)
-                    .build(simulationArguments, visualizations);
+                    .build(settings.simulationArguments(), settings.visualizations());
         } catch (SemanticException e) {
             throw e.at(scenario);
         }

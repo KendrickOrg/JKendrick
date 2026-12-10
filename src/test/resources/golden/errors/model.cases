@@ -1,8 +1,8 @@
 The messages of the package jKendrick.model.
 ComposedModel: the names of the composed concerns (an attribute, a value or a parameter declared
-twice, a name in two categories, the reserved N), wrapped by ModelBuilder as "Composition C: ...",
-and the inflow warnings. GroundModel: the warnings of the composition come before those of the
-scenario. RateCompiler, Evaluator and ParameterValue: the names of scenario formulas, which are
+twice, a name in two categories, the reserved N), wrapped by CompositionBuilder as "Composition
+C: ...", and the inflow warnings. GroundModel: the warnings of the composition come before those of
+the scenario. RateCompiler, Evaluator and ParameterValue: the names of scenario formulas, which are
 resolved when the rates are compiled, at the first step of a run (stage run).
 The sites that no script reaches are listed, with the reason, in model.unreachable.
 

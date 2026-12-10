@@ -21,7 +21,7 @@
 # A form of the name check of ComposedModel is unreachable too, though the site is covered: "the
 # reserved name t (the time)" as the earlier name. t is a keyword of the grammar (Kendrick.g4,
 # timeExpr), so parameters: #(t) and attribute: #(flag in (t)) are syntax errors, and
-# ModelBuilder.build rejects a renaming to t.
+# CompositionBuilder.compose rejects a renaming to t.
 ComposedModel.java "unknown compartment " indexOf is only given compartments of the product: those of compartments and matching, and c.with(attribute, target), where ConcernBuilder.concern checks that the target is a value of the attribute and a renaming changes the values consistently
 Evaluator.java "operator " Evaluator.eval is not on the script path (see above); and the parser builds Ast.Binary only from the operators * / + - (Kendrick.g4, mulExpr and addExpr)
 Evaluator.java "unknown function " Evaluator.eval is not on the script path (see above); the same name in a script reaches RateCompiler, with the same message

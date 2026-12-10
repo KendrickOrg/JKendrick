@@ -1,7 +1,8 @@
-The errors of ModelBuilder.build and of the KModels (ConcernBuilder.concern and topologyMatrix,
-IndependenceCheck): each KModel denotes a concern, the script has one Composition of known concerns
-and one Scenario on it, and the Visualizations are named once and for a known Simulation. The
-position suffix of SemanticException is in every located message.
+The errors of ModelBuilder.build, CompositionBuilder and RunSettings, and of the KModels
+(ConcernBuilder.concern and topologyMatrix, IndependenceCheck): each KModel denotes a concern, the
+script has one Composition of known concerns and one Scenario on it, and the Visualizations are
+named once and for a known Simulation. The position suffix of SemanticException is in every
+located message.
 
 ### aKModelDefinedTwiceIsRejected [load]
 KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
