@@ -7,18 +7,18 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Where an expression is evaluated: the ground model and its current state, the compartment
- * the expression is localised to (if any), the concern that owns the expression (if any) and
- * the values of the bound index variables.
+ * Where an expression is evaluated: the ground model and its current state, the compartment the
+ * expression is localised to (if any), the concern that owns the expression (if any) and the values
+ * of the bound index variables.
  *
  * <ul>
  *   <li>{@code current} is the compartment whose equation or outgoing transition is being
- *       evaluated; unindexed names are localised to it ({@code S} means "the sibling of the
- *       current compartment with status S").</li>
- *   <li>{@code owner} is the concern the expression belongs to; {@code N} in an owner's
- *       expression sums over the owner's attribute, the other attributes being those of
- *       {@code current}. Scenario formulas have no owner and must index their names.</li>
- *   <li>{@code env} maps single-letter variables ({@code (k in species)}) to attribute values.</li>
+ *       evaluated; unindexed names are localised to it ({@code S} means "the sibling of the current
+ *       compartment with status S").
+ *   <li>{@code owner} is the concern the expression belongs to; {@code N} in an owner's expression
+ *       sums over the owner's attribute, the other attributes being those of {@code current}.
+ *       Scenario formulas have no owner and must index their names.
+ *   <li>{@code env} maps single-letter variables ({@code (k in species)}) to attribute values.
  * </ul>
  */
 public final class Context {
@@ -28,18 +28,32 @@ public final class Context {
     public final Compartment current;
     public final Concern owner;
     public final Map<String, String> env;
+
     /**
-     * Attributes left free (summed over) when an unindexed cardinality name is localised to
-     * {@code current}: for an inflow, the attributes with an entry value, so that {@code N} in a
-     * birth rate is the whole population the newcomers are born from, whatever their entry value.
+     * Attributes left free (summed over) when an unindexed cardinality name is localised to {@code
+     * current}: for an inflow, the attributes with an entry value, so that {@code N} in a birth
+     * rate is the whole population the newcomers are born from, whatever their entry value.
      */
     public final Set<String> free;
 
-    public Context(GroundModel ground, double t, double[] state, Compartment current, Concern owner, Map<String, String> env) {
+    public Context(
+            GroundModel ground,
+            double t,
+            double[] state,
+            Compartment current,
+            Concern owner,
+            Map<String, String> env) {
         this(ground, t, state, current, owner, env, Collections.emptySet());
     }
 
-    public Context(GroundModel ground, double t, double[] state, Compartment current, Concern owner, Map<String, String> env, Set<String> free) {
+    public Context(
+            GroundModel ground,
+            double t,
+            double[] state,
+            Compartment current,
+            Concern owner,
+            Map<String, String> env,
+            Set<String> free) {
         this.ground = ground;
         this.t = t;
         this.state = state;

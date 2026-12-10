@@ -1,13 +1,12 @@
 package jKendrick.simulation;
 
 import jKendrick.model.GroundModel;
-
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Classical fourth-order Runge-Kutta with a fixed step, on the composed ODE system of the
- * ground model. The integration step is the recording step divided by {@code substeps}.
+ * Classical fourth-order Runge-Kutta with a fixed step, on the composed ODE system of the ground
+ * model. The integration step is the recording step divided by {@code substeps}.
  */
 public final class RungeKuttaSolver implements Solver {
     private final int substeps;
@@ -17,7 +16,9 @@ public final class RungeKuttaSolver implements Solver {
     }
 
     public RungeKuttaSolver(int substeps) {
-        if (substeps < 1) throw new IllegalArgumentException("substeps must be >= 1");
+        if (substeps < 1) {
+            throw new IllegalArgumentException("substeps must be >= 1");
+        }
         this.substeps = substeps;
     }
 
@@ -34,13 +35,21 @@ public final class RungeKuttaSolver implements Solver {
             double t = times[i - 1];
             for (int s = 0; s < substeps; s++) {
                 double[] k1 = g.derivatives(t, y);
-                for (int j = 0; j < n; j++) tmp[j] = y[j] + h / 2 * k1[j];
+                for (int j = 0; j < n; j++) {
+                    tmp[j] = y[j] + h / 2 * k1[j];
+                }
                 double[] k2 = g.derivatives(t + h / 2, tmp);
-                for (int j = 0; j < n; j++) tmp[j] = y[j] + h / 2 * k2[j];
+                for (int j = 0; j < n; j++) {
+                    tmp[j] = y[j] + h / 2 * k2[j];
+                }
                 double[] k3 = g.derivatives(t + h / 2, tmp);
-                for (int j = 0; j < n; j++) tmp[j] = y[j] + h * k3[j];
+                for (int j = 0; j < n; j++) {
+                    tmp[j] = y[j] + h * k3[j];
+                }
                 double[] k4 = g.derivatives(t + h, tmp);
-                for (int j = 0; j < n; j++) y[j] += h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]);
+                for (int j = 0; j < n; j++) {
+                    y[j] += h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]);
+                }
                 t += h;
             }
             states[i] = y.clone();

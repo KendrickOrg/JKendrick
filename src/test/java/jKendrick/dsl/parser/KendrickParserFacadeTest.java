@@ -1,22 +1,21 @@
 package jKendrick.dsl.parser;
 
-import jKendrick.dsl.ast.Ast;
-import org.junit.jupiter.api.Test;
-
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import jKendrick.dsl.ast.Ast;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
 /**
- * Parses the four models of the paper (copied from the paper repository,
- * {@code kendrick models/Model*.st}) and checks the shape of the resulting AST.
+ * Parses the four models of the paper (copied from the paper repository, {@code kendrick
+ * models/Model*.st}) and checks the shape of the resulting AST.
  */
 class KendrickParserFacadeTest {
 
@@ -24,7 +23,8 @@ class KendrickParserFacadeTest {
         String path = "/models/Model" + n + ".kendrick";
         try (InputStream in = KendrickParserFacadeTest.class.getResourceAsStream(path)) {
             assertNotNull(in, "missing test resource " + path);
-            return KendrickParserFacade.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8), path);
+            return KendrickParserFacade.parse(
+                    new String(in.readAllBytes(), StandardCharsets.UTF_8), path);
         }
     }
 
@@ -59,7 +59,8 @@ class KendrickParserFacadeTest {
     void model3_hasRangeAttributeConnectionMatrixAndBoundVariables() throws IOException {
         Ast.Script s = model(3);
         List<Ast.KModel> concerns = s.entitiesOf(Ast.KModel.class);
-        assertEquals(List.of("SEIRS", "MultiSpecies", "MetaPopulation"),
+        assertEquals(
+                List.of("SEIRS", "MultiSpecies", "MetaPopulation"),
                 List.of(concerns.get(0).name, concerns.get(1).name, concerns.get(2).name));
 
         Ast.KModel meta = concerns.get(2);
@@ -72,7 +73,9 @@ class KendrickParserFacadeTest {
         assertNotNull(meta.transitionRate);
         assertNull(concerns.get(1).topology);
 
-        assertEquals(List.of("SEIRS", "MultiSpecies", "MetaPopulation"), s.entitiesOf(Ast.Composition.class).get(0).models);
+        assertEquals(
+                List.of("SEIRS", "MultiSpecies", "MetaPopulation"),
+                s.entitiesOf(Ast.Composition.class).get(0).models);
 
         Ast.Scenario sc = s.entitiesOf(Ast.Scenario.class).get(0);
         assertEquals(3, sc.bindings.size());
@@ -90,7 +93,11 @@ class KendrickParserFacadeTest {
     void model3_lambdaIsASumOverSpeciesOfAWholeProduct() throws IOException {
         Ast.Scenario sc = model(3).entitiesOf(Ast.Scenario.class).get(0);
         Ast.FormulaAssignment lambda = null;
-        for (Ast.Assignment a : sc.assignments) if (a.target.base.equals("lambda")) lambda = (Ast.FormulaAssignment) a;
+        for (Ast.Assignment a : sc.assignments) {
+            if (a.target.base.equals("lambda")) {
+                lambda = (Ast.FormulaAssignment) a;
+            }
+        }
         assertNotNull(lambda);
         assertEquals(List.of("pk"), lambda.target.indices);
 
@@ -123,7 +130,11 @@ class KendrickParserFacadeTest {
 
         // I_ip_free : variables and an attribute value in the same name
         Ast.FormulaAssignment lambda = null;
-        for (Ast.Assignment a : sc.assignments) if (a.target.base.equals("lambda")) lambda = (Ast.FormulaAssignment) a;
+        for (Ast.Assignment a : sc.assignments) {
+            if (a.target.base.equals("lambda")) {
+                lambda = (Ast.FormulaAssignment) a;
+            }
+        }
         Ast.Binary div = (Ast.Binary) ((Ast.Sum) lambda.formula).body;
         Ast.Name iFree = (Ast.Name) ((Ast.Binary) div.left).right;
         assertEquals("I", iFree.name.base);
@@ -135,16 +146,23 @@ class KendrickParserFacadeTest {
 
     @Test
     void syntaxErrorsAreReportedWithPosition() {
-        KendrickParserFacade.KendrickSyntaxException ex = assertThrows(
-                KendrickParserFacade.KendrickSyntaxException.class,
-                () -> KendrickParserFacade.parse("KModel X attribute: #(status in (S I)) parameters: #(a).", "bad"));
+        KendrickParserFacade.KendrickSyntaxException ex =
+                assertThrows(
+                        KendrickParserFacade.KendrickSyntaxException.class,
+                        () ->
+                                KendrickParserFacade.parse(
+                                        "KModel X attribute: #(status in (S I)) parameters: #(a).",
+                                        "bad"));
         assertEquals(1, ex.errors.size());
         assertTrue(ex.errors.get(0).startsWith("bad:1:40:"), ex.errors.get(0));
     }
 
     private static Ast.ValueAssignment find(Ast.Scenario sc, String target) {
-        for (Ast.Assignment a : sc.assignments)
-            if (a.target.toString().equals(target) || a.target.base.equals(target)) return (Ast.ValueAssignment) a;
+        for (Ast.Assignment a : sc.assignments) {
+            if (a.target.toString().equals(target) || a.target.base.equals(target)) {
+                return (Ast.ValueAssignment) a;
+            }
+        }
         throw new AssertionError("no assignment " + target);
     }
 }

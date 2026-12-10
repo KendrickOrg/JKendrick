@@ -1,8 +1,8 @@
 package jKendrick.model;
 
 /**
- * An expression compiled for a fixed compartment, concern and variable environment: only the
- * time and the state vary between evaluations. See {@link RateCompiler}.
+ * An expression compiled for a fixed compartment, concern and variable environment: only the time
+ * and the state vary between evaluations. See {@link RateCompiler}.
  */
 @FunctionalInterface
 public interface Compiled {

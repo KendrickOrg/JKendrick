@@ -1,18 +1,17 @@
 package jKendrick.simulation;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import jKendrick.Kendrick;
 import jKendrick.model.GroundModel;
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
 class SolversTest {
 
@@ -24,14 +23,16 @@ class SolversTest {
     }
 
     /** SIR with the transition syntax, so that the stochastic solvers apply. */
-    static final String SIR = "KModel SIR\n"
-            + "    attribute: #(status in (S I R));\n"
-            + "    parameters: #(beta gamma lambda);\n"
-            + "    lambda: #(beta*I/N);\n"
-            + "    transitions: #(S -- lambda --> I. I -- gamma --> R).\n"
-            + "Composition C model: 'SIR'.\n"
-            + "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 990; I: 10.\n"
-            + "Simulation Sim solver: 'gillespie'; scenario: 'Sc'; from: 0; to: 60; step: 1; runs: 20; seed: 7.\n";
+    static final String SIR =
+            "KModel SIR\n"
+                + "    attribute: #(status in (S I R));\n"
+                + "    parameters: #(beta gamma lambda);\n"
+                + "    lambda: #(beta*I/N);\n"
+                + "    transitions: #(S -- lambda --> I. I -- gamma --> R).\n"
+                + "Composition C model: 'SIR'.\n"
+                + "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 990; I: 10.\n"
+                + "Simulation Sim solver: 'gillespie'; scenario: 'Sc'; from: 0; to: 60; step: 1;"
+                + " runs: 20; seed: 7.\n";
 
     @Test
     void theSimulationEntityDrivesTheRun() throws IOException {
@@ -89,7 +90,9 @@ class SolversTest {
         double odeR60 = new RungeKuttaSolver(4).solve(m, 0, 60, 1).get(0).last()[2];
         double mean = 0;
         List<Trajectory> runs = new TauLeapSolver(20, 3, 4).solve(m, 0, 60, 1);
-        for (Trajectory t : runs) mean += t.last()[2];
+        for (Trajectory t : runs) {
+            mean += t.last()[2];
+        }
         mean /= runs.size();
         assertEquals(odeR60, mean, odeR60 * 0.15);
     }
@@ -99,19 +102,28 @@ class SolversTest {
         GroundModel m = model(1); // SEIRS is given by ODEs, read as flows (with births and deaths)
         Trajectory t = new GillespieSolver(1, 0).solve(m, 0, 20, 1).get(0);
         double total = 0;
-        for (double v : t.last()) total += v;
-        assertTrue(total > 49000 && total < 51000, "births and deaths keep the population around 50000: " + total);
-        for (double v : t.last()) assertTrue(v >= 0 && v == Math.rint(v));
+        for (double v : t.last()) {
+            total += v;
+        }
+        assertTrue(
+                total > 49000 && total < 51000,
+                "births and deaths keep the population around 50000: " + total);
+        for (double v : t.last()) {
+            assertTrue(v >= 0 && v == Math.rint(v));
+        }
     }
 
     @Test
     void stochasticSolversRefuseEquationsThatAreNotFlows() {
-        String script = "KModel A attribute: #(status in (S I)); parameters: #(beta);\n"
-                + "    equations: #(S:t=0 - beta*I. I:t=beta*I).\n"
-                + "Composition C model: 'A'.\nScenario Sc on: 'C'; beta: 1; S: 10; I: 1.\n";
+        String script =
+                "KModel A attribute: #(status in (S I)); parameters: #(beta);\n"
+                        + "    equations: #(S:t=0 - beta*I. I:t=beta*I).\n"
+                        + "Composition C model: 'A'.\nScenario Sc on: 'C'; beta: 1; S: 10; I: 1.\n";
         GroundModel m = Kendrick.load(script);
-        IllegalStateException ex = assertThrows(IllegalStateException.class,
-                () -> new GillespieSolver(1, 0).solve(m, 0, 10, 1));
+        IllegalStateException ex =
+                assertThrows(
+                        IllegalStateException.class,
+                        () -> new GillespieSolver(1, 0).solve(m, 0, 10, 1));
         assertTrue(ex.getMessage().contains("A"), ex.getMessage());
         assertTrue(ex.getMessage().contains("flow"), ex.getMessage());
     }

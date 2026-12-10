@@ -2,7 +2,6 @@ package jKendrick.simulation;
 
 import jKendrick.model.ComposedModel;
 import jKendrick.model.GroundModel;
-
 import java.util.List;
 import java.util.Random;
 
@@ -23,7 +22,9 @@ public final class TauLeapSolver extends StochasticSolver {
 
     public TauLeapSolver(int runs, long seed, int substeps) {
         super(runs, seed);
-        if (substeps < 1) throw new IllegalArgumentException("substeps must be >= 1");
+        if (substeps < 1) {
+            throw new IllegalArgumentException("substeps must be >= 1");
+        }
         this.substeps = substeps;
     }
 
@@ -36,7 +37,8 @@ public final class TauLeapSolver extends StochasticSolver {
         states[0] = y.clone();
         double tau = step / substeps;
         double[] a = new double[transitions.size()];
-        double[] left = new double[y.length]; // what each compartment still holds for the leap's departures
+        double[] left =
+                new double[y.length]; // what each compartment still holds for the leap's departures
         double[] delta = new double[y.length];
         for (int i = 1; i < times.length; i++) {
             double t = times[i - 1];
@@ -45,7 +47,9 @@ public final class TauLeapSolver extends StochasticSolver {
                 System.arraycopy(y, 0, left, 0, y.length);
                 java.util.Arrays.fill(delta, 0);
                 for (int k = 0; k < a.length; k++) {
-                    if (a[k] <= 0) continue;
+                    if (a[k] <= 0) {
+                        continue;
+                    }
                     int firings = poisson(a[k] * tau, random);
                     int src = g.source(k);
                     if (src >= 0) {
@@ -54,7 +58,9 @@ public final class TauLeapSolver extends StochasticSolver {
                     }
                     fire(g, k, delta, firings);
                 }
-                for (int j = 0; j < y.length; j++) y[j] += delta[j];
+                for (int j = 0; j < y.length; j++) {
+                    y[j] += delta[j];
+                }
                 t += tau;
             }
             states[i] = y.clone();
@@ -64,9 +70,14 @@ public final class TauLeapSolver extends StochasticSolver {
 
     /** Poisson sample: Knuth's method for small means, normal approximation beyond. */
     static int poisson(double mean, Random random) {
-        if (mean <= 0) return 0;
-        if (mean > 500) return (int) Math.max(0, Math.round(mean + Math.sqrt(mean) * random.nextGaussian()));
-        double l = Math.exp(-mean), p = 1;
+        if (mean <= 0) {
+            return 0;
+        }
+        if (mean > 500) {
+            return (int) Math.max(0, Math.round(mean + Math.sqrt(mean) * random.nextGaussian()));
+        }
+        double l = Math.exp(-mean);
+        double p = 1;
         int k = 0;
         do {
             k++;

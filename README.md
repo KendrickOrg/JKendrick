@@ -50,6 +50,11 @@ and produces two jars in `target/`:
 project as a Maven project: the generated parser (`target/generated-sources/antlr4`, package
 `jKendrick.dsl.grammar`) is picked up automatically; do not commit it.
 
+The sources are laid out by google-java-format, in its AOSP variant (4-space indent, 100 columns),
+through the Spotless plugin: the build fails on a file that is not formatted, and `mvn spotless:apply`
+formats them all. `-Dspotless.check.skip=true` skips the check while experimenting; run
+`mvn spotless:apply` before committing.
+
 The dependencies are [XChart](https://knowm.org/open-source/xchart/) 3.8.8 (charts), the
 [ANTLR 4](https://www.antlr.org/) 4.13.2 runtime (parsing) and JUnit 5 (tests only); Maven downloads
 them.
