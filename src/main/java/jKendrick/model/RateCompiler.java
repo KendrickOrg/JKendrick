@@ -26,16 +26,16 @@ public final class RateCompiler {
         public boolean time;
     }
 
-    public static Compiled compile(Ast.Expr expr, Context ctx) {
-        return compile(expr, ctx, new Reads());
+    public static Compiled compile(Ast.Expr expr, Context context) {
+        return compile(expr, context, new Reads());
     }
 
     /** Compiles, recording in {@code reads} the state indices and the time the closure reads. */
-    public static Compiled compile(Ast.Expr expr, Context ctx, Reads reads) {
+    public static Compiled compile(Ast.Expr expr, Context context, Reads reads) {
         return expr.accept(
                 new Ast.ExprVisitor<Compiled>() {
-                    private Compiled compile(Ast.Expr e, Context c) {
-                        return RateCompiler.compile(e, c, reads);
+                    private Compiled compile(Ast.Expr e, Context subContext) {
+                        return RateCompiler.compile(e, subContext, reads);
                     }
 
                     @Override
@@ -45,46 +45,46 @@ public final class RateCompiler {
 
                     @Override
                     public Compiled visitName(Ast.Name e) {
-                        return name(e.name, ctx, reads);
+                        return name(e.name, context, reads);
                     }
 
                     @Override
                     public Compiled visitNeg(Ast.Neg e) {
-                        Compiled c = compile(e.operand, ctx);
-                        if (c instanceof Compiled.Const) {
-                            return new Compiled.Const(-((Compiled.Const) c).value);
+                        Compiled operand = compile(e.operand, context);
+                        if (operand instanceof Compiled.Const) {
+                            return new Compiled.Const(-((Compiled.Const) operand).value);
                         }
-                        return (t, s) -> -c.eval(t, s);
+                        return (t, state) -> -operand.eval(t, state);
                     }
 
                     @Override
                     public Compiled visitBinary(Ast.Binary e) {
-                        Compiled l = compile(e.left, ctx);
-                        Compiled r = compile(e.right, ctx);
-                        if (l instanceof Compiled.Const && r instanceof Compiled.Const) {
+                        Compiled left = compile(e.left, context);
+                        Compiled right = compile(e.right, context);
+                        if (left instanceof Compiled.Const && right instanceof Compiled.Const) {
                             return new Compiled.Const(
                                     apply(
                                             e.op,
-                                            ((Compiled.Const) l).value,
-                                            ((Compiled.Const) r).value));
+                                            ((Compiled.Const) left).value,
+                                            ((Compiled.Const) right).value));
                         }
                         switch (e.op) {
                             case '+':
-                                return (t, s) -> l.eval(t, s) + r.eval(t, s);
+                                return (t, state) -> left.eval(t, state) + right.eval(t, state);
                             case '-':
-                                return (t, s) -> l.eval(t, s) - r.eval(t, s);
+                                return (t, state) -> left.eval(t, state) - right.eval(t, state);
                             case '*':
-                                if (l instanceof Compiled.Const) {
-                                    double k = ((Compiled.Const) l).value;
-                                    return (t, s) -> k * r.eval(t, s);
+                                if (left instanceof Compiled.Const) {
+                                    double constant = ((Compiled.Const) left).value;
+                                    return (t, state) -> constant * right.eval(t, state);
                                 }
-                                if (r instanceof Compiled.Const) {
-                                    double k = ((Compiled.Const) r).value;
-                                    return (t, s) -> l.eval(t, s) * k;
+                                if (right instanceof Compiled.Const) {
+                                    double constant = ((Compiled.Const) right).value;
+                                    return (t, state) -> left.eval(t, state) * constant;
                                 }
-                                return (t, s) -> l.eval(t, s) * r.eval(t, s);
+                                return (t, state) -> left.eval(t, state) * right.eval(t, state);
                             case '/':
-                                return (t, s) -> l.eval(t, s) / r.eval(t, s);
+                                return (t, state) -> left.eval(t, state) / right.eval(t, state);
                             default:
                                 throw new IllegalStateException("operator " + e.op);
                         }
@@ -92,31 +92,34 @@ public final class RateCompiler {
 
                     @Override
                     public Compiled visitCall(Ast.Call e) {
-                        Compiled[] args = new Compiled[e.arguments.size()];
-                        for (int i = 0; i < args.length; i++) {
-                            args[i] = compile(e.arguments.get(i), ctx);
+                        Compiled[] arguments = new Compiled[e.arguments.size()];
+                        for (int i = 0; i < arguments.length; i++) {
+                            arguments[i] = compile(e.arguments.get(i), context);
                         }
-                        Compiled a0 = args.length > 0 ? args[0] : null;
-                        Compiled a1 = args.length > 1 ? args[1] : null;
+                        Compiled first = arguments.length > 0 ? arguments[0] : null;
+                        Compiled second = arguments.length > 1 ? arguments[1] : null;
                         switch (e.function) {
                             case "sin":
-                                return (t, s) -> Math.sin(a0.eval(t, s));
+                                return (t, state) -> Math.sin(first.eval(t, state));
                             case "cos":
-                                return (t, s) -> Math.cos(a0.eval(t, s));
+                                return (t, state) -> Math.cos(first.eval(t, state));
                             case "exp":
-                                return (t, s) -> Math.exp(a0.eval(t, s));
+                                return (t, state) -> Math.exp(first.eval(t, state));
                             case "log":
-                                return (t, s) -> Math.log(a0.eval(t, s));
+                                return (t, state) -> Math.log(first.eval(t, state));
                             case "sqrt":
-                                return (t, s) -> Math.sqrt(a0.eval(t, s));
+                                return (t, state) -> Math.sqrt(first.eval(t, state));
                             case "abs":
-                                return (t, s) -> Math.abs(a0.eval(t, s));
+                                return (t, state) -> Math.abs(first.eval(t, state));
                             case "min":
-                                return (t, s) -> Math.min(a0.eval(t, s), a1.eval(t, s));
+                                return (t, state) ->
+                                        Math.min(first.eval(t, state), second.eval(t, state));
                             case "max":
-                                return (t, s) -> Math.max(a0.eval(t, s), a1.eval(t, s));
+                                return (t, state) ->
+                                        Math.max(first.eval(t, state), second.eval(t, state));
                             case "pow":
-                                return (t, s) -> Math.pow(a0.eval(t, s), a1.eval(t, s));
+                                return (t, state) ->
+                                        Math.pow(first.eval(t, state), second.eval(t, state));
                             default:
                                 throw new IllegalStateException("unknown function " + e.function);
                         }
@@ -124,30 +127,30 @@ public final class RateCompiler {
 
                     @Override
                     public Compiled visitSum(Ast.Sum e) {
-                        Attribute a = ctx.ground.model.attribute(e.attribute);
-                        if (a == null) {
+                        Attribute attribute = context.ground.model.attribute(e.attribute);
+                        if (attribute == null) {
                             throw new IllegalStateException(
                                     "sum over unknown attribute " + e.attribute);
                         }
                         List<Compiled> terms = new ArrayList<>();
                         double constant = 0;
-                        for (String v : a.values) {
-                            Compiled c = compile(e.body, ctx.bind(e.variable, v));
-                            if (c instanceof Compiled.Const) {
-                                constant += ((Compiled.Const) c).value;
+                        for (String value : attribute.values) {
+                            Compiled term = compile(e.body, context.bind(e.variable, value));
+                            if (term instanceof Compiled.Const) {
+                                constant += ((Compiled.Const) term).value;
                             } else {
-                                terms.add(c);
+                                terms.add(term);
                             }
                         }
                         if (terms.isEmpty()) {
                             return new Compiled.Const(constant);
                         }
-                        Compiled[] ts = terms.toArray(new Compiled[0]);
-                        double k = constant;
-                        return (t, s) -> {
-                            double total = k;
-                            for (Compiled c : ts) {
-                                total += c.eval(t, s);
+                        Compiled[] summands = terms.toArray(new Compiled[0]);
+                        double constantPart = constant;
+                        return (t, state) -> {
+                            double total = constantPart;
+                            for (Compiled summand : summands) {
+                                total += summand.eval(t, state);
                             }
                             return total;
                         };
@@ -155,68 +158,71 @@ public final class RateCompiler {
                 });
     }
 
-    private static double apply(char op, double l, double r) {
+    private static double apply(char op, double left, double right) {
         switch (op) {
             case '+':
-                return l + r;
+                return left + right;
             case '-':
-                return l - r;
+                return left - right;
             case '*':
-                return l * r;
+                return left * right;
             case '/':
-                return l / r;
+                return left / right;
             default:
                 throw new IllegalStateException("operator " + op);
         }
     }
 
-    private static Compiled name(Ast.Indexed n, Context ctx, Reads reads) {
-        ComposedModel m = ctx.ground.model;
-        if (n.base.equals("t") && !n.hasIndices()) {
+    private static Compiled name(Ast.Indexed name, Context context, Reads reads) {
+        ComposedModel composed = context.ground.model;
+        if (name.base.equals("t") && !name.hasIndices()) {
             reads.time = true;
-            return (t, s) -> t;
+            return (t, state) -> t;
         }
-        if (m.isParameter(n.base)) {
-            ParameterValue v = ctx.ground.parameters.get(n.base);
-            if (v == null) {
+        if (composed.isParameter(name.base)) {
+            ParameterValue value = context.ground.parameters.get(name.base);
+            if (value == null) {
                 throw new IllegalStateException(
-                        "parameter " + n.base + " has no value in the scenario");
+                        "parameter " + name.base + " has no value in the scenario");
             }
-            return v.compile(Evaluator.indexValues(n, ctx), ctx, reads);
+            return value.compile(Evaluator.indexValues(name, context), context, reads);
         }
-        if (n.base.equals("N")) {
+        if (name.base.equals("N")) {
             return cardinality(
-                    Evaluator.constraints(new LinkedHashMap<>(), n, ctx, true), m, reads);
+                    Evaluator.constraints(new LinkedHashMap<>(), name, context, true),
+                    composed,
+                    reads);
         }
-        Attribute a = m.attributeOfValue(n.base);
-        if (a != null) {
+        Attribute attribute = composed.attributeOfValue(name.base);
+        if (attribute != null) {
             Map<String, String> constraints = new LinkedHashMap<>();
-            constraints.put(a.name, n.base);
-            return cardinality(Evaluator.constraints(constraints, n, ctx, false), m, reads);
+            constraints.put(attribute.name, name.base);
+            return cardinality(
+                    Evaluator.constraints(constraints, name, context, false), composed, reads);
         }
-        throw new IllegalStateException("unknown name " + n);
+        throw new IllegalStateException("unknown name " + name);
     }
 
     /** The sum of the state over the compartments matching the constraints. */
     private static Compiled cardinality(
-            Map<String, String> constraints, ComposedModel m, Reads reads) {
-        List<Compartment> comps = m.matching(constraints);
-        int[] idx = new int[comps.size()];
-        for (int i = 0; i < idx.length; i++) {
-            idx[i] = m.indexOf(comps.get(i));
-            reads.state.add(idx[i]);
+            Map<String, String> constraints, ComposedModel composed, Reads reads) {
+        List<Compartment> matched = composed.matching(constraints);
+        int[] indices = new int[matched.size()];
+        for (int i = 0; i < indices.length; i++) {
+            indices[i] = composed.indexOf(matched.get(i));
+            reads.state.add(indices[i]);
         }
-        if (idx.length == 0) {
+        if (indices.length == 0) {
             return new Compiled.Const(0);
         }
-        if (idx.length == 1) {
-            int i = idx[0];
-            return (t, s) -> s[i];
+        if (indices.length == 1) {
+            int index = indices[0];
+            return (t, state) -> state[index];
         }
-        return (t, s) -> {
+        return (t, state) -> {
             double total = 0;
-            for (int i : idx) {
-                total += s[i];
+            for (int index : indices) {
+                total += state[index];
             }
             return total;
         };

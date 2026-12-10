@@ -39,26 +39,26 @@ public abstract class StochasticSolver implements Solver {
     }
 
     @Override
-    public List<Trajectory> solve(GroundModel g, double from, double to, double step) {
-        for (Concern k : g.model.concerns) {
-            if (k.definedByOdesOnly()) {
+    public List<Trajectory> solve(GroundModel groundModel, double from, double to, double step) {
+        for (Concern concern : groundModel.model.concerns) {
+            if (concern.definedByOdesOnly()) {
                 throw new IllegalStateException(
                         "stochastic simulation needs every concern to be given by transitions, or"
                             + " by equations in flow form (every term a flow proportional to its"
                             + " source compartment); the equations of "
-                                + k.name
+                                + concern.name
                                 + " could not be read as flows");
             }
         }
-        double[] y0 = g.initialState();
-        for (int i = 0; i < y0.length; i++) {
-            if (!(y0[i] >= 0) || y0[i] != Math.rint(y0[i])) {
-                Compartment c = g.model.compartments.get(i);
+        double[] initial = groundModel.initialState();
+        for (int i = 0; i < initial.length; i++) {
+            if (!(initial[i] >= 0) || initial[i] != Math.rint(initial[i])) {
+                Compartment compartment = groundModel.model.compartments.get(i);
                 throw new IllegalStateException(
                         "stochastic simulation needs a nonnegative integer initial state; "
-                                + c
+                                + compartment
                                 + " is "
-                                + y0[i]
+                                + initial[i]
                                 + " (an unindexed initial cardinality is spread evenly over the"
                                 + " compartments it designates: index it so that every compartment"
                                 + " gets an integer)");
@@ -70,49 +70,50 @@ public abstract class StochasticSolver implements Solver {
         // equal across runs
         java.util.SplittableRandom seeds = new java.util.SplittableRandom(seed);
         for (int r = 0; r < runs; r++) {
-            result.add(run(g, from, to, step, new Random(seeds.nextLong())));
+            result.add(run(groundModel, from, to, step, new Random(seeds.nextLong())));
         }
         return result;
     }
 
     protected abstract Trajectory run(
-            GroundModel g, double from, double to, double step, Random random);
+            GroundModel model, double from, double to, double step, Random random);
 
     /**
      * The propensity of the i-th transition in the given state and time, checked: a propensity that
      * is negative, infinite or undefined stops the run.
      */
-    protected static double propensity(GroundModel g, int i, double t, double[] y) {
-        double a = g.propensity(i, t, y);
-        if (!(a >= 0) || Double.isInfinite(a)) {
+    protected static double propensity(GroundModel model, int i, double t, double[] state) {
+        double propensity = model.propensity(i, t, state);
+        if (!(propensity >= 0) || Double.isInfinite(propensity)) {
             throw new IllegalStateException(
                     "the rate of "
-                            + g.transitions().get(i)
+                            + model.transitions().get(i)
                             + " gives the propensity "
-                            + a
+                            + propensity
                             + " at t = "
                             + t
                             + ": a propensity must be finite and nonnegative");
         }
-        return a;
+        return propensity;
     }
 
-    /** Propensities of all transitions in the current state, checked, into {@code a}. */
-    protected static void propensities(GroundModel g, double t, double[] y, double[] a) {
-        for (int i = 0; i < a.length; i++) {
-            a[i] = propensity(g, i, t, y);
+    /** Propensities of all transitions in the current state, checked, into {@code propensities}. */
+    protected static void propensities(
+            GroundModel model, double t, double[] state, double[] propensities) {
+        for (int i = 0; i < propensities.length; i++) {
+            propensities[i] = propensity(model, i, t, state);
         }
     }
 
     /** Applies {@code times} firings of the i-th transition to the state. */
-    protected static void fire(GroundModel g, int i, double[] y, int times) {
-        int from = g.source(i);
-        int to = g.target(i);
-        if (from >= 0) {
-            y[from] -= times;
+    protected static void fire(GroundModel model, int i, double[] state, int times) {
+        int source = model.source(i);
+        int target = model.target(i);
+        if (source >= 0) {
+            state[source] -= times;
         }
-        if (to >= 0) {
-            y[to] += times;
+        if (target >= 0) {
+            state[target] += times;
         }
     }
 }

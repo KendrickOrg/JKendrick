@@ -29,43 +29,44 @@ public final class TauLeapSolver extends StochasticSolver {
     }
 
     @Override
-    protected Trajectory run(GroundModel g, double from, double to, double step, Random random) {
+    protected Trajectory run(
+            GroundModel model, double from, double to, double step, Random random) {
         double[] times = Solver.grid(from, to, step);
-        List<ComposedModel.Transition> transitions = g.transitions();
-        double[] y = g.initialState();
+        List<ComposedModel.Transition> transitions = model.transitions();
+        double[] state = model.initialState();
         double[][] states = new double[times.length][];
-        states[0] = y.clone();
+        states[0] = state.clone();
         double tau = step / substeps;
-        double[] a = new double[transitions.size()];
-        double[] left =
-                new double[y.length]; // what each compartment still holds for the leap's departures
-        double[] delta = new double[y.length];
+        double[] propensities = new double[transitions.size()];
+        // what each compartment still holds for the leap's departures
+        double[] left = new double[state.length];
+        double[] delta = new double[state.length];
         for (int i = 1; i < times.length; i++) {
             double t = times[i - 1];
-            for (int s = 0; s < substeps; s++) {
-                propensities(g, t, y, a);
-                System.arraycopy(y, 0, left, 0, y.length);
+            for (int substep = 0; substep < substeps; substep++) {
+                propensities(model, t, state, propensities);
+                System.arraycopy(state, 0, left, 0, state.length);
                 java.util.Arrays.fill(delta, 0);
-                for (int k = 0; k < a.length; k++) {
-                    if (a[k] <= 0) {
+                for (int k = 0; k < propensities.length; k++) {
+                    if (propensities[k] <= 0) {
                         continue;
                     }
-                    int firings = poisson(a[k] * tau, random);
-                    int src = g.source(k);
-                    if (src >= 0) {
-                        firings = (int) Math.min(firings, left[src]);
-                        left[src] -= firings;
+                    int firings = poisson(propensities[k] * tau, random);
+                    int source = model.source(k);
+                    if (source >= 0) {
+                        firings = (int) Math.min(firings, left[source]);
+                        left[source] -= firings;
                     }
-                    fire(g, k, delta, firings);
+                    fire(model, k, delta, firings);
                 }
-                for (int j = 0; j < y.length; j++) {
-                    y[j] += delta[j];
+                for (int j = 0; j < state.length; j++) {
+                    state[j] += delta[j];
                 }
                 t += tau;
             }
-            states[i] = y.clone();
+            states[i] = state.clone();
         }
-        return new Trajectory(g, times, states);
+        return new Trajectory(model, times, states);
     }
 
     /** Poisson sample: Knuth's method for small means, normal approximation beyond. */
@@ -76,13 +77,13 @@ public final class TauLeapSolver extends StochasticSolver {
         if (mean > 500) {
             return (int) Math.max(0, Math.round(mean + Math.sqrt(mean) * random.nextGaussian()));
         }
-        double l = Math.exp(-mean);
-        double p = 1;
-        int k = 0;
+        double threshold = Math.exp(-mean);
+        double product = 1;
+        int count = 0;
         do {
-            k++;
-            p *= random.nextDouble();
-        } while (p > l);
-        return k - 1;
+            count++;
+            product *= random.nextDouble();
+        } while (product > threshold);
+        return count - 1;
     }
 }

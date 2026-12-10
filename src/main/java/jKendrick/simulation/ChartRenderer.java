@@ -54,44 +54,44 @@ public final class ChartRenderer {
         }
         // the look of the Pharo implementation's charts (Roassal): white, no grid, thin lines,
         // legend in a box under the plot
-        XYStyler st = chart.getStyler();
-        st.setChartTitleVisible(spec.title != null);
-        st.setChartBackgroundColor(Color.WHITE);
-        st.setPlotBackgroundColor(Color.WHITE);
-        st.setPlotBorderVisible(false);
-        st.setPlotGridLinesVisible(false);
-        st.setAxisTickMarksColor(new Color(0x88, 0x88, 0x88));
-        st.setAxisTickLabelsColor(new Color(0x44, 0x44, 0x44));
-        st.setChartFontColor(new Color(0x44, 0x44, 0x44));
-        st.setLegendPosition(Styler.LegendPosition.OutsideS);
-        st.setLegendLayout(Styler.LegendLayout.Horizontal);
-        st.setLegendBackgroundColor(Color.WHITE);
-        st.setLegendBorderColor(new Color(0xcc, 0xcc, 0xcc));
-        st.setLegendSeriesLineLength(14);
+        XYStyler styler = chart.getStyler();
+        styler.setChartTitleVisible(spec.title != null);
+        styler.setChartBackgroundColor(Color.WHITE);
+        styler.setPlotBackgroundColor(Color.WHITE);
+        styler.setPlotBorderVisible(false);
+        styler.setPlotGridLinesVisible(false);
+        styler.setAxisTickMarksColor(new Color(0x88, 0x88, 0x88));
+        styler.setAxisTickLabelsColor(new Color(0x44, 0x44, 0x44));
+        styler.setChartFontColor(new Color(0x44, 0x44, 0x44));
+        styler.setLegendPosition(Styler.LegendPosition.OutsideS);
+        styler.setLegendLayout(Styler.LegendLayout.Horizontal);
+        styler.setLegendBackgroundColor(Color.WHITE);
+        styler.setLegendBorderColor(new Color(0xcc, 0xcc, 0xcc));
+        styler.setLegendSeriesLineLength(14);
         chart.getStyler().setDefaultSeriesRenderStyle(XYSeries.XYSeriesRenderStyle.Line);
         chart.getStyler().setMarkerSize(0);
-        st.setSeriesColors(PALETTE);
-        st.setAntiAlias(true);
+        styler.setSeriesColors(PALETTE);
+        styler.setAntiAlias(true);
         // in a window (XChartPanel): drag a rectangle to zoom on a time interval,
         // double-click to reset
-        st.setZoomEnabled(true);
-        st.setZoomResetByDoubleClick(true);
-        st.setZoomResetByButton(true);
-        st.setZoomSelectionColor(new Color(0x37, 0x7e, 0xb8, 0x30));
-        st.setLocale(Locale.US);
+        styler.setZoomEnabled(true);
+        styler.setZoomResetByDoubleClick(true);
+        styler.setZoomResetByButton(true);
+        styler.setZoomSelectionColor(new Color(0x37, 0x7e, 0xb8, 0x30));
+        styler.setLocale(Locale.US);
         boolean several = runs.size() > 1;
         Color[] colors = chart.getStyler().getSeriesColors();
-        for (int r = 0; r < runs.size(); r++) {
-            Trajectory t = runs.get(r);
+        for (int run = 0; run < runs.size(); run++) {
+            Trajectory trajectory = runs.get(run);
             int i = 0;
-            for (Map.Entry<String, double[]> e : spec.series(t).entrySet()) {
-                String label = several ? e.getKey() + " #" + (r + 1) : e.getKey();
-                XYSeries s = chart.addSeries(label, t.times, e.getValue());
-                s.setMarker(SeriesMarkers.NONE);
-                s.setLineColor(colors[i++ % colors.length]);
-                s.setLineWidth(several ? 0.8f : 1.4f);
+            for (Map.Entry<String, double[]> entry : spec.series(trajectory).entrySet()) {
+                String label = several ? entry.getKey() + " #" + (run + 1) : entry.getKey();
+                XYSeries series = chart.addSeries(label, trajectory.times, entry.getValue());
+                series.setMarker(SeriesMarkers.NONE);
+                series.setLineColor(colors[i++ % colors.length]);
+                series.setLineWidth(several ? 0.8f : 1.4f);
                 if (several) {
-                    s.setShowInLegend(r == 0);
+                    series.setShowInLegend(run == 0);
                 }
             }
         }
@@ -99,8 +99,8 @@ public final class ChartRenderer {
             renameFirstRunLegends(chart, runs.get(0), spec);
         }
         if (spec.series(runs.get(0)).size() > 8) { // too many for one row under the plot
-            st.setLegendPosition(Styler.LegendPosition.OutsideE);
-            st.setLegendLayout(Styler.LegendLayout.Vertical);
+            styler.setLegendPosition(Styler.LegendPosition.OutsideE);
+            styler.setLegendLayout(Styler.LegendLayout.Vertical);
         }
         defeatDataPointTicks(chart, runs.get(0).times);
         return chart;
@@ -118,19 +118,19 @@ public final class ChartRenderer {
         }
         double[] x = {times[0], times[0] + 0.5 * (times[1] - times[0])};
         double y = chart.getSeriesMap().values().iterator().next().getYData()[0];
-        XYSeries s = chart.addSeries(" ", x, new double[] {y, y});
-        s.setShowInLegend(false);
-        s.setMarker(SeriesMarkers.NONE);
-        s.setLineColor(new Color(0, 0, 0, 0));
+        XYSeries series = chart.addSeries(" ", x, new double[] {y, y});
+        series.setShowInLegend(false);
+        series.setMarker(SeriesMarkers.NONE);
+        series.setLineColor(new Color(0, 0, 0, 0));
     }
 
     /** With several runs, the legend shows the series names without the run number. */
     private static void renameFirstRunLegends(
             XYChart chart, Trajectory first, VisualizationSpec spec) {
         for (String name : spec.series(first).keySet()) {
-            XYSeries s = chart.getSeriesMap().get(name + " #1");
-            if (s != null) {
-                s.setLabel(name);
+            XYSeries series = chart.getSeriesMap().get(name + " #1");
+            if (series != null) {
+                series.setLabel(name);
             }
         }
     }

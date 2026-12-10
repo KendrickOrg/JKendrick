@@ -19,68 +19,69 @@ public final class GillespieSolver extends StochasticSolver {
     }
 
     @Override
-    protected Trajectory run(GroundModel g, double from, double to, double step, Random random) {
-        int[] timed = g.timeDependent();
+    protected Trajectory run(
+            GroundModel model, double from, double to, double step, Random random) {
+        int[] timed = model.timeDependent();
         if (timed.length > 0) {
             throw new IllegalStateException(
                     "the rate of "
-                            + g.transitions().get(timed[0])
+                            + model.transitions().get(timed[0])
                             + " reads the time: "
                             + "Gillespie's direct method holds the rates constant between events; "
                             + "use the nextReaction solver, which integrates them");
         }
         double[] times = Solver.grid(from, to, step);
-        List<ComposedModel.Transition> transitions = g.transitions();
-        double[] y = g.initialState();
+        List<ComposedModel.Transition> transitions = model.transitions();
+        double[] state = model.initialState();
         double[][] states = new double[times.length][];
-        states[0] = y.clone();
-        int next = 1;
+        states[0] = state.clone();
+        int nextRecord = 1;
         double t = from;
-        double[] a = new double[transitions.size()];
-        propensities(g, t, y, a);
-        while (next < times.length) {
+        double[] propensities = new double[transitions.size()];
+        propensities(model, t, state, propensities);
+        while (nextRecord < times.length) {
             double total = 0;
-            for (double v : a) {
-                total += v;
+            for (double propensity : propensities) {
+                total += propensity;
             }
             if (total <= 0) {
                 break; // absorbing state: nothing happens any more
             }
             t += -Math.log(1 - random.nextDouble()) / total;
-            while (next < times.length && times[next] <= t) {
-                states[next++] = y.clone();
+            while (nextRecord < times.length && times[nextRecord] <= t) {
+                states[nextRecord++] = state.clone();
             }
-            if (next >= times.length) {
+            if (nextRecord >= times.length) {
                 break;
             }
-            double u = random.nextDouble() * total;
-            double acc = 0;
-            int chosen = a.length - 1;
-            for (int i = 0; i < a.length; i++) {
-                acc += a[i];
-                if (u < acc) {
+            double draw = random.nextDouble() * total;
+            double cumulative = 0;
+            int chosen = propensities.length - 1;
+            for (int i = 0; i < propensities.length; i++) {
+                cumulative += propensities[i];
+                if (draw < cumulative) {
                     chosen = i;
                     break;
                 }
             }
-            fire(g, chosen, y, 1);
+            fire(model, chosen, state, 1);
             // only the propensities that read a changed compartment need recomputing
-            int src = g.source(chosen);
-            int dst = g.target(chosen);
-            if (src >= 0) {
-                for (int i : g.dependents(src)) {
-                    a[i] = propensity(g, i, t, y);
+            int source = model.source(chosen);
+            int target = model.target(chosen);
+            if (source >= 0) {
+                for (int dependent : model.dependents(source)) {
+                    propensities[dependent] = propensity(model, dependent, t, state);
                 }
             }
-            if (dst >= 0) {
-                for (int i : g.dependents(dst)) {
-                    a[i] = propensity(g, i, t, y);
+            if (target >= 0) {
+                for (int dependent : model.dependents(target)) {
+                    propensities[dependent] = propensity(model, dependent, t, state);
                 }
             }
         }
-        while (next < times.length) {
-            states[next++] = y.clone();
+        while (nextRecord < times.length) {
+            states[nextRecord++] = state.clone();
         }
-        return new Trajectory(g, times, states);
+        return new Trajectory(model, times, states);
     }
 }

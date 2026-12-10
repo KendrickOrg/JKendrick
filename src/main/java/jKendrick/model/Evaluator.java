@@ -28,7 +28,7 @@ import java.util.Map;
 public final class Evaluator {
     private Evaluator() {}
 
-    public static double eval(Ast.Expr expr, Context ctx) {
+    public static double eval(Ast.Expr expr, Context context) {
         return expr.accept(
                 new Ast.ExprVisitor<Double>() {
                     @Override
@@ -38,27 +38,27 @@ public final class Evaluator {
 
                     @Override
                     public Double visitName(Ast.Name e) {
-                        return name(e.name, ctx);
+                        return name(e.name, context);
                     }
 
                     @Override
                     public Double visitNeg(Ast.Neg e) {
-                        return -eval(e.operand, ctx);
+                        return -eval(e.operand, context);
                     }
 
                     @Override
                     public Double visitBinary(Ast.Binary e) {
-                        double l = eval(e.left, ctx);
-                        double r = eval(e.right, ctx);
+                        double left = eval(e.left, context);
+                        double right = eval(e.right, context);
                         switch (e.op) {
                             case '+':
-                                return l + r;
+                                return left + right;
                             case '-':
-                                return l - r;
+                                return left - right;
                             case '*':
-                                return l * r;
+                                return left * right;
                             case '/':
-                                return l / r;
+                                return left / right;
                             default:
                                 throw new IllegalStateException("operator " + e.op);
                         }
@@ -66,29 +66,29 @@ public final class Evaluator {
 
                     @Override
                     public Double visitCall(Ast.Call e) {
-                        double[] a = new double[e.arguments.size()];
-                        for (int i = 0; i < a.length; i++) {
-                            a[i] = eval(e.arguments.get(i), ctx);
+                        double[] arguments = new double[e.arguments.size()];
+                        for (int i = 0; i < arguments.length; i++) {
+                            arguments[i] = eval(e.arguments.get(i), context);
                         }
                         switch (e.function) {
                             case "sin":
-                                return Math.sin(a[0]);
+                                return Math.sin(arguments[0]);
                             case "cos":
-                                return Math.cos(a[0]);
+                                return Math.cos(arguments[0]);
                             case "exp":
-                                return Math.exp(a[0]);
+                                return Math.exp(arguments[0]);
                             case "log":
-                                return Math.log(a[0]);
+                                return Math.log(arguments[0]);
                             case "sqrt":
-                                return Math.sqrt(a[0]);
+                                return Math.sqrt(arguments[0]);
                             case "abs":
-                                return Math.abs(a[0]);
+                                return Math.abs(arguments[0]);
                             case "min":
-                                return Math.min(a[0], a[1]);
+                                return Math.min(arguments[0], arguments[1]);
                             case "max":
-                                return Math.max(a[0], a[1]);
+                                return Math.max(arguments[0], arguments[1]);
                             case "pow":
-                                return Math.pow(a[0], a[1]);
+                                return Math.pow(arguments[0], arguments[1]);
                             default:
                                 throw new IllegalStateException("unknown function " + e.function);
                         }
@@ -96,14 +96,14 @@ public final class Evaluator {
 
                     @Override
                     public Double visitSum(Ast.Sum e) {
-                        Attribute a = ctx.ground.model.attribute(e.attribute);
-                        if (a == null) {
+                        Attribute attribute = context.ground.model.attribute(e.attribute);
+                        if (attribute == null) {
                             throw new IllegalStateException(
                                     "sum over unknown attribute " + e.attribute);
                         }
                         double total = 0;
-                        for (String v : a.values) {
-                            total += eval(e.body, ctx.bind(e.variable, v));
+                        for (String value : attribute.values) {
+                            total += eval(e.body, context.bind(e.variable, value));
                         }
                         return total;
                     }
@@ -112,107 +112,112 @@ public final class Evaluator {
 
     // ------------------------------------------------------------------ names
 
-    private static double name(Ast.Indexed n, Context ctx) {
-        ComposedModel m = ctx.ground.model;
-        if (n.base.equals("t") && !n.hasIndices()) {
-            return ctx.t;
+    private static double name(Ast.Indexed name, Context context) {
+        ComposedModel composed = context.ground.model;
+        if (name.base.equals("t") && !name.hasIndices()) {
+            return context.t;
         }
-        if (m.isParameter(n.base)) {
-            ParameterValue v = ctx.ground.parameters.get(n.base);
-            if (v == null) {
+        if (composed.isParameter(name.base)) {
+            ParameterValue value = context.ground.parameters.get(name.base);
+            if (value == null) {
                 throw new IllegalStateException(
-                        "parameter " + n.base + " has no value in the scenario");
+                        "parameter " + name.base + " has no value in the scenario");
             }
-            return v.at(indexValues(n, ctx), ctx);
+            return value.at(indexValues(name, context), context);
         }
-        if (n.base.equals("N")) {
-            return cardinality(new LinkedHashMap<>(), n, ctx, true);
+        if (name.base.equals("N")) {
+            return cardinality(new LinkedHashMap<>(), name, context, true);
         }
-        Attribute a = m.attributeOfValue(n.base);
-        if (a != null) {
+        Attribute attribute = composed.attributeOfValue(name.base);
+        if (attribute != null) {
             Map<String, String> constraints = new LinkedHashMap<>();
-            constraints.put(a.name, n.base);
-            return cardinality(constraints, n, ctx, false);
+            constraints.put(attribute.name, name.base);
+            return cardinality(constraints, name, context, false);
         }
-        throw new IllegalStateException("unknown name " + n);
+        throw new IllegalStateException("unknown name " + name);
     }
 
     /** The attribute values a parameter reference supplies through its indices, in order. */
-    static List<String> indexValues(Ast.Indexed n, Context ctx) {
-        ComposedModel m = ctx.ground.model;
+    static List<String> indexValues(Ast.Indexed name, Context context) {
+        ComposedModel composed = context.ground.model;
         List<String> values = new ArrayList<>();
-        for (String token : n.indices) {
-            if (m.attribute(token) != null) {
-                if (ctx.current == null) {
+        for (String token : name.indices) {
+            if (composed.attribute(token) != null) {
+                if (context.current == null) {
                     throw new IllegalStateException(
-                            n + ": index " + token + " needs a compartment");
+                            name + ": index " + token + " needs a compartment");
                 }
-                values.add(ctx.current.get(token));
-            } else if (m.attributeOfValue(token) != null) {
+                values.add(context.current.get(token));
+            } else if (composed.attributeOfValue(token) != null) {
                 values.add(token);
             } else {
-                for (char c : token.toCharArray()) {
-                    values.add(variableValue(String.valueOf(c), token, n, ctx));
+                for (char letter : token.toCharArray()) {
+                    values.add(variableValue(String.valueOf(letter), token, name, context));
                 }
             }
         }
         return values;
     }
 
-    private static String variableValue(String var, String token, Ast.Indexed n, Context ctx) {
-        if (ctx.ground.attributeOfVariable(var) == null) {
+    private static String variableValue(
+            String variable, String token, Ast.Indexed name, Context context) {
+        if (context.ground.attributeOfVariable(variable) == null) {
             throw new IllegalStateException(
-                    n + ": '" + token + "' is neither an attribute, a value nor bound variables");
+                    name
+                            + ": '"
+                            + token
+                            + "' is neither an attribute, a value nor bound variables");
         }
-        String value = ctx.env.get(var);
+        String value = context.env.get(variable);
         if (value == null) {
-            throw new IllegalStateException(n + ": variable " + var + " is not bound here");
+            throw new IllegalStateException(name + ": variable " + variable + " is not bound here");
         }
         return value;
     }
 
     /** The constraints (attribute -> value) that index tokens add to a cardinality. */
-    private static void constrain(Map<String, String> constraints, Ast.Indexed n, Context ctx) {
-        ComposedModel m = ctx.ground.model;
-        for (String token : n.indices) {
-            Attribute byName = m.attribute(token);
-            Attribute byValue = m.attributeOfValue(token);
+    private static void constrain(
+            Map<String, String> constraints, Ast.Indexed name, Context context) {
+        ComposedModel composed = context.ground.model;
+        for (String token : name.indices) {
+            Attribute byName = composed.attribute(token);
+            Attribute byValue = composed.attributeOfValue(token);
             if (byName != null) {
-                if (ctx.current == null) {
+                if (context.current == null) {
                     throw new IllegalStateException(
-                            n + ": index " + token + " needs a compartment");
+                            name + ": index " + token + " needs a compartment");
                 }
-                constraints.put(token, ctx.current.get(token));
+                constraints.put(token, context.current.get(token));
             } else if (byValue != null) {
                 constraints.put(byValue.name, token);
             } else {
-                constraints.putAll(variables(token, n, ctx));
+                constraints.putAll(variables(token, name, context));
             }
         }
     }
 
     /** {@code "ip"} -> {species=<env(i)>, zone=<env(p)>}. */
-    private static Map<String, String> variables(String token, Ast.Indexed n, Context ctx) {
+    private static Map<String, String> variables(String token, Ast.Indexed name, Context context) {
         Map<String, String> result = new LinkedHashMap<>();
-        for (char c : token.toCharArray()) {
-            String var = String.valueOf(c);
-            String value = variableValue(var, token, n, ctx);
-            String attr = ctx.ground.attributeOfVariable(var);
-            if (result.containsKey(attr)) {
+        for (char letter : token.toCharArray()) {
+            String variable = String.valueOf(letter);
+            String value = variableValue(variable, token, name, context);
+            String attribute = context.ground.attributeOfVariable(variable);
+            if (result.containsKey(attribute)) {
                 throw new IllegalStateException(
-                        n + ": two variables of '" + token + "' range over " + attr);
+                        name + ": two variables of '" + token + "' range over " + attribute);
             }
-            result.put(attr, value);
+            result.put(attribute, value);
         }
         return result;
     }
 
     private static double cardinality(
-            Map<String, String> constraints, Ast.Indexed n, Context ctx, boolean isN) {
-        ComposedModel m = ctx.ground.model;
+            Map<String, String> constraints, Ast.Indexed name, Context context, boolean isN) {
+        ComposedModel composed = context.ground.model;
         double total = 0;
-        for (Compartment c : m.matching(constraints(constraints, n, ctx, isN))) {
-            total += ctx.state[m.indexOf(c)];
+        for (Compartment c : composed.matching(constraints(constraints, name, context, isN))) {
+            total += context.state[composed.indexOf(c)];
         }
         return total;
     }
@@ -223,27 +228,27 @@ public final class Evaluator {
      * depends on the compartment and the environment of the context only, not on its state.
      */
     static Map<String, String> constraints(
-            Map<String, String> constraints, Ast.Indexed n, Context ctx, boolean isN) {
-        ComposedModel m = ctx.ground.model;
-        if (n.hasIndices()) {
-            constrain(constraints, n, ctx);
+            Map<String, String> constraints, Ast.Indexed name, Context context, boolean isN) {
+        ComposedModel composed = context.ground.model;
+        if (name.hasIndices()) {
+            constrain(constraints, name, context);
         } else {
-            if (ctx.current == null) {
+            if (context.current == null) {
                 throw new IllegalStateException(
-                        n + " must be indexed outside a compartment's equation or transition");
+                        name + " must be indexed outside a compartment's equation or transition");
             }
             String free = null;
             if (isN) {
-                if (ctx.owner == null || ctx.owner.attribute == null) {
+                if (context.owner == null || context.owner.attribute == null) {
                     throw new IllegalStateException("N must be indexed in a scenario formula");
                 }
-                free = ctx.owner.attribute.name;
+                free = context.owner.attribute.name;
             }
-            for (Attribute a : m.attributes) {
-                if (!constraints.containsKey(a.name)
-                        && !a.name.equals(free)
-                        && !ctx.free.contains(a.name)) {
-                    constraints.put(a.name, ctx.current.get(a.name));
+            for (Attribute attribute : composed.attributes) {
+                if (!constraints.containsKey(attribute.name)
+                        && !attribute.name.equals(free)
+                        && !context.free.contains(attribute.name)) {
+                    constraints.put(attribute.name, context.current.get(attribute.name));
                 }
             }
         }

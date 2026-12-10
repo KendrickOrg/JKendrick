@@ -36,7 +36,7 @@ public final class ComposedModel {
     public ComposedModel(String name, List<Concern> concerns) {
         this.name = name;
         this.concerns = Collections.unmodifiableList(new ArrayList<>(concerns));
-        List<Attribute> attrs = new ArrayList<>();
+        List<Attribute> concernAttributes = new ArrayList<>();
         // One namespace: an attribute name, an attribute value and a parameter name are distinct
         // from each other across all the concerns, and from the reserved N and t. Otherwise a name
         // of one concern would capture, in the expressions of another, a name that the other owns
@@ -45,55 +45,58 @@ public final class ComposedModel {
         Map<String, String> declared = new HashMap<>();
         declared.put("N", "the reserved name N (the population)");
         declared.put("t", "the reserved name t (the time)");
-        for (Concern c : concerns) {
-            if (c.attribute != null) {
-                if (attributeByName.containsKey(c.attribute.name)) {
+        for (Concern concern : concerns) {
+            if (concern.attribute != null) {
+                if (attributeByName.containsKey(concern.attribute.name)) {
                     throw new IllegalArgumentException(
-                            "attribute " + c.attribute.name + " is declared by two concerns");
+                            "attribute " + concern.attribute.name + " is declared by two concerns");
                 }
-                declare(declared, c.attribute.name, "the attribute of " + c.name);
-                attrs.add(c.attribute);
-                attributeByName.put(c.attribute.name, c.attribute);
-                concernByAttribute.put(c.attribute.name, c);
-                for (String v : c.attribute.values) {
-                    if (attributeByValue.containsKey(v)) {
+                declare(declared, concern.attribute.name, "the attribute of " + concern.name);
+                concernAttributes.add(concern.attribute);
+                attributeByName.put(concern.attribute.name, concern.attribute);
+                concernByAttribute.put(concern.attribute.name, concern);
+                for (String value : concern.attribute.values) {
+                    if (attributeByValue.containsKey(value)) {
                         throw new IllegalArgumentException(
                                 "value "
-                                        + v
+                                        + value
                                         + " belongs to attributes "
-                                        + attributeByValue.get(v).name
+                                        + attributeByValue.get(value).name
                                         + " and "
-                                        + c.attribute.name);
+                                        + concern.attribute.name);
                     }
                     declare(
                             declared,
-                            v,
-                            "a value of the attribute " + c.attribute.name + " of " + c.name);
-                    attributeByValue.put(v, c.attribute);
+                            value,
+                            "a value of the attribute "
+                                    + concern.attribute.name
+                                    + " of "
+                                    + concern.name);
+                    attributeByValue.put(value, concern.attribute);
                 }
             }
-            for (String p : c.parameters) {
-                Concern other = concernByParameter.putIfAbsent(p, c);
+            for (String parameter : concern.parameters) {
+                Concern other = concernByParameter.putIfAbsent(parameter, concern);
                 if (other != null) {
                     throw new IllegalArgumentException(
                             "parameter "
-                                    + p
+                                    + parameter
                                     + " is declared by both "
                                     + other.name
                                     + " and "
-                                    + c.name
+                                    + concern.name
                                     + ": a parameter belongs to one concern; bind the two to the"
                                     + " same value in the scenario");
                 }
-                declare(declared, p, "a parameter of " + c.name);
+                declare(declared, parameter, "a parameter of " + concern.name);
             }
         }
-        this.attributes = Collections.unmodifiableList(attrs);
-        List<Compartment> comps = new ArrayList<>();
-        product(0, new LinkedHashMap<>(), comps);
-        this.compartments = Collections.unmodifiableList(comps);
-        for (int i = 0; i < comps.size(); i++) {
-            index.put(comps.get(i), i);
+        this.attributes = Collections.unmodifiableList(concernAttributes);
+        List<Compartment> allCompartments = new ArrayList<>();
+        product(0, new LinkedHashMap<>(), allCompartments);
+        this.compartments = Collections.unmodifiableList(allCompartments);
+        for (int i = 0; i < allCompartments.size(); i++) {
+            index.put(allCompartments.get(i), i);
         }
         this.warnings = Collections.unmodifiableList(inflowWarnings());
     }
@@ -107,21 +110,21 @@ public final class ComposedModel {
      */
     private List<String> inflowWarnings() {
         List<String> result = new ArrayList<>();
-        for (Concern k : concerns) {
-            if (k.attribute == null) {
+        for (Concern concern : concerns) {
+            if (concern.attribute == null) {
                 continue;
             }
             List<String> inflows = new ArrayList<>();
-            for (Concern.LocalTransition t : k.transitions) {
-                if (t.isBirth()) {
-                    inflows.add(t.toString());
+            for (Concern.LocalTransition local : concern.transitions) {
+                if (local.isBirth()) {
+                    inflows.add(local.toString());
                 }
             }
             if (inflows.isEmpty()) {
                 continue;
             }
             for (Concern other : concerns) {
-                if (other == k || other.attribute == null) {
+                if (other == concern || other.attribute == null) {
                     continue;
                 }
                 if (other.attribute.entry != null || other.attribute.inherited) {
@@ -129,7 +132,7 @@ public final class ComposedModel {
                 }
                 result.add(
                         "the inflows of "
-                                + k.name
+                                + concern.name
                                 + " ("
                                 + String.join(", ", inflows)
                                 + ") are replicated over the values of "
@@ -167,25 +170,25 @@ public final class ComposedModel {
         }
     }
 
-    private void product(int i, Map<String, String> current, List<Compartment> out) {
-        if (i == attributes.size()) {
+    private void product(int depth, Map<String, String> current, List<Compartment> out) {
+        if (depth == attributes.size()) {
             out.add(new Compartment(current));
             return;
         }
-        Attribute a = attributes.get(i);
-        for (String v : a.values) {
-            current.put(a.name, v);
-            product(i + 1, current, out);
+        Attribute attribute = attributes.get(depth);
+        for (String value : attribute.values) {
+            current.put(attribute.name, value);
+            product(depth + 1, current, out);
         }
-        current.remove(a.name);
+        current.remove(attribute.name);
     }
 
     public int indexOf(Compartment c) {
-        Integer i = index.get(c);
-        if (i == null) {
+        Integer position = index.get(c);
+        if (position == null) {
             throw new IllegalArgumentException("unknown compartment " + c);
         }
-        return i;
+        return position;
     }
 
     public Attribute attribute(String name) {
@@ -215,8 +218,8 @@ public final class ComposedModel {
         List<Compartment> result = new ArrayList<>();
         outer:
         for (Compartment c : compartments) {
-            for (Map.Entry<String, String> e : constraints.entrySet()) {
-                if (!e.getValue().equals(c.get(e.getKey()))) {
+            for (Map.Entry<String, String> constraint : constraints.entrySet()) {
+                if (!constraint.getValue().equals(c.get(constraint.getKey()))) {
                     continue outer;
                 }
             }
@@ -231,19 +234,24 @@ public final class ComposedModel {
      */
     public List<Transition> transitions() {
         List<Transition> result = new ArrayList<>();
-        for (Concern k : concerns) {
-            if (k.attribute == null) {
+        for (Concern concern : concerns) {
+            if (concern.attribute == null) {
                 continue;
             }
-            for (Concern.LocalTransition t : k.transitions) {
-                String a = k.attribute.name;
+            for (Concern.LocalTransition local : concern.transitions) {
+                String attributeName = concern.attribute.name;
                 for (Compartment c : compartments) {
-                    if (t.isBirth()) {
-                        if (t.to.equals(c.get(a)) && isEntry(c, a)) {
-                            result.add(new Transition(k, t, null, c));
+                    if (local.isBirth()) {
+                        if (local.to.equals(c.get(attributeName)) && isEntry(c, attributeName)) {
+                            result.add(new Transition(concern, local, null, c));
                         }
-                    } else if (t.from.equals(c.get(a))) {
-                        result.add(new Transition(k, t, c, t.isDeath() ? null : c.with(a, t.to)));
+                    } else if (local.from.equals(c.get(attributeName))) {
+                        result.add(
+                                new Transition(
+                                        concern,
+                                        local,
+                                        c,
+                                        local.isDeath() ? null : c.with(attributeName, local.to)));
                     }
                 }
             }
@@ -257,8 +265,10 @@ public final class ComposedModel {
      * entry value are inherited and the inflow is replicated over their values.
      */
     boolean isEntry(Compartment c, String own) {
-        for (Attribute b : attributes) {
-            if (!b.name.equals(own) && b.entry != null && !b.entry.equals(c.get(b.name))) {
+        for (Attribute attribute : attributes) {
+            if (!attribute.name.equals(own)
+                    && attribute.entry != null
+                    && !attribute.entry.equals(c.get(attribute.name))) {
                 return false;
             }
         }
@@ -268,9 +278,9 @@ public final class ComposedModel {
     /** The names of the attributes with an entry value, other than {@code own}. */
     public Set<String> entryAttributes(String own) {
         Set<String> names = new java.util.LinkedHashSet<>();
-        for (Attribute b : attributes) {
-            if (!b.name.equals(own) && b.entry != null) {
-                names.add(b.name);
+        for (Attribute attribute : attributes) {
+            if (!attribute.name.equals(own) && attribute.entry != null) {
+                names.add(attribute.name);
             }
         }
         return names;

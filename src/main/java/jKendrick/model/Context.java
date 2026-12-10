@@ -64,16 +64,16 @@ public final class Context {
     }
 
     public Context bind(String variable, String value) {
-        Map<String, String> e = new HashMap<>(env);
-        e.put(variable, value);
-        return new Context(ground, t, state, current, owner, e, free);
+        Map<String, String> variableValues = new HashMap<>(env);
+        variableValues.put(variable, value);
+        return new Context(ground, t, state, current, owner, variableValues, free);
     }
 
     public Context withOwner(Concern newOwner) {
         return new Context(ground, t, state, current, newOwner, env, free);
     }
 
-    public Context withEnv(Map<String, String> newEnv) {
-        return new Context(ground, t, state, current, owner, newEnv, free);
+    public Context withEnv(Map<String, String> newVariableValues) {
+        return new Context(ground, t, state, current, owner, newVariableValues, free);
     }
 }

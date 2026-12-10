@@ -44,8 +44,8 @@ final class Quadrature {
      */
     static final int MIN_DEPTH = 3;
 
-    private static double simpson(double a, double fa, double b, double fb, double fm) {
-        return (b - a) / 6 * (fa + 4 * fm + fb);
+    private static double simpson(double a, double fa, double b, double fb, double fMid) {
+        return (b - a) / 6 * (fa + 4 * fMid + fb);
     }
 
     /**
@@ -59,23 +59,23 @@ final class Quadrature {
             double fa,
             double b,
             double fb,
-            double fm,
+            double fMid,
             double whole,
             int depth,
             double minWidth) {
-        double m = (a + b) / 2;
-        double fl = f.applyAsDouble((a + m) / 2);
-        double fr = f.applyAsDouble((m + b) / 2);
-        double left = simpson(a, fa, m, fm, fl);
-        double right = simpson(m, fm, b, fb, fr);
+        double mid = (a + b) / 2;
+        double fLeftMid = f.applyAsDouble((a + mid) / 2);
+        double fRightMid = f.applyAsDouble((mid + b) / 2);
+        double left = simpson(a, fa, mid, fMid, fLeftMid);
+        double right = simpson(mid, fMid, b, fb, fRightMid);
         double halves = left + right;
         double tolerance = RELATIVE * Math.abs(halves) + FLOOR * (b - a);
         boolean narrow = b - a <= minWidth * (1 + 1e-12);
         if (depth >= MAX_DEPTH || (narrow && Math.abs(halves - whole) <= 15 * tolerance)) {
             return halves + (halves - whole) / 15;
         }
-        return adaptive(f, a, fa, m, fm, fl, left, depth + 1, minWidth)
-                + adaptive(f, m, fm, b, fb, fr, right, depth + 1, minWidth);
+        return adaptive(f, a, fa, mid, fMid, fLeftMid, left, depth + 1, minWidth)
+                + adaptive(f, mid, fMid, b, fb, fRightMid, right, depth + 1, minWidth);
     }
 
     /**
@@ -87,8 +87,8 @@ final class Quadrature {
         }
         double fa = f.applyAsDouble(a);
         double fb = f.applyAsDouble(b);
-        double fm = f.applyAsDouble((a + b) / 2);
-        return adaptive(f, a, fa, b, fb, fm, simpson(a, fa, b, fb, fm), 0, minWidth);
+        double fMid = f.applyAsDouble((a + b) / 2);
+        return adaptive(f, a, fa, b, fb, fMid, simpson(a, fa, b, fb, fMid), 0, minWidth);
     }
 
     /** The width below which a panel may be accepted, for starting panels of width h. */
@@ -102,12 +102,12 @@ final class Quadrature {
             return 0;
         }
         double minWidth = minWidth(h);
-        int n = (int) Math.max(1, Math.ceil((t1 - t0) / h));
-        double w = (t1 - t0) / n;
+        int panels = (int) Math.max(1, Math.ceil((t1 - t0) / h));
+        double width = (t1 - t0) / panels;
         double total = 0;
-        for (int i = 0; i < n; i++) {
-            double a = t0 + i * w;
-            double b = i == n - 1 ? t1 : a + w;
+        for (int i = 0; i < panels; i++) {
+            double a = t0 + i * width;
+            double b = i == panels - 1 ? t1 : a + width;
             total += panel(f, a, b, minWidth);
         }
         return total;
@@ -123,28 +123,28 @@ final class Quadrature {
             return t0;
         }
         double minWidth = minWidth(h);
-        double acc = 0;
+        double accumulated = 0;
         double a = t0;
         while (a < horizon) {
             double b = Math.min(a + h, horizon);
             double whole = panel(f, a, b, minWidth);
-            if (acc + whole >= target) {
-                // halve [lo, hi] until it is small: acc is the integral over [t0, lo]
+            if (accumulated + whole >= target) {
+                // halve [lo, hi] until it is small: accumulated is the integral over [t0, lo]
                 double lo = a;
                 double hi = b;
                 for (int i = 0; i < 60 && hi - lo > 1e-12 * Math.max(1, Math.abs(hi)); i++) {
                     double mid = (lo + hi) / 2;
                     double left = panel(f, lo, mid, minWidth);
-                    if (acc + left >= target) {
+                    if (accumulated + left >= target) {
                         hi = mid;
                     } else {
-                        acc += left;
+                        accumulated += left;
                         lo = mid;
                     }
                 }
                 return hi;
             }
-            acc += whole;
+            accumulated += whole;
             a = b;
         }
         return Double.POSITIVE_INFINITY;

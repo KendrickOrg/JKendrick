@@ -32,9 +32,9 @@ public final class Ast {
 
         public <T extends Entity> List<T> entitiesOf(Class<T> kind) {
             List<T> result = new ArrayList<>();
-            for (Entity e : entities) {
-                if (kind.isInstance(e)) {
-                    result.add(kind.cast(e));
+            for (Entity entity : entities) {
+                if (kind.isInstance(entity)) {
+                    result.add(kind.cast(entity));
                 }
             }
             return result;
@@ -212,15 +212,15 @@ public final class Ast {
         public Composition(String name, List<String> models, List<Map<String, String>> renamings) {
             super(name);
             this.models = Collections.unmodifiableList(models);
-            List<Map<String, String>> r = new ArrayList<>();
+            List<Map<String, String>> perModel = new ArrayList<>();
             for (int i = 0; i < models.size(); i++) {
-                r.add(
+                perModel.add(
                         renamings == null
                                 ? Collections.emptyMap()
                                 : Collections.unmodifiableMap(
                                         new LinkedHashMap<>(renamings.get(i))));
             }
-            this.renamings = Collections.unmodifiableList(r);
+            this.renamings = Collections.unmodifiableList(perModel);
         }
     }
 
@@ -352,16 +352,16 @@ public final class Ast {
             this.elements = elements == null ? null : Collections.unmodifiableList(elements);
         }
 
-        public static Literal number(double d) {
-            return new Literal(d, null, null, null);
+        public static Literal number(double value) {
+            return new Literal(value, null, null, null);
         }
 
-        public static Literal string(String s) {
-            return new Literal(null, s, null, null);
+        public static Literal string(String text) {
+            return new Literal(null, text, null, null);
         }
 
-        public static Literal identifier(String id) {
-            return new Literal(null, null, id, null);
+        public static Literal identifier(String name) {
+            return new Literal(null, null, name, null);
         }
 
         public static Literal array(List<Literal> elements) {
@@ -390,11 +390,11 @@ public final class Ast {
 
         public static Indexed parse(String text) {
             String[] parts = text.split("_");
-            List<String> idx = new ArrayList<>();
+            List<String> indices = new ArrayList<>();
             for (int i = 1; i < parts.length; i++) {
-                idx.add(parts[i]);
+                indices.add(parts[i]);
             }
-            return new Indexed(parts[0], idx);
+            return new Indexed(parts[0], indices);
         }
 
         public boolean hasIndices() {
@@ -404,8 +404,8 @@ public final class Ast {
         @Override
         public String toString() {
             StringBuilder sb = new StringBuilder(base);
-            for (String i : indices) {
-                sb.append('_').append(i);
+            for (String index : indices) {
+                sb.append('_').append(index);
             }
             return sb.toString();
         }
@@ -415,7 +415,7 @@ public final class Ast {
 
     /** Arithmetic expressions of rates and formulas. */
     public abstract static class Expr {
-        public abstract <R> R accept(ExprVisitor<R> v);
+        public abstract <R> R accept(ExprVisitor<R> visitor);
     }
 
     public interface ExprVisitor<R> {
@@ -440,8 +440,8 @@ public final class Ast {
         }
 
         @Override
-        public <R> R accept(ExprVisitor<R> v) {
-            return v.visitNumber(this);
+        public <R> R accept(ExprVisitor<R> visitor) {
+            return visitor.visitNumber(this);
         }
     }
 
@@ -454,8 +454,8 @@ public final class Ast {
         }
 
         @Override
-        public <R> R accept(ExprVisitor<R> v) {
-            return v.visitName(this);
+        public <R> R accept(ExprVisitor<R> visitor) {
+            return visitor.visitName(this);
         }
     }
 
@@ -471,8 +471,8 @@ public final class Ast {
         }
 
         @Override
-        public <R> R accept(ExprVisitor<R> v) {
-            return v.visitBinary(this);
+        public <R> R accept(ExprVisitor<R> visitor) {
+            return visitor.visitBinary(this);
         }
     }
 
@@ -484,8 +484,8 @@ public final class Ast {
         }
 
         @Override
-        public <R> R accept(ExprVisitor<R> v) {
-            return v.visitNeg(this);
+        public <R> R accept(ExprVisitor<R> visitor) {
+            return visitor.visitNeg(this);
         }
     }
 
@@ -500,8 +500,8 @@ public final class Ast {
         }
 
         @Override
-        public <R> R accept(ExprVisitor<R> v) {
-            return v.visitCall(this);
+        public <R> R accept(ExprVisitor<R> visitor) {
+            return visitor.visitCall(this);
         }
     }
 
@@ -518,8 +518,8 @@ public final class Ast {
         }
 
         @Override
-        public <R> R accept(ExprVisitor<R> v) {
-            return v.visitSum(this);
+        public <R> R accept(ExprVisitor<R> visitor) {
+            return visitor.visitSum(this);
         }
     }
 }

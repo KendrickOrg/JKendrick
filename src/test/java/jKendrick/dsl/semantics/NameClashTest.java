@@ -42,8 +42,8 @@ class NameClashTest {
                         () ->
                                 ModelBuilder.build(
                                         KendrickParserFacade.parse(script, "clash.kendrick")));
-        for (String w : words) {
-            assertTrue(e.getMessage().contains(w), e.getMessage());
+        for (String word : words) {
+            assertTrue(e.getMessage().contains(word), e.getMessage());
         }
     }
 

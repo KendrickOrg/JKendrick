@@ -41,14 +41,14 @@ class InflowTest {
         return ModelBuilder.build(KendrickParserFacade.parse(script, "inflow.kendrick"));
     }
 
-    private static double derivative(GroundModel g, String... compartment) {
-        double[] d = g.derivatives(0, g.initialState());
-        return d[g.model.indexOf(compartment(compartment))];
+    private static double derivative(GroundModel groundModel, String... compartment) {
+        double[] derivatives = groundModel.derivatives(0, groundModel.initialState());
+        return derivatives[groundModel.model.indexOf(compartment(compartment))];
     }
 
     @Test
     void anImmigrationRateIndexedByAnInheritedAttributeEntersEachValueAtItsOwnRate() {
-        GroundModel g =
+        GroundModel model =
                 build(
                         String.join(
                                 "\n",
@@ -57,13 +57,13 @@ class InflowTest {
                                 "Scenario Scr on: 'M'; beta: 0.5; mu: 0; iota_zone: #(10 0);"
                                         + " S_zone: #(100 50); I: 0."));
         // no infection (I = 0) and no births or deaths (mu = 0): dS/dt is the immigration alone
-        assertEquals(10.0, derivative(g, "status", "S", "zone", "1"), 1e-12);
-        assertEquals(0.0, derivative(g, "status", "S", "zone", "2"), 1e-12);
+        assertEquals(10.0, derivative(model, "status", "S", "zone", "1"), 1e-12);
+        assertEquals(0.0, derivative(model, "status", "S", "zone", "2"), 1e-12);
     }
 
     @Test
     void birthsAreReplicatedOverAnInheritedAttributeInProportionToEachPopulation() {
-        GroundModel g =
+        GroundModel model =
                 build(
                         String.join(
                                 "\n",
@@ -73,14 +73,14 @@ class InflowTest {
                                         + " 50); I: 0."));
         // zone 1: births mu*N_1 = 10, deaths mu*S_1 = 10; zone 2: 5 and 5. N is the
         // local population.
-        assertEquals(10.0 - 10.0, derivative(g, "status", "S", "zone", "1"), 1e-12);
-        assertEquals(5.0 - 5.0, derivative(g, "status", "S", "zone", "2"), 1e-12);
-        assertEquals(150.0, total(g), 1e-12);
+        assertEquals(10.0 - 10.0, derivative(model, "status", "S", "zone", "1"), 1e-12);
+        assertEquals(5.0 - 5.0, derivative(model, "status", "S", "zone", "2"), 1e-12);
+        assertEquals(150.0, total(model), 1e-12);
     }
 
     @Test
     void birthsEnterTheEntryValueOfAnAcquiredAttributeAtTheRateOfTheWholePopulation() {
-        GroundModel g =
+        GroundModel groundModel =
                 build(
                         String.join(
                                 "\n",
@@ -92,14 +92,16 @@ class InflowTest {
                                         + " #(100 50); I: 0."));
         // all births (mu * (100 + 50) = 15) enter S_free; deaths are local: 10 among the free, 5
         // among the isolated
-        assertEquals(15.0 - 10.0, derivative(g, "status", "S", "isolation", "free"), 1e-12);
-        assertEquals(0.0 - 5.0, derivative(g, "status", "S", "isolation", "isolated"), 1e-12);
-        assertTrue(g.model.warnings.isEmpty(), g.model.warnings.toString());
+        assertEquals(
+                15.0 - 10.0, derivative(groundModel, "status", "S", "isolation", "free"), 1e-12);
+        assertEquals(
+                0.0 - 5.0, derivative(groundModel, "status", "S", "isolation", "isolated"), 1e-12);
+        assertTrue(groundModel.model.warnings.isEmpty(), groundModel.model.warnings.toString());
     }
 
     @Test
     void withoutAnEntryValueTheIsolatedWouldGetBirthsOfTheirOwn() {
-        GroundModel g =
+        GroundModel groundModel =
                 build(
                         String.join(
                                 "\n",
@@ -110,19 +112,21 @@ class InflowTest {
                                         + " #(100 50); I: 0."));
         // the attribute is then inherited: the isolated population breeds isolated newborns, the
         // error of Model 4
-        assertEquals(10.0 - 10.0, derivative(g, "status", "S", "isolation", "free"), 1e-12);
-        assertEquals(5.0 - 5.0, derivative(g, "status", "S", "isolation", "isolated"), 1e-12);
-        assertEquals(1, g.model.warnings.size(), g.model.warnings.toString());
+        assertEquals(
+                10.0 - 10.0, derivative(groundModel, "status", "S", "isolation", "free"), 1e-12);
+        assertEquals(
+                5.0 - 5.0, derivative(groundModel, "status", "S", "isolation", "isolated"), 1e-12);
+        assertEquals(1, groundModel.model.warnings.size(), groundModel.model.warnings.toString());
         assertTrue(
-                g.model.warnings.get(0).contains("isolation")
-                        && g.model.warnings.get(0).contains("Isolation"),
-                g.model.warnings.get(0));
+                groundModel.model.warnings.get(0).contains("isolation")
+                        && groundModel.model.warnings.get(0).contains("Isolation"),
+                groundModel.model.warnings.get(0));
     }
 
     @Test
     void anInheritedDeclarationKeepsTheInheritedDefaultAndGivesNoWarning() {
         // the same concern, declared inherited on purpose: the default is intended, so no warning
-        GroundModel g =
+        GroundModel groundModel =
                 build(
                         String.join(
                                 "\n",
@@ -131,9 +135,11 @@ class InflowTest {
                                 "Composition M model: 'SI'; model: 'Isolation'.",
                                 "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0; S_isolation:"
                                         + " #(100 50); I: 0."));
-        assertEquals(10.0 - 10.0, derivative(g, "status", "S", "isolation", "free"), 1e-12);
-        assertEquals(5.0 - 5.0, derivative(g, "status", "S", "isolation", "isolated"), 1e-12);
-        assertTrue(g.model.warnings.isEmpty(), g.model.warnings.toString());
+        assertEquals(
+                10.0 - 10.0, derivative(groundModel, "status", "S", "isolation", "free"), 1e-12);
+        assertEquals(
+                5.0 - 5.0, derivative(groundModel, "status", "S", "isolation", "isolated"), 1e-12);
+        assertTrue(groundModel.model.warnings.isEmpty(), groundModel.model.warnings.toString());
     }
 
     @Test
@@ -179,14 +185,14 @@ class InflowTest {
                                 "Composition M model: 'SI'; model: 'Isolation'.",
                                 "Scenario Scr on: 'M'; beta: 0.5; mu: 0.1; iota: 0; S: 150; I:"
                                         + " 0."));
-        double[] y = spread.initialState();
+        double[] state = spread.initialState();
         assertEquals(
                 75.0,
-                y[spread.model.indexOf(compartment("status", "S", "isolation", "free"))],
+                state[spread.model.indexOf(compartment("status", "S", "isolation", "free"))],
                 1e-12);
         assertEquals(
                 75.0,
-                y[spread.model.indexOf(compartment("status", "S", "isolation", "isolated"))],
+                state[spread.model.indexOf(compartment("status", "S", "isolation", "isolated"))],
                 1e-12);
         assertEquals(1, spread.warnings.size(), spread.warnings.toString());
         assertTrue(
@@ -216,11 +222,11 @@ class InflowTest {
         return assertThrows(SemanticException.class, () -> build(script)).getMessage();
     }
 
-    private static double total(GroundModel g) {
-        double t = 0;
-        for (double v : g.initialState()) {
-            t += v;
+    private static double total(GroundModel model) {
+        double sum = 0;
+        for (double size : model.initialState()) {
+            sum += size;
         }
-        return t;
+        return sum;
     }
 }

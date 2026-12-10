@@ -53,19 +53,19 @@ class SecondReviewTest {
         List<Trajectory> runs = Kendrick.run(Kendrick.load(sir(solver)));
         assertEquals(RUNS, runs.size());
         int noInfection = 0;
-        for (Trajectory t : runs) {
-            double[] last = t.states[t.states.length - 1];
+        for (Trajectory trajectory : runs) {
+            double[] last = trajectory.states[trajectory.states.length - 1];
             if (last[0] == 99) {
                 noInfection++; // S is the first compartment: nobody was ever infected
             }
         }
-        double p = 1 / 2.98;
+        double expected = 1 / 2.98;
         double observed = (double) noInfection / RUNS;
-        double se = Math.sqrt(p * (1 - p) / RUNS);
+        double standardError = Math.sqrt(expected * (1 - expected) / RUNS);
         assertEquals(
-                p,
+                expected,
                 observed,
-                3 * se,
+                3 * standardError,
                 solver + ": " + noInfection + " of " + RUNS + " runs without infection");
     }
 
@@ -95,8 +95,8 @@ class SecondReviewTest {
                         "Scenario Sc on: 'C'; beta: 2; gamma: 1; S: 99; I: 1.",
                         "Simulation Sim solver: 'gillespie'; scenario: 'Sc'; from: 0; to: 5; step:"
                                 + " 1; runs: 2; seed: 1.");
-        GroundModelHolder h = new GroundModelHolder(script);
-        Concern sir = h.concern();
+        GroundModelHolder holder = new GroundModelHolder(script);
+        Concern sir = holder.concern();
         assertFalse(sir.definedByOdesOnly(), "the equations should be read as flows");
         assertEquals(2, sir.transitions.size(), sir.transitions.toString());
         assertEquals(

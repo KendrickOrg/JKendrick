@@ -40,19 +40,19 @@ class NextReactionSolverTest {
 
     /** Mean of A at the given day over the runs. */
     static double meanA(List<Trajectory> runs, int day) {
-        double m = 0;
-        for (Trajectory t : runs) {
-            m += t.states[day][0];
+        double sum = 0;
+        for (Trajectory run : runs) {
+            sum += run.states[day][0];
         }
-        return m / runs.size();
+        return sum / runs.size();
     }
 
     static double varianceA(List<Trajectory> runs, int day, double mean) {
-        double v = 0;
-        for (Trajectory t : runs) {
-            v += (t.states[day][0] - mean) * (t.states[day][0] - mean);
+        double sum = 0;
+        for (Trajectory run : runs) {
+            sum += (run.states[day][0] - mean) * (run.states[day][0] - mean);
         }
-        return v / (runs.size() - 1);
+        return sum / (runs.size() - 1);
     }
 
     /** Asserts the ensemble mean of A at the day within three standard errors of n * survival. */
@@ -81,8 +81,8 @@ class NextReactionSolverTest {
                 expectedVariance,
                 varianceA(runs, 10, meanA(runs, 10)),
                 3 * expectedVariance * Math.sqrt(2.0 / (RUNS - 1)));
-        for (Trajectory t : runs) {
-            for (double[] state : t.states) {
+        for (Trajectory run : runs) {
+            for (double[] state : run.states) {
                 assertEquals(N, state[0] + state[1], 0.0);
                 assertTrue(state[0] >= 0 && state[0] == Math.rint(state[0]));
             }
@@ -91,12 +91,12 @@ class NextReactionSolverTest {
 
     @Test
     void constantHazardAgreesWithGillespie() {
-        List<Trajectory> nrm = Kendrick.run(Kendrick.load(decay("0.1", "nextReaction")));
-        List<Trajectory> ssa = Kendrick.run(Kendrick.load(decay("0.1", "gillespie")));
+        List<Trajectory> nextReaction = Kendrick.run(Kendrick.load(decay("0.1", "nextReaction")));
+        List<Trajectory> gillespie = Kendrick.run(Kendrick.load(decay("0.1", "gillespie")));
         double sd = Math.sqrt(N * Math.exp(-1) * (1 - Math.exp(-1)));
-        assertEquals(meanA(ssa, 10), meanA(nrm, 10), 3 * sd * Math.sqrt(2.0 / RUNS));
-        assertSurvival(ssa, 5, Math.exp(-0.5)); // the exact law under Gillespie too
-        assertSurvival(ssa, 10, Math.exp(-1));
+        assertEquals(meanA(gillespie, 10), meanA(nextReaction, 10), 3 * sd * Math.sqrt(2.0 / RUNS));
+        assertSurvival(gillespie, 5, Math.exp(-0.5)); // the exact law under Gillespie too
+        assertSurvival(gillespie, 10, Math.exp(-1));
     }
 
     @Test
@@ -155,8 +155,8 @@ class NextReactionSolverTest {
         double expected = N * Math.exp(-1.6);
         double sd = Math.sqrt(N * Math.exp(-1.6) * (1 - Math.exp(-1.6)));
         double last = 0;
-        for (Trajectory r : runs) {
-            last += r.last()[0];
+        for (Trajectory run : runs) {
+            last += run.last()[0];
         }
         assertEquals(
                 expected,
@@ -170,27 +170,28 @@ class NextReactionSolverTest {
         // r = 0.2 max(0, t - 5): nothing before day 5, then H(t) = 0.1 (t - 5)^2
         List<Trajectory> runs =
                 Kendrick.run(Kendrick.load(decay("0.2*max(0, t-5)", "nextReaction")));
-        for (Trajectory t : runs) {
-            assertEquals(N, t.states[5][0], 0.0);
+        for (Trajectory run : runs) {
+            assertEquals(N, run.states[5][0], 0.0);
         }
         assertSurvival(runs, 10, Math.exp(-0.1 * 25));
     }
 
     @Test
     void gillespieRefusesARateThatReadsTheTime() {
-        GroundModel m = Kendrick.load(decay("0.1*t", "gillespie"));
-        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> Kendrick.run(m));
+        GroundModel model = Kendrick.load(decay("0.1*t", "gillespie"));
+        IllegalStateException ex =
+                assertThrows(IllegalStateException.class, () -> Kendrick.run(model));
         assertTrue(ex.getMessage().contains("reads the time"), ex.getMessage());
         assertTrue(ex.getMessage().contains("nextReaction"), ex.getMessage());
     }
 
     @Test
     void sameSeedSameTrajectory() {
-        GroundModel m = Kendrick.load(decay("0.1*(1+cos(t))", "nextReaction"));
-        Trajectory a = new NextReactionSolver(1, 3).solve(m, 0, 10, 1).get(0);
-        Trajectory b = new NextReactionSolver(1, 3).solve(m, 0, 10, 1).get(0);
-        for (int i = 0; i < a.size(); i++) {
-            assertEquals(a.states[i][0], b.states[i][0], 0.0);
+        GroundModel model = Kendrick.load(decay("0.1*(1+cos(t))", "nextReaction"));
+        Trajectory first = new NextReactionSolver(1, 3).solve(model, 0, 10, 1).get(0);
+        Trajectory second = new NextReactionSolver(1, 3).solve(model, 0, 10, 1).get(0);
+        for (int i = 0; i < first.size(); i++) {
+            assertEquals(first.states[i][0], second.states[i][0], 0.0);
         }
     }
 
@@ -206,17 +207,17 @@ class NextReactionSolverTest {
                         + "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 9900; I: 100.\n"
                         + "Simulation Sim solver: 'nextReaction'; scenario: 'Sc'; from: 0; to: 60;"
                         + " step: 1; runs: 20; seed: 7.\n";
-        GroundModel m = Kendrick.load(sir);
-        List<Trajectory> runs = Kendrick.run(m);
+        GroundModel model = Kendrick.load(sir);
+        List<Trajectory> runs = Kendrick.run(model);
         double meanR60 = 0;
-        for (Trajectory t : runs) {
-            for (double[] state : t.states) {
+        for (Trajectory run : runs) {
+            for (double[] state : run.states) {
                 assertEquals(10000.0, state[0] + state[1] + state[2], 0.0);
             }
-            meanR60 += t.last()[2];
+            meanR60 += run.last()[2];
         }
         meanR60 /= runs.size();
-        double odeR60 = new RungeKuttaSolver(4).solve(m, 0, 60, 1).get(0).last()[2];
+        double odeR60 = new RungeKuttaSolver(4).solve(model, 0, 60, 1).get(0).last()[2];
         assertEquals(odeR60, meanR60, odeR60 * 0.05);
     }
 }

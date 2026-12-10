@@ -19,9 +19,9 @@ class VisualizationSpecTest {
 
     @Test
     void theVisualizationEntityIsCollected() throws IOException {
-        GroundModel m = SolversTest.model(4);
-        assertEquals(1, m.visualizations.size());
-        VisualizationSpec spec = Kendrick.visualizations(m).get(0);
+        GroundModel model = SolversTest.model(4);
+        assertEquals(1, model.visualizations.size());
+        VisualizationSpec spec = Kendrick.visualizations(model).get(0);
         assertEquals("InfluenzaViz", spec.name);
         assertEquals("diagram", spec.plot);
         assertEquals("InfluenzaSim", spec.simulation);
@@ -39,9 +39,10 @@ class VisualizationSpecTest {
 
     @Test
     void dataNamesSumOverTheAttributesNotListed() throws IOException {
-        GroundModel m = SolversTest.model(3); // status x species x zone(15)
-        Trajectory t = new RungeKuttaSolver(1).solve(m, 0, 10, 1).get(0);
-        Map<String, double[]> perZone = Kendrick.visualizations(m).get(0).series(t); // I_birds_zone
+        GroundModel model = SolversTest.model(3); // status x species x zone(15)
+        Trajectory trajectory = new RungeKuttaSolver(1).solve(model, 0, 10, 1).get(0);
+        Map<String, double[]> perZone =
+                Kendrick.visualizations(model).get(0).series(trajectory); // I_birds_zone
         assertEquals(15, perZone.size());
         assertEquals(
                 List.of("I_birds_1", "I_birds_2"), new ArrayList<>(perZone.keySet()).subList(0, 2));
@@ -55,25 +56,25 @@ class VisualizationSpecTest {
                                         array(id("I_species")),
                                         "legends",
                                         array(str("humans"), str("birds"))))
-                        .series(t);
+                        .series(trajectory);
         assertEquals(List.of("humans", "birds"), new ArrayList<>(series.keySet()));
-        Map<String, double[]> expected = t.aggregate("status", "species");
+        Map<String, double[]> expected = trajectory.aggregate("status", "species");
         assertArrayEquals(expected.get("I_humans"), series.get("humans"), 1e-12);
         assertArrayEquals(expected.get("I_birds"), series.get("birds"), 1e-12);
 
         // I alone: the total of the infectious; I_species_zone: one series per (species, zone)
         VisualizationSpec total = VisualizationSpec.of("V", args("data", array(id("I"))));
-        double[] all = total.series(t).get("I");
+        double[] all = total.series(trajectory).get("I");
         for (int i = 0; i < all.length; i++) {
             assertEquals(expected.get("I_humans")[i] + expected.get("I_birds")[i], all[i], 1e-9);
         }
         VisualizationSpec fine =
                 VisualizationSpec.of("V", args("data", array(id("I_species_zone"))));
-        Map<String, double[]> byZone = fine.series(t);
+        Map<String, double[]> byZone = fine.series(trajectory);
         assertEquals(30, byZone.size());
         assertTrue(byZone.containsKey("I_humans_1") && byZone.containsKey("I_birds_15"));
         assertArrayEquals(
-                t.aggregate("status", "species", "zone").get("I_birds_3"),
+                trajectory.aggregate("status", "species", "zone").get("I_birds_3"),
                 byZone.get("I_birds_3"),
                 1e-12);
         // an attribute value as index restricts the series: I_birds_zone is the
@@ -82,35 +83,39 @@ class VisualizationSpecTest {
         assertArrayEquals(
                 expected.get("I_birds"),
                 VisualizationSpec.of("V", args("data", array(id("I_birds"))))
-                        .series(t)
+                        .series(trajectory)
                         .get("I_birds"),
                 1e-12);
     }
 
     @Test
     void withoutDataThereIsOneSeriesPerStatus() throws IOException {
-        GroundModel m = SolversTest.model(1); // its Visualization has no data: argument
-        Trajectory t = new RungeKuttaSolver(1).solve(m, 0, 5, 1).get(0);
-        VisualizationSpec spec = Kendrick.visualizations(m).get(0);
+        GroundModel model = SolversTest.model(1); // its Visualization has no data: argument
+        Trajectory trajectory = new RungeKuttaSolver(1).solve(model, 0, 5, 1).get(0);
+        VisualizationSpec spec = Kendrick.visualizations(model).get(0);
         assertTrue(spec.data.isEmpty());
-        assertEquals(List.of("S", "E", "I", "R"), new ArrayList<>(spec.series(t).keySet()));
-        assertArrayEquals(t.aggregate("status").get("E"), spec.series(t).get("E"), 1e-12);
+        assertEquals(
+                List.of("S", "E", "I", "R"), new ArrayList<>(spec.series(trajectory).keySet()));
+        assertArrayEquals(
+                trajectory.aggregate("status").get("E"), spec.series(trajectory).get("E"), 1e-12);
 
         GroundModel sir =
                 Kendrick.load(SolversTest.SIR); // no Visualization entity at all: a default one
-        Trajectory u = new RungeKuttaSolver(1).solve(sir, 0, 5, 1).get(0);
+        Trajectory sirTrajectory = new RungeKuttaSolver(1).solve(sir, 0, 5, 1).get(0);
         List<VisualizationSpec> specs = Kendrick.visualizations(sir);
         assertEquals(1, specs.size());
         assertEquals("Time (days)", specs.get(0).xLabel);
         assertEquals("Number of individuals", specs.get(0).yLabel);
         assertEquals(null, specs.get(0).title);
-        assertEquals(List.of("S", "I", "R"), new ArrayList<>(specs.get(0).series(u).keySet()));
+        assertEquals(
+                List.of("S", "I", "R"),
+                new ArrayList<>(specs.get(0).series(sirTrajectory).keySet()));
     }
 
     @Test
     void visualizationsAreValidated() throws IOException {
-        GroundModel m = SolversTest.model(3);
-        Trajectory t = new RungeKuttaSolver(1).solve(m, 0, 2, 1).get(0);
+        GroundModel model = SolversTest.model(3);
+        Trajectory trajectory = new RungeKuttaSolver(1).solve(model, 0, 2, 1).get(0);
         assertThrows(
                 IllegalArgumentException.class,
                 () -> VisualizationSpec.of("V", args("plot", str("histogram"))));
@@ -119,12 +124,14 @@ class VisualizationSpecTest {
                 () -> VisualizationSpec.of("V", args("data", str("I"))));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> VisualizationSpec.of("V", args("data", array(id("Z_species")))).series(t));
+                () ->
+                        VisualizationSpec.of("V", args("data", array(id("Z_species"))))
+                                .series(trajectory));
         assertThrows(
                 IllegalArgumentException.class,
                 () ->
                         VisualizationSpec.of("V", args("data", array(id("I_colour"))))
-                                .series(t)); // neither attribute nor value
+                                .series(trajectory)); // neither attribute nor value
         // three legends for two series
         assertThrows(
                 IllegalArgumentException.class,
@@ -136,7 +143,7 @@ class VisualizationSpecTest {
                                                 array(id("I_species")),
                                                 "legends",
                                                 array(str("a"), str("b"), str("c"))))
-                                .series(t));
+                                .series(trajectory));
         // a Visualization for an unknown Simulation is rejected when the model is built
         String script = SolversTest.SIR + "Visualization V plot: 'diagram'; for: 'Nope'.\n";
         assertThrows(SemanticException.class, () -> Kendrick.load(script));
@@ -144,20 +151,20 @@ class VisualizationSpecTest {
 
     // ---- literal helpers
 
-    private static Map<String, Ast.Literal> args(Object... kv) {
-        Map<String, Ast.Literal> m = new java.util.LinkedHashMap<>();
-        for (int i = 0; i < kv.length; i += 2) {
-            m.put((String) kv[i], (Ast.Literal) kv[i + 1]);
+    private static Map<String, Ast.Literal> args(Object... keysAndValues) {
+        Map<String, Ast.Literal> literals = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) {
+            literals.put((String) keysAndValues[i], (Ast.Literal) keysAndValues[i + 1]);
         }
-        return m;
+        return literals;
     }
 
-    private static Ast.Literal str(String s) {
-        return Ast.Literal.string(s);
+    private static Ast.Literal str(String text) {
+        return Ast.Literal.string(text);
     }
 
-    private static Ast.Literal id(String s) {
-        return Ast.Literal.identifier(s);
+    private static Ast.Literal id(String name) {
+        return Ast.Literal.identifier(name);
     }
 
     private static Ast.Literal array(Ast.Literal... elements) {

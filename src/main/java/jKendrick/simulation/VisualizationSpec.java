@@ -67,77 +67,78 @@ public final class VisualizationSpec {
         this.title = title;
     }
 
-    public static VisualizationSpec of(String entityName, Map<String, Ast.Literal> args) {
-        String plot = string(args, "plot", "diagram");
+    public static VisualizationSpec of(String entityName, Map<String, Ast.Literal> arguments) {
+        String plot = string(arguments, "plot", "diagram");
         if (!plot.equals("diagram")) {
             throw new IllegalArgumentException(
                     "Visualization: unknown plot kind '" + plot + "' (diagram)");
         }
         List<Ast.Indexed> data = new ArrayList<>();
-        Ast.Literal d = args.get("data");
-        if (d != null) {
-            if (d.elements == null) {
+        Ast.Literal dataArgument = arguments.get("data");
+        if (dataArgument != null) {
+            if (dataArgument.elements == null) {
                 throw new IllegalArgumentException(
                         "Visualization: 'data:' expects an array such as #(I_species)");
             }
-            for (Ast.Literal e : d.elements) {
-                if (e.identifier == null) {
+            for (Ast.Literal element : dataArgument.elements) {
+                if (element.identifier == null) {
                     throw new IllegalArgumentException(
                             "Visualization: 'data:' expects names such as I_species");
                 }
-                data.add(Ast.Indexed.parse(e.identifier));
+                data.add(Ast.Indexed.parse(element.identifier));
             }
         }
         List<String> legends = new ArrayList<>();
-        Ast.Literal l = args.get("legends");
-        if (l != null) {
-            if (l.elements == null) {
+        Ast.Literal legendsArgument = arguments.get("legends");
+        if (legendsArgument != null) {
+            if (legendsArgument.elements == null) {
                 throw new IllegalArgumentException(
                         "Visualization: 'legends:' expects an array of strings");
             }
-            for (Ast.Literal e : l.elements) {
-                legends.add(e.string != null ? e.string : e.identifier);
+            for (Ast.Literal element : legendsArgument.elements) {
+                legends.add(element.string != null ? element.string : element.identifier);
             }
         }
-        String legendTitle = string(args, "legendTitle", null);
+        String legendTitle = string(arguments, "legendTitle", null);
         return new VisualizationSpec(
                 entityName,
                 plot,
-                string(args, "for", null),
+                string(arguments, "for", null),
                 data,
                 legendTitle,
                 legends,
-                string(args, "xLabel", "Time (days)"),
-                string(args, "yLabel", "Number of individuals"),
-                string(args, "title", null));
+                string(arguments, "xLabel", "Time (days)"),
+                string(arguments, "yLabel", "Number of individuals"),
+                string(arguments, "title", null));
     }
 
-    private static String string(Map<String, Ast.Literal> args, String key, String dflt) {
-        Ast.Literal l = args.get(key);
-        if (l == null) {
-            return dflt;
+    private static String string(
+            Map<String, Ast.Literal> arguments, String key, String defaultValue) {
+        Ast.Literal literal = arguments.get(key);
+        if (literal == null) {
+            return defaultValue;
         }
-        if (l.string != null) {
-            return l.string;
+        if (literal.string != null) {
+            return literal.string;
         }
-        if (l.identifier != null) {
-            return l.identifier;
+        if (literal.identifier != null) {
+            return literal.identifier;
         }
         throw new IllegalArgumentException("Visualization: '" + key + ":' expects a string");
     }
 
     /** The series to plot: label -> values at the trajectory's times, in a stable order. */
-    public Map<String, double[]> series(Trajectory t) {
-        ComposedModel m = t.model.model;
+    public Map<String, double[]> series(Trajectory trajectory) {
+        ComposedModel composed = trajectory.model.model;
         Map<String, double[]> all = new LinkedHashMap<>();
         if (data.isEmpty()) {
-            Attribute first = m.attributes.get(0);
-            for (Map.Entry<String, double[]> e : t.aggregate(first.name).entrySet()) {
-                all.put(e.getKey(), e.getValue());
+            Attribute first = composed.attributes.get(0);
+            for (Map.Entry<String, double[]> entry : trajectory.aggregate(first.name).entrySet()) {
+                all.put(entry.getKey(), entry.getValue());
             }
         } else {
             for (Ast.Indexed name : data) {
-                all.putAll(seriesOf(name, t));
+                all.putAll(seriesOf(name, trajectory));
             }
         }
         if (!legends.isEmpty()) {
@@ -152,8 +153,8 @@ public final class VisualizationSpec {
             }
             Map<String, double[]> renamed = new LinkedHashMap<>();
             int i = 0;
-            for (double[] v : all.values()) {
-                renamed.put(legends.get(i++), v);
+            for (double[] values : all.values()) {
+                renamed.put(legends.get(i++), values);
             }
             return renamed;
         }
@@ -166,9 +167,9 @@ public final class VisualizationSpec {
      * attribute (I_species: one series per species), or an attribute value, which restricts the
      * series to it (I_birds_zone: the infectious birds, one series per zone).
      */
-    private static Map<String, double[]> seriesOf(Ast.Indexed name, Trajectory t) {
-        ComposedModel m = t.model.model;
-        Attribute own = m.attributeOfValue(name.base);
+    private static Map<String, double[]> seriesOf(Ast.Indexed name, Trajectory trajectory) {
+        ComposedModel composed = trajectory.model.model;
+        Attribute own = composed.attributeOfValue(name.base);
         if (own == null) {
             throw new IllegalArgumentException(
                     "Visualization: '" + name + "' does not start with an attribute value");
@@ -177,10 +178,10 @@ public final class VisualizationSpec {
         Map<String, String> fixed = new LinkedHashMap<>(); // attribute -> value
         fixed.put(own.name, name.base);
         for (String token : name.indices) {
-            if (m.attribute(token) != null) {
+            if (composed.attribute(token) != null) {
                 groupBy.add(token);
-            } else if (m.attributeOfValue(token) != null) {
-                fixed.put(m.attributeOfValue(token).name, token);
+            } else if (composed.attributeOfValue(token) != null) {
+                fixed.put(composed.attributeOfValue(token).name, token);
             } else {
                 throw new IllegalArgumentException(
                         "Visualization: '"
@@ -194,36 +195,38 @@ public final class VisualizationSpec {
         // keys in the order of the attributes' values: pre-create them
         List<String> keys = new ArrayList<>();
         keys.add("");
-        for (String a : groupBy) {
+        for (String attribute : groupBy) {
             List<String> next = new ArrayList<>();
-            for (String k : keys) {
-                for (String v : m.attribute(a).values) {
-                    next.add(k.isEmpty() ? v : k + "_" + v);
+            for (String key : keys) {
+                for (String value : composed.attribute(attribute).values) {
+                    next.add(key.isEmpty() ? value : key + "_" + value);
                 }
             }
             keys = next;
         }
         String prefix = String.join("_", fixed.values());
-        for (String k : keys) {
-            out.put(k.isEmpty() ? prefix : prefix + "_" + k, new double[t.times.length]);
+        for (String key : keys) {
+            out.put(
+                    key.isEmpty() ? prefix : prefix + "_" + key,
+                    new double[trajectory.times.length]);
         }
-        List<Compartment> comps = m.compartments;
-        for (int c = 0; c < comps.size(); c++) {
-            Compartment comp = comps.get(c);
+        List<Compartment> compartments = composed.compartments;
+        for (int c = 0; c < compartments.size(); c++) {
+            Compartment compartment = compartments.get(c);
             boolean selected = true;
-            for (Map.Entry<String, String> f : fixed.entrySet()) {
-                selected &= f.getValue().equals(comp.get(f.getKey()));
+            for (Map.Entry<String, String> constraint : fixed.entrySet()) {
+                selected &= constraint.getValue().equals(compartment.get(constraint.getKey()));
             }
             if (!selected) {
                 continue;
             }
             StringBuilder key = new StringBuilder(prefix);
-            for (String a : groupBy) {
-                key.append('_').append(comp.get(a));
+            for (String attribute : groupBy) {
+                key.append('_').append(compartment.get(attribute));
             }
-            double[] s = out.get(key.toString());
-            for (int i = 0; i < t.times.length; i++) {
-                s[i] += t.states[i][c];
+            double[] sum = out.get(key.toString());
+            for (int i = 0; i < trajectory.times.length; i++) {
+                sum[i] += trajectory.states[i][c];
             }
         }
         return out;

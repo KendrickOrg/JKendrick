@@ -36,12 +36,12 @@ class RenamingTest {
         return ModelBuilder.build(KendrickParserFacade.parse(script, "renaming.kendrick"));
     }
 
-    static List<String> compartmentNames(GroundModel g) {
-        List<String> out = new ArrayList<>();
-        for (Compartment c : g.model.compartments) {
-            out.add(c.toString());
+    static List<String> compartmentNames(GroundModel model) {
+        List<String> names = new ArrayList<>();
+        for (Compartment compartment : model.model.compartments) {
+            names.add(compartment.toString());
         }
-        return out;
+        return names;
     }
 
     @Test
@@ -56,8 +56,8 @@ class RenamingTest {
                         + " #((1 z1) (2 z2)).\n"
                         + "Scenario Sc on: 'C'; beta: 1; mu: 0; rho: 0.1; S_1_z1: 100; I_1_z1: 1."
                         + TAIL;
-        GroundModel g = built(script);
-        List<String> names = compartmentNames(g);
+        GroundModel model = built(script);
+        List<String> names = compartmentNames(model);
         assertEquals(8, names.size());
         assertTrue(names.contains("S_1_z1"), names.toString());
         assertTrue(names.contains("I_2_z2"), names.toString());
@@ -75,9 +75,9 @@ class RenamingTest {
                         + "Scenario Sc on: 'C'; beta: 1; mu: 0.01; birth: 0.02; S_unvaccinated:"
                         + " 100; I_unvaccinated: 1."
                         + TAIL;
-        GroundModel g = built(script);
-        assertTrue(g.parameters.containsKey("birth"), g.parameters.keySet().toString());
-        assertTrue(g.parameters.containsKey("mu"), g.parameters.keySet().toString());
+        GroundModel model = built(script);
+        assertTrue(model.parameters.containsKey("birth"), model.parameters.keySet().toString());
+        assertTrue(model.parameters.containsKey("mu"), model.parameters.keySet().toString());
     }
 
     @Test

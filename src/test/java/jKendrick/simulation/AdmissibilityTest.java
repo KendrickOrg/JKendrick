@@ -23,7 +23,7 @@ class AdmissibilityTest {
 
     @Test
     void aNegativeRateStopsTheRun() {
-        GroundModel m =
+        GroundModel model =
                 Kendrick.load(
                         SIR
                                 + "Composition C model: 'SIR'.\n"
@@ -31,7 +31,8 @@ class AdmissibilityTest {
                                 + " 10.\n"
                                 + "Simulation Sim solver: 'gillespie'; scenario: 'Sc'; from: 0; to:"
                                 + " 10; step: 1.\n");
-        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> Kendrick.run(m));
+        IllegalStateException ex =
+                assertThrows(IllegalStateException.class, () -> Kendrick.run(model));
         assertTrue(ex.getMessage().contains("I --> R"), ex.getMessage());
         assertTrue(ex.getMessage().contains("nonnegative"), ex.getMessage());
     }
@@ -39,7 +40,7 @@ class AdmissibilityTest {
     @Test
     void anUndefinedRateStopsTheRun() {
         // the force of infection of zone a reads the empty zone b: 0/0
-        GroundModel m =
+        GroundModel model =
                 Kendrick.load(
                         SIR
                                 + ZONES
@@ -48,14 +49,15 @@ class AdmissibilityTest {
                                 + " #(beta*I_b/N_b); S_zone: #(990 0); I_zone: #(10 0).\n"
                                 + "Simulation Sim solver: 'gillespie'; scenario: 'Sc'; from: 0; to:"
                                 + " 10; step: 1.\n");
-        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> Kendrick.run(m));
+        IllegalStateException ex =
+                assertThrows(IllegalStateException.class, () -> Kendrick.run(model));
         assertTrue(ex.getMessage().contains("NaN"), ex.getMessage());
         assertTrue(ex.getMessage().contains("S_a --> I_a"), ex.getMessage());
     }
 
     @Test
     void theNextReactionSolverChecksToo() {
-        GroundModel m =
+        GroundModel model =
                 Kendrick.load(
                         SIR
                                 + "Composition C model: 'SIR'.\n"
@@ -63,13 +65,13 @@ class AdmissibilityTest {
                                 + " 10.\n"
                                 + "Simulation Sim solver: 'nextReaction'; scenario: 'Sc'; from: 0;"
                                 + " to: 10; step: 1.\n");
-        assertThrows(IllegalStateException.class, () -> Kendrick.run(m));
+        assertThrows(IllegalStateException.class, () -> Kendrick.run(model));
     }
 
     @Test
     void aFractionalInitialStateIsRefused() {
         // 5 susceptibles spread evenly over two zones are 2.5 each
-        GroundModel m =
+        GroundModel model =
                 Kendrick.load(
                         SIR
                                 + ZONES
@@ -77,26 +79,27 @@ class AdmissibilityTest {
                                 + "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 5; I: 1.\n"
                                 + "Simulation Sim solver: 'gillespie'; scenario: 'Sc'; from: 0; to:"
                                 + " 2; step: 1.\n");
-        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> Kendrick.run(m));
+        IllegalStateException ex =
+                assertThrows(IllegalStateException.class, () -> Kendrick.run(model));
         assertTrue(ex.getMessage().contains("S_a is 2.5"), ex.getMessage());
         // the deterministic solver takes it
-        assertEquals(2.5, new RungeKuttaSolver(1).solve(m, 0, 2, 1).get(0).states[0][0], 0.0);
+        assertEquals(2.5, new RungeKuttaSolver(1).solve(model, 0, 2, 1).get(0).states[0][0], 0.0);
     }
 
     @Test
     void tauLeapingConservesThePopulationWhenALeapOvershoots() {
-        GroundModel m =
+        GroundModel model =
                 Kendrick.load(
                         SIR
                                 + "Composition C model: 'SIR'.\n"
                                 + "Scenario Sc on: 'C'; beta: 50; gamma: 0.25; S: 10; I: 990.\n"
                                 + "Simulation Sim solver: 'tauLeap'; scenario: 'Sc'; from: 0; to:"
                                 + " 5; step: 1; seed: 7.\n");
-        List<Trajectory> runs = Kendrick.run(m);
+        List<Trajectory> runs = Kendrick.run(model);
         for (double[] state : runs.get(0).states) {
             assertEquals(1000.0, state[0] + state[1] + state[2], 0.0);
-            for (double v : state) {
-                assertTrue(v >= 0);
+            for (double size : state) {
+                assertTrue(size >= 0);
             }
         }
         assertEquals(

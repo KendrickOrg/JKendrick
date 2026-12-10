@@ -6,7 +6,9 @@ import java.util.List;
 
 /**
  * Classical fourth-order Runge-Kutta with a fixed step, on the composed ODE system of the ground
- * model. The integration step is the recording step divided by {@code substeps}.
+ * model. The integration step is the recording step divided by {@code substeps}. The names follow
+ * the classical notation: h is the integration step, k1 to k4 are the four slopes of a step, and
+ * stage is the state at which the next slope is evaluated.
  */
 public final class RungeKuttaSolver implements Solver {
     private final int substeps;
@@ -23,37 +25,37 @@ public final class RungeKuttaSolver implements Solver {
     }
 
     @Override
-    public List<Trajectory> solve(GroundModel g, double from, double to, double step) {
+    public List<Trajectory> solve(GroundModel model, double from, double to, double step) {
         double[] times = Solver.grid(from, to, step);
-        int n = g.dimension();
+        int dimension = model.dimension();
         double[][] states = new double[times.length][];
-        double[] y = g.initialState();
-        states[0] = y.clone();
+        double[] state = model.initialState();
+        states[0] = state.clone();
         double h = step / substeps;
-        double[] tmp = new double[n];
+        double[] stage = new double[dimension];
         for (int i = 1; i < times.length; i++) {
             double t = times[i - 1];
-            for (int s = 0; s < substeps; s++) {
-                double[] k1 = g.derivatives(t, y);
-                for (int j = 0; j < n; j++) {
-                    tmp[j] = y[j] + h / 2 * k1[j];
+            for (int substep = 0; substep < substeps; substep++) {
+                double[] k1 = model.derivatives(t, state);
+                for (int j = 0; j < dimension; j++) {
+                    stage[j] = state[j] + h / 2 * k1[j];
                 }
-                double[] k2 = g.derivatives(t + h / 2, tmp);
-                for (int j = 0; j < n; j++) {
-                    tmp[j] = y[j] + h / 2 * k2[j];
+                double[] k2 = model.derivatives(t + h / 2, stage);
+                for (int j = 0; j < dimension; j++) {
+                    stage[j] = state[j] + h / 2 * k2[j];
                 }
-                double[] k3 = g.derivatives(t + h / 2, tmp);
-                for (int j = 0; j < n; j++) {
-                    tmp[j] = y[j] + h * k3[j];
+                double[] k3 = model.derivatives(t + h / 2, stage);
+                for (int j = 0; j < dimension; j++) {
+                    stage[j] = state[j] + h * k3[j];
                 }
-                double[] k4 = g.derivatives(t + h, tmp);
-                for (int j = 0; j < n; j++) {
-                    y[j] += h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]);
+                double[] k4 = model.derivatives(t + h, stage);
+                for (int j = 0; j < dimension; j++) {
+                    state[j] += h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]);
                 }
                 t += h;
             }
-            states[i] = y.clone();
+            states[i] = state.clone();
         }
-        return Collections.singletonList(new Trajectory(g, times, states));
+        return Collections.singletonList(new Trajectory(model, times, states));
     }
 }

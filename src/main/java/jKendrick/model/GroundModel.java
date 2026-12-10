@@ -79,20 +79,22 @@ public final class GroundModel {
             Map<String, Map<String, Ast.Literal>> visualizations,
             List<String> scenarioWarnings) {
         this.name = name;
-        List<String> w = new ArrayList<>(model.warnings);
-        w.addAll(scenarioWarnings);
-        this.warnings = Collections.unmodifiableList(w);
+        List<String> allWarnings = new ArrayList<>(model.warnings);
+        allWarnings.addAll(scenarioWarnings);
+        this.warnings = Collections.unmodifiableList(allWarnings);
         this.model = model;
         this.parameters = Collections.unmodifiableMap(new LinkedHashMap<>(parameters));
         this.variables = Collections.unmodifiableMap(new LinkedHashMap<>(variables));
         this.initialState = initialState.clone();
         this.transitions = model.transitions();
         this.simulation = Collections.unmodifiableMap(new LinkedHashMap<>(simulation));
-        Map<String, Map<String, Ast.Literal>> v = new LinkedHashMap<>();
-        for (Map.Entry<String, Map<String, Ast.Literal>> e : visualizations.entrySet()) {
-            v.put(e.getKey(), Collections.unmodifiableMap(new LinkedHashMap<>(e.getValue())));
+        Map<String, Map<String, Ast.Literal>> byEntity = new LinkedHashMap<>();
+        for (Map.Entry<String, Map<String, Ast.Literal>> entity : visualizations.entrySet()) {
+            byEntity.put(
+                    entity.getKey(),
+                    Collections.unmodifiableMap(new LinkedHashMap<>(entity.getValue())));
         }
-        this.visualizations = Collections.unmodifiableMap(v);
+        this.visualizations = Collections.unmodifiableMap(byEntity);
     }
 
     public double[] initialState() {
@@ -126,27 +128,28 @@ public final class GroundModel {
      * attributes with an entry value are left free in the cardinalities (the newcomers are born
      * from the whole population, not from the entry compartments only).
      */
-    public Context context(double t, double[] state, ComposedModel.Transition tr) {
-        if (!tr.isBirth()) {
-            return context(t, state, tr.from, tr.concern);
+    public Context context(double t, double[] state, ComposedModel.Transition transition) {
+        if (!transition.isBirth()) {
+            return context(t, state, transition.from, transition.concern);
         }
         return new Context(
                 this,
                 t,
                 state,
-                tr.to,
-                tr.concern,
+                transition.to,
+                transition.concern,
                 new HashMap<>(),
-                model.entryAttributes(tr.concern.attribute.name));
+                model.entryAttributes(transition.concern.attribute.name));
     }
 
     /** Value of a parameter at a compartment (declared indices resolved from the compartment). */
     public double parameter(String name, Compartment c, double t, double[] state) {
-        ParameterValue v = parameters.get(name);
-        if (v == null) {
+        ParameterValue value = parameters.get(name);
+        if (value == null) {
             throw new IllegalStateException("parameter " + name + " has no value");
         }
-        return v.at(Collections.emptyList(), context(t, state, c, model.concernOfParameter(name)));
+        return value.at(
+                Collections.emptyList(), context(t, state, c, model.concernOfParameter(name)));
     }
 
     /**
@@ -154,24 +157,24 @@ public final class GroundModel {
      * compartment, or absolute for a birth. Evaluated by the interpreter; the solvers use the
      * compiled rates ({@link #propensity(int, double, double[])}).
      */
-    public double rate(ComposedModel.Transition tr, double t, double[] state) {
-        return Evaluator.eval(tr.local.rate, context(t, state, tr));
+    public double rate(ComposedModel.Transition transition, double t, double[] state) {
+        return Evaluator.eval(transition.local.rate, context(t, state, transition));
     }
 
     /**
      * Propensity of a transition: rate times the source cardinality, or the rate itself for a
      * birth.
      */
-    public double propensity(ComposedModel.Transition tr, double t, double[] state) {
-        return propensity(rate(tr, t, state), tr, state);
+    public double propensity(ComposedModel.Transition transition, double t, double[] state) {
+        return propensity(rate(transition, t, state), transition, state);
     }
 
-    private double propensity(double rate, ComposedModel.Transition tr, double[] state) {
-        if (tr.isBirth()) {
+    private double propensity(double rate, ComposedModel.Transition transition, double[] state) {
+        if (transition.isBirth()) {
             return Math.max(0, rate);
         }
-        double from = state[model.indexOf(tr.from)];
-        return from > 0 ? rate * from : 0;
+        double n = state[model.indexOf(transition.from)];
+        return n > 0 ? rate * n : 0;
     }
 
     // ------------------------------------------------------------------ compiled rates
@@ -197,56 +200,58 @@ public final class GroundModel {
             return;
         }
         Compiled[] rates = new Compiled[transitions.size()];
-        int[] from = new int[rates.length];
-        int[] to = new int[rates.length];
-        List<List<Integer>> deps = new ArrayList<>();
+        int[] sourceOf = new int[rates.length];
+        int[] targetOf = new int[rates.length];
+        List<List<Integer>> dependentsOf = new ArrayList<>();
         for (int c = 0; c < model.compartments.size(); c++) {
-            deps.add(new ArrayList<>());
+            dependentsOf.add(new ArrayList<>());
         }
         List<Integer> timed = new ArrayList<>();
         for (int i = 0; i < rates.length; i++) {
-            ComposedModel.Transition tr = transitions.get(i);
+            ComposedModel.Transition transition = transitions.get(i);
             RateCompiler.Reads reads = new RateCompiler.Reads();
-            rates[i] = RateCompiler.compile(tr.local.rate, context(0, null, tr), reads);
-            from[i] = tr.from == null ? -1 : model.indexOf(tr.from);
-            to[i] = tr.to == null ? -1 : model.indexOf(tr.to);
-            if (from[i] >= 0) {
-                reads.state.add(from[i]); // the propensity is rate x source cardinality
+            rates[i] =
+                    RateCompiler.compile(
+                            transition.local.rate, context(0, null, transition), reads);
+            sourceOf[i] = transition.from == null ? -1 : model.indexOf(transition.from);
+            targetOf[i] = transition.to == null ? -1 : model.indexOf(transition.to);
+            if (sourceOf[i] >= 0) {
+                reads.state.add(sourceOf[i]); // the propensity is rate x source cardinality
             }
             for (int c : reads.state) {
-                deps.get(c).add(i);
+                dependentsOf.get(c).add(i);
             }
             if (reads.time) {
                 timed.add(i);
             }
         }
-        dependents = new int[deps.size()][];
-        for (int c = 0; c < deps.size(); c++) {
-            dependents[c] = deps.get(c).stream().mapToInt(Integer::intValue).toArray();
+        dependents = new int[dependentsOf.size()][];
+        for (int c = 0; c < dependentsOf.size(); c++) {
+            dependents[c] = dependentsOf.get(c).stream().mapToInt(Integer::intValue).toArray();
         }
         timeDependent = timed.stream().mapToInt(Integer::intValue).toArray();
         List<Compiled> odes = new ArrayList<>();
-        List<Integer> odeIdx = new ArrayList<>();
-        for (Concern k : model.concerns) {
-            if (!k.definedByOdesOnly()) {
+        List<Integer> odeCompartments = new ArrayList<>();
+        for (Concern concern : model.concerns) {
+            if (!concern.definedByOdesOnly()) {
                 continue;
             }
             for (Compartment c : model.compartments) {
-                Ast.Expr rhs = k.equations.get(c.get(k.attribute.name));
+                Ast.Expr rhs = concern.equations.get(c.get(concern.attribute.name));
                 if (rhs == null) {
                     continue; // no equation for this value: the concern leaves it unchanged
                 }
-                odes.add(RateCompiler.compile(rhs, context(0, null, c, k)));
-                odeIdx.add(model.indexOf(c));
+                odes.add(RateCompiler.compile(rhs, context(0, null, c, concern)));
+                odeCompartments.add(model.indexOf(c));
             }
         }
         compiledOdes = odes.toArray(new Compiled[0]);
-        odeTargets = new int[odeIdx.size()];
+        odeTargets = new int[odeCompartments.size()];
         for (int i = 0; i < odeTargets.length; i++) {
-            odeTargets[i] = odeIdx.get(i);
+            odeTargets[i] = odeCompartments.get(i);
         }
-        sources = from;
-        targets = to;
+        sources = sourceOf;
+        targets = targetOf;
         compiledRates = rates; // last, as the flag
     }
 
@@ -256,24 +261,24 @@ public final class GroundModel {
             compile();
         }
         double rate = compiledRates[i].eval(t, state);
-        int from = sources[i];
-        if (from < 0) {
+        int source = sources[i];
+        if (source < 0) {
             return Math.max(0, rate);
         }
-        double n = state[from];
+        double n = state[source];
         return n > 0 ? rate * n : 0;
     }
 
     /**
-     * Propensities of all transitions, written into {@code a} (of length {@code
+     * Propensities of all transitions, written into {@code propensities} (of length {@code
      * transitions().size()}).
      */
-    public void propensities(double t, double[] state, double[] a) {
+    public void propensities(double t, double[] state, double[] propensities) {
         if (compiledRates == null) {
             compile();
         }
-        for (int i = 0; i < a.length; i++) {
-            a[i] = propensity(i, t, state);
+        for (int i = 0; i < propensities.length; i++) {
+            propensities[i] = propensity(i, t, state);
         }
     }
 
@@ -312,24 +317,24 @@ public final class GroundModel {
         return targets[i];
     }
 
-    /** dy/dt for the composed model. */
-    public double[] derivatives(double t, double[] y) {
+    /** d(state)/dt for the composed model. */
+    public double[] derivatives(double t, double[] state) {
         if (compiledRates == null) {
             compile();
         }
-        double[] dy = new double[y.length];
+        double[] derivatives = new double[state.length];
         for (int i = 0; i < compiledOdes.length; i++) {
-            dy[odeTargets[i]] += compiledOdes[i].eval(t, y);
+            derivatives[odeTargets[i]] += compiledOdes[i].eval(t, state);
         }
         for (int i = 0; i < compiledRates.length; i++) {
-            double flow = propensity(i, t, y);
+            double flow = propensity(i, t, state);
             if (sources[i] >= 0) {
-                dy[sources[i]] -= flow;
+                derivatives[sources[i]] -= flow;
             }
             if (targets[i] >= 0) {
-                dy[targets[i]] += flow;
+                derivatives[targets[i]] += flow;
             }
         }
-        return dy;
+        return derivatives;
     }
 }

@@ -42,17 +42,17 @@ public final class FlowExtractor {
         }
 
         String key() {
-            List<String> n = new ArrayList<>();
-            List<String> d = new ArrayList<>();
+            List<String> numeratorTexts = new ArrayList<>();
+            List<String> denominatorTexts = new ArrayList<>();
             for (Ast.Expr e : numerator) {
-                n.add(text(e));
+                numeratorTexts.add(text(e));
             }
             for (Ast.Expr e : denominator) {
-                d.add(text(e));
+                denominatorTexts.add(text(e));
             }
-            Collections.sort(n);
-            Collections.sort(d);
-            return n + "/" + d;
+            Collections.sort(numeratorTexts);
+            Collections.sort(denominatorTexts);
+            return numeratorTexts + "/" + denominatorTexts;
         }
 
         /**
@@ -77,13 +77,13 @@ public final class FlowExtractor {
             return product(numerator, denominator);
         }
 
-        private static Ast.Expr product(List<Ast.Expr> num, List<Ast.Expr> den) {
-            Ast.Expr e = num.isEmpty() ? new Ast.Num(1) : num.get(0);
-            for (int i = 1; i < num.size(); i++) {
-                e = new Ast.Binary('*', e, num.get(i));
+        private static Ast.Expr product(List<Ast.Expr> numerator, List<Ast.Expr> denominator) {
+            Ast.Expr e = numerator.isEmpty() ? new Ast.Num(1) : numerator.get(0);
+            for (int i = 1; i < numerator.size(); i++) {
+                e = new Ast.Binary('*', e, numerator.get(i));
             }
-            for (Ast.Expr d : den) {
-                e = new Ast.Binary('/', e, d);
+            for (Ast.Expr factor : denominator) {
+                e = new Ast.Binary('/', e, factor);
             }
             return e;
         }
@@ -97,12 +97,12 @@ public final class FlowExtractor {
     public static List<Concern.LocalTransition> extract(Map<String, Ast.Expr> equations) {
         // 1. flatten every right-hand side into signed terms
         Map<String, List<Term>> terms = new LinkedHashMap<>();
-        for (Map.Entry<String, Ast.Expr> eq : equations.entrySet()) {
-            List<Term> list = new ArrayList<>();
-            if (!flatten(eq.getValue(), 1, list)) {
+        for (Map.Entry<String, Ast.Expr> equation : equations.entrySet()) {
+            List<Term> equationTerms = new ArrayList<>();
+            if (!flatten(equation.getValue(), 1, equationTerms)) {
                 return null;
             }
-            terms.put(eq.getKey(), list);
+            terms.put(equation.getKey(), equationTerms);
         }
         // 2. index the positive terms by their canonical text, per compartment; a term may appear
         //    at most once with each sign in the whole system, otherwise the pairing of -T with +T
@@ -110,48 +110,48 @@ public final class FlowExtractor {
         Map<String, Map<String, Term>> positives = new LinkedHashMap<>();
         java.util.Set<String> seenPositive = new java.util.HashSet<>();
         java.util.Set<String> seenNegative = new java.util.HashSet<>();
-        for (Map.Entry<String, List<Term>> e : terms.entrySet()) {
+        for (Map.Entry<String, List<Term>> entry : terms.entrySet()) {
             Map<String, Term> byKey = new LinkedHashMap<>();
-            for (Term t : e.getValue()) {
-                if (!(t.sign > 0 ? seenPositive : seenNegative).add(t.key())) {
+            for (Term term : entry.getValue()) {
+                if (!(term.sign > 0 ? seenPositive : seenNegative).add(term.key())) {
                     return null;
                 }
-                if (t.sign > 0) {
-                    byKey.put(t.key(), t);
+                if (term.sign > 0) {
+                    byKey.put(term.key(), term);
                 }
             }
-            positives.put(e.getKey(), byKey);
+            positives.put(entry.getKey(), byKey);
         }
         // 3. each negative term is an outflow: to the compartment that has the same term as an
         // inflow, or to the outside
         List<Concern.LocalTransition> result = new ArrayList<>();
-        for (Map.Entry<String, List<Term>> e : terms.entrySet()) {
-            String from = e.getKey();
-            for (Term t : e.getValue()) {
-                if (t.sign > 0) {
+        for (Map.Entry<String, List<Term>> entry : terms.entrySet()) {
+            String source = entry.getKey();
+            for (Term term : entry.getValue()) {
+                if (term.sign > 0) {
                     continue;
                 }
-                Ast.Expr rate = t.rateWithout(from);
+                Ast.Expr rate = term.rateWithout(source);
                 if (rate == null) {
                     return null; // an outflow not proportional to its source: not a flow
                 }
-                String to = null;
-                for (Map.Entry<String, Map<String, Term>> p : positives.entrySet()) {
-                    if (p.getKey().equals(from)) {
+                String target = null;
+                for (Map.Entry<String, Map<String, Term>> inflows : positives.entrySet()) {
+                    if (inflows.getKey().equals(source)) {
                         continue;
                     }
-                    if (p.getValue().remove(t.key()) != null) {
-                        to = p.getKey();
+                    if (inflows.getValue().remove(term.key()) != null) {
+                        target = inflows.getKey();
                         break;
                     }
                 }
-                result.add(new Concern.LocalTransition(from, rate, to));
+                result.add(new Concern.LocalTransition(source, rate, target));
             }
         }
         // 4. the positive terms left are inflows from the outside (births), at absolute rate
-        for (Map.Entry<String, Map<String, Term>> p : positives.entrySet()) {
-            for (Term t : p.getValue().values()) {
-                result.add(new Concern.LocalTransition(null, t.asExpr(), p.getKey()));
+        for (Map.Entry<String, Map<String, Term>> inflows : positives.entrySet()) {
+            for (Term term : inflows.getValue().values()) {
+                result.add(new Concern.LocalTransition(null, term.asExpr(), inflows.getKey()));
             }
         }
         return result;
@@ -160,47 +160,49 @@ public final class FlowExtractor {
     /** Splits a sum of products into terms; false when the expression has another shape. */
     private static boolean flatten(Ast.Expr e, int sign, List<Term> out) {
         if (e instanceof Ast.Binary) {
-            Ast.Binary b = (Ast.Binary) e;
-            if (b.op == '+') {
-                return flatten(b.left, sign, out) && flatten(b.right, sign, out);
+            Ast.Binary binary = (Ast.Binary) e;
+            if (binary.op == '+') {
+                return flatten(binary.left, sign, out) && flatten(binary.right, sign, out);
             }
-            if (b.op == '-') {
-                return flatten(b.left, sign, out) && flatten(b.right, -sign, out);
+            if (binary.op == '-') {
+                return flatten(binary.left, sign, out) && flatten(binary.right, -sign, out);
             }
         }
         if (e instanceof Ast.Neg) {
             return flatten(((Ast.Neg) e).operand, -sign, out);
         }
-        Term t = new Term(sign);
-        if (!factors(e, t, false)) {
+        Term term = new Term(sign);
+        if (!factors(e, term, false)) {
             return false;
         }
-        out.add(t);
+        out.add(term);
         return true;
     }
 
     /** Collects the factors of a product/quotient tree; false when a sum is nested inside. */
-    private static boolean factors(Ast.Expr e, Term t, boolean inverted) {
+    private static boolean factors(Ast.Expr e, Term term, boolean inverted) {
         if (e instanceof Ast.Binary) {
-            Ast.Binary b = (Ast.Binary) e;
-            if (b.op == '*') {
-                return factors(b.left, t, inverted) && factors(b.right, t, inverted);
+            Ast.Binary binary = (Ast.Binary) e;
+            if (binary.op == '*') {
+                return factors(binary.left, term, inverted)
+                        && factors(binary.right, term, inverted);
             }
-            if (b.op == '/') {
-                return factors(b.left, t, inverted) && factors(b.right, t, !inverted);
+            if (binary.op == '/') {
+                return factors(binary.left, term, inverted)
+                        && factors(binary.right, term, !inverted);
             }
             return false;
         }
         if (e
                 instanceof
                 Ast.Neg) { // a negated factor, -beta in -beta*S*I/N, flips the sign of the term
-            t.sign = -t.sign;
-            return factors(((Ast.Neg) e).operand, t, inverted);
+            term.sign = -term.sign;
+            return factors(((Ast.Neg) e).operand, term, inverted);
         }
         if (e instanceof Ast.Sum) {
             return false;
         }
-        (inverted ? t.denominator : t.numerator).add(e);
+        (inverted ? term.denominator : term.numerator).add(e);
         return true;
     }
 
@@ -209,37 +211,43 @@ public final class FlowExtractor {
         return e.accept(
                 new Ast.ExprVisitor<String>() {
                     @Override
-                    public String visitNumber(Ast.Num n) {
-                        return Double.toString(n.value);
+                    public String visitNumber(Ast.Num number) {
+                        return Double.toString(number.value);
                     }
 
                     @Override
-                    public String visitName(Ast.Name n) {
-                        return n.name.toString();
+                    public String visitName(Ast.Name name) {
+                        return name.name.toString();
                     }
 
                     @Override
-                    public String visitBinary(Ast.Binary b) {
-                        return "(" + text(b.left) + b.op + text(b.right) + ")";
+                    public String visitBinary(Ast.Binary binary) {
+                        return "(" + text(binary.left) + binary.op + text(binary.right) + ")";
                     }
 
                     @Override
-                    public String visitNeg(Ast.Neg n) {
-                        return "(-" + text(n.operand) + ")";
+                    public String visitNeg(Ast.Neg negation) {
+                        return "(-" + text(negation.operand) + ")";
                     }
 
                     @Override
-                    public String visitCall(Ast.Call c) {
-                        StringBuilder sb = new StringBuilder(c.function).append('(');
-                        for (Ast.Expr a : c.arguments) {
-                            sb.append(text(a)).append(',');
+                    public String visitCall(Ast.Call call) {
+                        StringBuilder sb = new StringBuilder(call.function).append('(');
+                        for (Ast.Expr argument : call.arguments) {
+                            sb.append(text(argument)).append(',');
                         }
                         return sb.append(')').toString();
                     }
 
                     @Override
-                    public String visitSum(Ast.Sum s) {
-                        return "sum_" + s.variable + "in" + s.attribute + "(" + text(s.body) + ")";
+                    public String visitSum(Ast.Sum sum) {
+                        return "sum_"
+                                + sum.variable
+                                + "in"
+                                + sum.attribute
+                                + "("
+                                + text(sum.body)
+                                + ")";
                     }
                 });
     }

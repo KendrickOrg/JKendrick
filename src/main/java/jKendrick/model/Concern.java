@@ -64,7 +64,7 @@ public final class Concern {
         if (renaming.isEmpty()) {
             return this;
         }
-        Attribute a =
+        Attribute renamedAttribute =
                 attribute == null
                         ? null
                         : new Attribute(
@@ -72,75 +72,84 @@ public final class Concern {
                                 renameAll(attribute.values, renaming),
                                 attribute.entry == null ? null : rename(attribute.entry, renaming),
                                 attribute.inherited);
-        Map<String, Ast.Expr> formulas = new LinkedHashMap<>();
-        for (Map.Entry<String, Ast.Expr> e : parameterFormulas.entrySet()) {
-            formulas.put(rename(e.getKey(), renaming), rename(e.getValue(), renaming));
+        Map<String, Ast.Expr> renamedFormulas = new LinkedHashMap<>();
+        for (Map.Entry<String, Ast.Expr> formula : parameterFormulas.entrySet()) {
+            renamedFormulas.put(
+                    rename(formula.getKey(), renaming), rename(formula.getValue(), renaming));
         }
-        Map<String, Ast.Expr> eqs = new LinkedHashMap<>();
-        for (Map.Entry<String, Ast.Expr> e : equations.entrySet()) {
-            eqs.put(rename(e.getKey(), renaming), rename(e.getValue(), renaming));
+        Map<String, Ast.Expr> renamedEquations = new LinkedHashMap<>();
+        for (Map.Entry<String, Ast.Expr> equation : equations.entrySet()) {
+            renamedEquations.put(
+                    rename(equation.getKey(), renaming), rename(equation.getValue(), renaming));
         }
-        List<LocalTransition> ts = new ArrayList<>();
-        for (LocalTransition t : transitions) {
-            ts.add(
+        List<LocalTransition> renamedTransitions = new ArrayList<>();
+        for (LocalTransition transition : transitions) {
+            renamedTransitions.add(
                     new LocalTransition(
-                            t.from == null ? null : rename(t.from, renaming),
-                            rename(t.rate, renaming),
-                            t.to == null ? null : rename(t.to, renaming)));
+                            transition.from == null ? null : rename(transition.from, renaming),
+                            rename(transition.rate, renaming),
+                            transition.to == null ? null : rename(transition.to, renaming)));
         }
-        return new Concern(name, a, renameAll(parameters, renaming), formulas, eqs, ts);
+        return new Concern(
+                name,
+                renamedAttribute,
+                renameAll(parameters, renaming),
+                renamedFormulas,
+                renamedEquations,
+                renamedTransitions);
     }
 
-    private static String rename(String n, Map<String, String> renaming) {
-        return renaming.getOrDefault(n, n);
+    private static String rename(String name, Map<String, String> renaming) {
+        return renaming.getOrDefault(name, name);
     }
 
     private static List<String> renameAll(List<String> names, Map<String, String> renaming) {
         List<String> out = new ArrayList<>();
-        for (String n : names) {
-            out.add(rename(n, renaming));
+        for (String name : names) {
+            out.add(rename(name, renaming));
         }
         return out;
     }
 
     /** The expression with every name of the map replaced; a concern's names carry no index. */
-    private static Ast.Expr rename(Ast.Expr e, Map<String, String> renaming) {
-        return e.accept(
+    private static Ast.Expr rename(Ast.Expr expr, Map<String, String> renaming) {
+        return expr.accept(
                 new Ast.ExprVisitor<Ast.Expr>() {
                     @Override
-                    public Ast.Expr visitNumber(Ast.Num x) {
-                        return x;
+                    public Ast.Expr visitNumber(Ast.Num e) {
+                        return e;
                     }
 
                     @Override
-                    public Ast.Expr visitName(Ast.Name x) {
-                        List<String> idx = renameAll(x.name.indices, renaming);
-                        return new Ast.Name(new Ast.Indexed(rename(x.name.base, renaming), idx));
+                    public Ast.Expr visitName(Ast.Name e) {
+                        List<String> indices = renameAll(e.name.indices, renaming);
+                        return new Ast.Name(
+                                new Ast.Indexed(rename(e.name.base, renaming), indices));
                     }
 
                     @Override
-                    public Ast.Expr visitBinary(Ast.Binary x) {
-                        return new Ast.Binary(x.op, x.left.accept(this), x.right.accept(this));
+                    public Ast.Expr visitBinary(Ast.Binary e) {
+                        return new Ast.Binary(e.op, e.left.accept(this), e.right.accept(this));
                     }
 
                     @Override
-                    public Ast.Expr visitNeg(Ast.Neg x) {
-                        return new Ast.Neg(x.operand.accept(this));
+                    public Ast.Expr visitNeg(Ast.Neg e) {
+                        return new Ast.Neg(e.operand.accept(this));
                     }
 
                     @Override
-                    public Ast.Expr visitCall(Ast.Call x) {
-                        List<Ast.Expr> args = new ArrayList<>();
-                        for (Ast.Expr a : x.arguments) {
-                            args.add(a.accept(this));
+                    public Ast.Expr visitCall(Ast.Call e) {
+                        List<Ast.Expr> arguments = new ArrayList<>();
+                        for (Ast.Expr argument : e.arguments) {
+                            arguments.add(argument.accept(this));
                         }
-                        return new Ast.Call(x.function, args);
+                        return new Ast.Call(e.function, arguments);
                     }
 
                     @Override
-                    public Ast.Expr visitSum(Ast.Sum x) {
+                    public Ast.Expr visitSum(Ast.Sum e) {
                         return new Ast.Sum(
-                                x.variable, rename(x.attribute, renaming), x.body.accept(this));
+                                e.variable, rename(e.attribute, renaming), e.body.accept(this));
                     }
                 });
     }

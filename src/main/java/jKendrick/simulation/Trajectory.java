@@ -34,11 +34,11 @@ public final class Trajectory {
 
     /** The compartment names, in the model's order (column headers). */
     public List<String> labels() {
-        List<String> l = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
         for (Compartment c : model.model.compartments) {
-            l.add(c.toString());
+            labels.add(c.toString());
         }
-        return l;
+        return labels;
     }
 
     /**
@@ -48,22 +48,23 @@ public final class Trajectory {
      */
     public Map<String, double[]> aggregate(String... attributes) {
         Map<String, double[]> series = new LinkedHashMap<>();
-        List<Compartment> comps = model.model.compartments;
-        for (int c = 0; c < comps.size(); c++) {
+        List<Compartment> compartments = model.model.compartments;
+        for (int c = 0; c < compartments.size(); c++) {
             StringBuilder key = new StringBuilder();
-            for (String a : attributes) {
-                String v = comps.get(c).get(a);
-                if (v == null) {
+            for (String attribute : attributes) {
+                String value = compartments.get(c).get(attribute);
+                if (value == null) {
                     continue;
                 }
                 if (key.length() > 0) {
                     key.append('_');
                 }
-                key.append(v);
+                key.append(value);
             }
-            double[] s = series.computeIfAbsent(key.toString(), k -> new double[times.length]);
+            double[] sum =
+                    series.computeIfAbsent(key.toString(), label -> new double[times.length]);
             for (int i = 0; i < times.length; i++) {
-                s[i] += states[i][c];
+                sum[i] += states[i][c];
             }
         }
         return series;
@@ -72,14 +73,14 @@ public final class Trajectory {
     /** The trajectory as CSV: a time column, then one column per compartment. */
     public String toCsv() {
         StringBuilder sb = new StringBuilder("t");
-        for (String l : labels()) {
-            sb.append(',').append(l);
+        for (String label : labels()) {
+            sb.append(',').append(label);
         }
         sb.append('\n');
         for (int i = 0; i < times.length; i++) {
             sb.append(times[i]);
-            for (double v : states[i]) {
-                sb.append(',').append(v);
+            for (double size : states[i]) {
+                sb.append(',').append(size);
             }
             sb.append('\n');
         }

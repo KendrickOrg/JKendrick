@@ -35,9 +35,9 @@ class QuadratureTest {
         // hazard is zero and H is flat: the time is ill-conditioned there, so the check is on H
         // at the time found
         for (double target : new double[] {0.5, 1.0}) {
-            double x = Quadrature.timeToReach(HAZARD, 0, target, 10, 1.0 / 8);
-            assertEquals(target, integrated(OMEGA, x), 1e-9);
-            assertEquals(target, x, 1e-4);
+            double found = Quadrature.timeToReach(HAZARD, 0, target, 10, 1.0 / 8);
+            assertEquals(target, integrated(OMEGA, found), 1e-9);
+            assertEquals(target, found, 1e-4);
         }
         assertTrue(Double.isInfinite(Quadrature.timeToReach(HAZARD, 0, 20, 10, 1.0 / 8)));
     }

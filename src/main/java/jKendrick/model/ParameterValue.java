@@ -18,18 +18,18 @@ public interface ParameterValue {
     /**
      * The value for the given reference indices.
      *
-     * @param refValues the attribute values the reference supplies, in order ({@code beta_ki}
+     * @param referenceValues the attribute values the reference supplies, in order ({@code beta_ki}
      *     supplies the values of k and i); empty when the reference is unindexed ({@code mu}), in
      *     which case the declared indices are taken from the current compartment or the environment
-     *     of {@code ctx}.
+     *     of {@code context}.
      */
-    double at(List<String> refValues, Context ctx);
+    double at(List<String> referenceValues, Context context);
 
     /**
      * The value compiled for the context's compartment and environment (see {@link RateCompiler});
      * a constant unless the parameter is a formula that depends on the state or the time.
      */
-    Compiled compile(List<String> refValues, Context ctx, RateCompiler.Reads reads);
+    Compiled compile(List<String> referenceValues, Context context, RateCompiler.Reads reads);
 
     /** How one declared index is resolved: by an attribute of the compartment or by a variable. */
     final class IndexSpec {
@@ -59,12 +59,13 @@ public interface ParameterValue {
         }
 
         @Override
-        public double at(List<String> refValues, Context ctx) {
+        public double at(List<String> referenceValues, Context context) {
             return value;
         }
 
         @Override
-        public Compiled compile(List<String> refValues, Context ctx, RateCompiler.Reads reads) {
+        public Compiled compile(
+                List<String> referenceValues, Context context, RateCompiler.Reads reads) {
             return new Compiled.Const(value);
         }
 
@@ -90,9 +91,11 @@ public interface ParameterValue {
         }
 
         @Override
-        public double at(List<String> refValues, Context ctx) {
+        public double at(List<String> referenceValues, Context context) {
             List<String> key =
-                    refValues.isEmpty() ? Resolution.declaredValues(specs, ctx) : refValues;
+                    referenceValues.isEmpty()
+                            ? Resolution.declaredValues(specs, context)
+                            : referenceValues;
             if (key.size() != specs.size()) {
                 throw new IllegalStateException(
                         "parameter indexed by "
@@ -102,17 +105,19 @@ public interface ParameterValue {
                                 + " indices");
             }
             Ast.NumberArray cursor = values;
-            for (int d = 0; d < key.size(); d++) {
-                int i = domains.get(d).indexOf(key.get(d));
-                if (i < 0) {
+            for (int dimension = 0; dimension < key.size(); dimension++) {
+                int position = domains.get(dimension).indexOf(key.get(dimension));
+                if (position < 0) {
                     throw new IllegalStateException(
-                            key.get(d) + " is not a value of " + domains.get(d).name);
+                            key.get(dimension)
+                                    + " is not a value of "
+                                    + domains.get(dimension).name);
                 }
-                if (cursor.isScalar() || i >= cursor.elements.size()) {
+                if (cursor.isScalar() || position >= cursor.elements.size()) {
                     throw new IllegalStateException(
                             "table of " + specs + " has no entry for " + key);
                 }
-                cursor = cursor.elements.get(i);
+                cursor = cursor.elements.get(position);
             }
             if (!cursor.isScalar()) {
                 throw new IllegalStateException(
@@ -122,8 +127,9 @@ public interface ParameterValue {
         }
 
         @Override
-        public Compiled compile(List<String> refValues, Context ctx, RateCompiler.Reads reads) {
-            return new Compiled.Const(at(refValues, ctx));
+        public Compiled compile(
+                List<String> referenceValues, Context context, RateCompiler.Reads reads) {
+            return new Compiled.Const(at(referenceValues, context));
         }
 
         @Override
@@ -153,9 +159,11 @@ public interface ParameterValue {
         }
 
         @Override
-        public double at(List<String> refValues, Context ctx) {
+        public double at(List<String> referenceValues, Context context) {
             List<String> key =
-                    refValues.isEmpty() ? Resolution.declaredValues(specs, ctx) : refValues;
+                    referenceValues.isEmpty()
+                            ? Resolution.declaredValues(specs, context)
+                            : referenceValues;
             if (key.size() != specs.size()) {
                 throw new IllegalStateException(
                         "formula indexed by "
@@ -164,13 +172,16 @@ public interface ParameterValue {
                                 + key.size()
                                 + " indices");
             }
-            return Evaluator.eval(expr, bound(key, ctx));
+            return Evaluator.eval(expr, bound(key, context));
         }
 
         @Override
-        public Compiled compile(List<String> refValues, Context ctx, RateCompiler.Reads reads) {
+        public Compiled compile(
+                List<String> referenceValues, Context context, RateCompiler.Reads reads) {
             List<String> key =
-                    refValues.isEmpty() ? Resolution.declaredValues(specs, ctx) : refValues;
+                    referenceValues.isEmpty()
+                            ? Resolution.declaredValues(specs, context)
+                            : referenceValues;
             if (key.size() != specs.size()) {
                 throw new IllegalStateException(
                         "formula indexed by "
@@ -179,16 +190,16 @@ public interface ParameterValue {
                                 + key.size()
                                 + " indices");
             }
-            return RateCompiler.compile(expr, bound(key, ctx), reads);
+            return RateCompiler.compile(expr, bound(key, context), reads);
         }
 
         /** The context of the formula's body: its variables bound to the key, its owner. */
-        private Context bound(List<String> key, Context ctx) {
-            Map<String, String> env = new HashMap<>(ctx.env);
-            for (int d = 0; d < specs.size(); d++) {
-                env.put(specs.get(d).variable, key.get(d));
+        private Context bound(List<String> key, Context context) {
+            Map<String, String> variableValues = new HashMap<>(context.env);
+            for (int i = 0; i < specs.size(); i++) {
+                variableValues.put(specs.get(i).variable, key.get(i));
             }
-            return ctx.withEnv(env).withOwner(owner);
+            return context.withEnv(variableValues).withOwner(owner);
         }
 
         @Override
@@ -201,30 +212,31 @@ public interface ParameterValue {
     final class Resolution {
         private Resolution() {}
 
-        static List<String> declaredValues(List<IndexSpec> specs, Context ctx) {
+        static List<String> declaredValues(List<IndexSpec> specs, Context context) {
             List<String> key = new ArrayList<>();
-            for (IndexSpec s : specs) {
-                String v;
-                if (s.variable != null) {
-                    v = ctx.env.get(s.variable);
-                    if (v == null && ctx.current != null) {
-                        v = ctx.current.get(s.attribute);
+            for (IndexSpec spec : specs) {
+                String value;
+                if (spec.variable != null) {
+                    value = context.env.get(spec.variable);
+                    if (value == null && context.current != null) {
+                        value = context.current.get(spec.attribute);
                     }
-                    if (v == null) {
-                        throw new IllegalStateException("variable " + s.variable + " is not bound");
+                    if (value == null) {
+                        throw new IllegalStateException(
+                                "variable " + spec.variable + " is not bound");
                     }
                 } else {
-                    if (ctx.current == null) {
+                    if (context.current == null) {
                         throw new IllegalStateException(
-                                "index " + s.attribute + " needs a compartment to be resolved");
+                                "index " + spec.attribute + " needs a compartment to be resolved");
                     }
-                    v = ctx.current.get(s.attribute);
-                    if (v == null) {
+                    value = context.current.get(spec.attribute);
+                    if (value == null) {
                         throw new IllegalStateException(
-                                "the model has no attribute " + s.attribute);
+                                "the model has no attribute " + spec.attribute);
                     }
                 }
-                key.add(v);
+                key.add(value);
             }
             return key;
         }

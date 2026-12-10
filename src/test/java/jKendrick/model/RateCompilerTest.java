@@ -12,31 +12,31 @@ import org.junit.jupiter.api.Test;
 /** The compiled rates must mean exactly what the interpreter ({@link Evaluator}) computes. */
 class RateCompilerTest {
 
-    private static double[] randomState(GroundModel g, Random random) {
-        double[] y = g.initialState();
-        for (int i = 0; i < y.length; i++) {
-            y[i] = Math.rint(y[i] * (0.5 + random.nextDouble()) + random.nextInt(50));
+    private static double[] randomState(GroundModel model, Random random) {
+        double[] state = model.initialState();
+        for (int i = 0; i < state.length; i++) {
+            state[i] = Math.rint(state[i] * (0.5 + random.nextDouble()) + random.nextInt(50));
         }
-        return y;
+        return state;
     }
 
     @Test
     void compiledPropensitiesEqualInterpretedOnesOnEveryModel() throws IOException {
         Random random = new Random(3);
-        for (int n = 1; n <= 4; n++) {
-            GroundModel g = GroundModelSimulationTest.model(n);
-            List<ComposedModel.Transition> trs = g.transitions();
+        for (int number = 1; number <= 4; number++) {
+            GroundModel model = GroundModelSimulationTest.model(number);
+            List<ComposedModel.Transition> transitions = model.transitions();
             for (int trial = 0; trial < 5; trial++) {
-                double[] y = randomState(g, random);
+                double[] state = randomState(model, random);
                 double t = random.nextDouble() * 100;
-                for (int i = 0; i < trs.size(); i++) {
-                    double interpreted = g.propensity(trs.get(i), t, y);
-                    double compiled = g.propensity(i, t, y);
+                for (int i = 0; i < transitions.size(); i++) {
+                    double interpreted = model.propensity(transitions.get(i), t, state);
+                    double compiled = model.propensity(i, t, state);
                     assertEquals(
                             interpreted,
                             compiled,
                             Math.abs(interpreted) * 1e-12 + 1e-12,
-                            "model " + n + ", " + trs.get(i));
+                            "model " + number + ", " + transitions.get(i));
                 }
             }
         }
@@ -51,59 +51,59 @@ class RateCompilerTest {
                         + "    equations: #(S:t=0 - beta*I*sin(t). I:t=beta*I*sin(t)).\n"
                         + "Composition C model: 'A'.\n"
                         + "Scenario Sc on: 'C'; beta: 0.3; S: 10; I: 4.\n";
-        GroundModel g = Kendrick.load(script);
-        double[] dy = g.derivatives(2.0, new double[] {10, 4});
-        assertEquals(-0.3 * 4 * Math.sin(2.0), dy[0], 1e-12);
-        assertEquals(0.3 * 4 * Math.sin(2.0), dy[1], 1e-12);
+        GroundModel model = Kendrick.load(script);
+        double[] derivatives = model.derivatives(2.0, new double[] {10, 4});
+        assertEquals(-0.3 * 4 * Math.sin(2.0), derivatives[0], 1e-12);
+        assertEquals(0.3 * 4 * Math.sin(2.0), derivatives[1], 1e-12);
     }
 
     @Test
     void dependenciesCoverEveryPropensityThatAnEventCanChange() throws IOException {
         Random random = new Random(11);
-        for (int n = 1; n <= 4; n++) {
-            GroundModel g = GroundModelSimulationTest.model(n);
-            int m = g.transitions().size();
-            double[] y = randomState(g, random);
-            double[] a = new double[m];
-            g.propensities(0.5, y, a);
-            for (int k = 0; k < m; k++) {
-                double[] z = y.clone();
-                int src = g.source(k);
-                int dst = g.target(k);
-                if (src >= 0) {
-                    z[src] -= 1;
+        for (int number = 1; number <= 4; number++) {
+            GroundModel model = GroundModelSimulationTest.model(number);
+            int transitionCount = model.transitions().size();
+            double[] state = randomState(model, random);
+            double[] propensities = new double[transitionCount];
+            model.propensities(0.5, state, propensities);
+            for (int fired = 0; fired < transitionCount; fired++) {
+                double[] after = state.clone();
+                int source = model.source(fired);
+                int target = model.target(fired);
+                if (source >= 0) {
+                    after[source] -= 1;
                 }
-                if (dst >= 0) {
-                    z[dst] += 1;
+                if (target >= 0) {
+                    after[target] += 1;
                 }
-                double[] full = new double[m];
-                g.propensities(0.5, z, full);
-                double[] incremental = a.clone();
-                if (src >= 0) {
-                    for (int i : g.dependents(src)) {
-                        incremental[i] = g.propensity(i, 0.5, z);
+                double[] full = new double[transitionCount];
+                model.propensities(0.5, after, full);
+                double[] incremental = propensities.clone();
+                if (source >= 0) {
+                    for (int i : model.dependents(source)) {
+                        incremental[i] = model.propensity(i, 0.5, after);
                     }
                 }
-                if (dst >= 0) {
-                    for (int i : g.dependents(dst)) {
-                        incremental[i] = g.propensity(i, 0.5, z);
+                if (target >= 0) {
+                    for (int i : model.dependents(target)) {
+                        incremental[i] = model.propensity(i, 0.5, after);
                     }
                 }
-                for (int i = 0; i < m; i++) {
+                for (int i = 0; i < transitionCount; i++) {
                     assertEquals(
                             full[i],
                             incremental[i],
                             Math.abs(full[i]) * 1e-12 + 1e-12,
                             "model "
-                                    + n
+                                    + number
                                     + ": firing "
-                                    + g.transitions().get(k)
+                                    + model.transitions().get(fired)
                                     + " misses "
-                                    + g.transitions().get(i));
+                                    + model.transitions().get(i));
                 }
             }
             assertEquals(
-                    0, g.timeDependent().length, "the four models have no time-dependent rate");
+                    0, model.timeDependent().length, "the four models have no time-dependent rate");
         }
         String timed =
                 "KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma lambda);\n"
@@ -111,8 +111,9 @@ class RateCompilerTest {
                         + "    transitions: #(S -- lambda --> I. I -- gamma --> R).\n"
                         + "Composition C model: 'SIR'.\n"
                         + "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 990; I: 10.\n";
-        GroundModel g = Kendrick.load(timed);
-        assertEquals(1, g.timeDependent().length);
-        assertTrue(g.transitions().get(g.timeDependent()[0]).toString().startsWith("S --> I"));
+        GroundModel model = Kendrick.load(timed);
+        assertEquals(1, model.timeDependent().length);
+        assertTrue(
+                model.transitions().get(model.timeDependent()[0]).toString().startsWith("S --> I"));
     }
 }

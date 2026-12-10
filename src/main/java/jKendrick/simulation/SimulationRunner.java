@@ -58,23 +58,23 @@ public final class SimulationRunner {
             this.quadratureStep = quadratureStep;
         }
 
-        public static Settings of(Map<String, Ast.Literal> args) {
-            String solver = string(args, "solver", "rungeKutta");
-            double from = number(args, "from", 0);
-            double to = number(args, "to", -1);
-            double step = number(args, "step", 1);
+        public static Settings of(Map<String, Ast.Literal> arguments) {
+            String solver = string(arguments, "solver", "rungeKutta");
+            double from = number(arguments, "from", 0);
+            double to = number(arguments, "to", -1);
+            double step = number(arguments, "step", 1);
             if (to < 0) {
                 throw new IllegalArgumentException("Simulation: 'to:' is required");
             }
             if (step <= 0 || to <= from) {
                 throw new IllegalArgumentException("Simulation: need from < to and step > 0");
             }
-            int runs = (int) number(args, "runs", 1);
-            int substeps = (int) number(args, "substeps", 1);
-            long seed = (long) number(args, "seed", 0);
-            int panels = (int) number(args, "panels", 8);
+            int runs = (int) number(arguments, "runs", 1);
+            int substeps = (int) number(arguments, "substeps", 1);
+            long seed = (long) number(arguments, "seed", 0);
+            int panels = (int) number(arguments, "panels", 8);
             double quadratureStep =
-                    number(args, "quadratureStep", NextReactionSolver.QUADRATURE_STEP);
+                    number(arguments, "quadratureStep", NextReactionSolver.QUADRATURE_STEP);
             return new Settings(
                     solver, from, to, step, runs, seed, substeps, panels, quadratureStep);
         }
@@ -99,29 +99,31 @@ public final class SimulationRunner {
             }
         }
 
-        private static String string(Map<String, Ast.Literal> args, String key, String dflt) {
-            Ast.Literal l = args.get(key);
-            if (l == null) {
-                return dflt;
+        private static String string(
+                Map<String, Ast.Literal> arguments, String key, String defaultValue) {
+            Ast.Literal literal = arguments.get(key);
+            if (literal == null) {
+                return defaultValue;
             }
-            if (l.string != null) {
-                return l.string;
+            if (literal.string != null) {
+                return literal.string;
             }
-            if (l.identifier != null) {
-                return l.identifier;
+            if (literal.identifier != null) {
+                return literal.identifier;
             }
             throw new IllegalArgumentException("Simulation: '" + key + ":' expects a string");
         }
 
-        private static double number(Map<String, Ast.Literal> args, String key, double dflt) {
-            Ast.Literal l = args.get(key);
-            if (l == null) {
-                return dflt;
+        private static double number(
+                Map<String, Ast.Literal> arguments, String key, double defaultValue) {
+            Ast.Literal literal = arguments.get(key);
+            if (literal == null) {
+                return defaultValue;
             }
-            if (l.number == null) {
+            if (literal.number == null) {
                 throw new IllegalArgumentException("Simulation: '" + key + ":' expects a number");
             }
-            return l.number;
+            return literal.number;
         }
     }
 

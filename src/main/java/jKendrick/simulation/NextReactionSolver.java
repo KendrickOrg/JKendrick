@@ -54,121 +54,157 @@ public final class NextReactionSolver extends StochasticSolver {
     }
 
     @Override
-    protected Trajectory run(GroundModel g, double from, double to, double step, Random random) {
+    protected Trajectory run(
+            GroundModel model, double from, double to, double step, Random random) {
         double[] times = Solver.grid(from, to, step);
-        double[] y = g.initialState();
+        double[] state = model.initialState();
         double[][] states = new double[times.length][];
-        states[0] = y.clone();
-        int m = g.transitions().size();
-        double h = Math.min(step / panels, quadratureStep);
-        boolean[] timed = new boolean[m];
-        for (int i : g.timeDependent()) {
+        states[0] = state.clone();
+        int transitionCount = model.transitions().size();
+        double panelWidth = Math.min(step / panels, quadratureStep);
+        boolean[] timed = new boolean[transitionCount];
+        for (int i : model.timeDependent()) {
             timed[i] = true;
         }
-        double[] P = new double[m];
-        double[] T = new double[m];
-        double[] firing = new double[m];
-        double[] since = new double[m];
-        for (int k = 0; k < m; k++) {
-            P[k] = exponential(random);
-            since[k] = from;
-            firing[k] = from + timeToFire(g, k, timed[k], from, y, P[k], to, h);
+        // Anderson's P_k (internal time of the next firing) and T_k (internal time reached so far),
+        // and the real time t + dt_k of the next firing
+        double[] internalFiringTimes = new double[transitionCount];
+        double[] internalTimes = new double[transitionCount];
+        double[] realFiringTimes = new double[transitionCount];
+        double[] lastUpdate = new double[transitionCount];
+        for (int k = 0; k < transitionCount; k++) {
+            internalFiringTimes[k] = exponential(random);
+            lastUpdate[k] = from;
+            realFiringTimes[k] =
+                    from
+                            + timeToFire(
+                                    model,
+                                    k,
+                                    timed[k],
+                                    from,
+                                    state,
+                                    internalFiringTimes[k],
+                                    to,
+                                    panelWidth);
         }
-        boolean[] marked = new boolean[m];
-        int[] affected = new int[m];
-        int next = 1;
+        boolean[] marked = new boolean[transitionCount];
+        int[] affected = new int[transitionCount];
+        int nextRecord = 1;
         while (true) {
-            int mu = -1;
+            int chosen = -1;
             double t = Double.POSITIVE_INFINITY;
-            for (int k = 0; k < m; k++) {
-                if (firing[k] < t) {
-                    t = firing[k];
-                    mu = k;
+            for (int k = 0; k < transitionCount; k++) {
+                if (realFiringTimes[k] < t) {
+                    t = realFiringTimes[k];
+                    chosen = k;
                 }
             }
-            if (mu < 0) {
+            if (chosen < 0) {
                 break; // nothing fires before the end of the simulation
             }
-            while (next < times.length && times[next] <= t) {
-                states[next++] = y.clone();
+            while (nextRecord < times.length && times[nextRecord] <= t) {
+                states[nextRecord++] = state.clone();
             }
-            if (next >= times.length) {
+            if (nextRecord >= times.length) {
                 break;
             }
             // the transitions whose propensity the event may change, and the fired one
-            int n = 0;
-            marked[mu] = true;
-            affected[n++] = mu;
-            int src = g.source(mu);
-            int dst = g.target(mu);
-            if (src >= 0) {
-                for (int k : g.dependents(src)) {
+            int affectedCount = 0;
+            marked[chosen] = true;
+            affected[affectedCount++] = chosen;
+            int source = model.source(chosen);
+            int target = model.target(chosen);
+            if (source >= 0) {
+                for (int k : model.dependents(source)) {
                     if (!marked[k]) {
                         marked[k] = true;
-                        affected[n++] = k;
+                        affected[affectedCount++] = k;
                     }
                 }
             }
-            if (dst >= 0) {
-                for (int k : g.dependents(dst)) {
+            if (target >= 0) {
+                for (int k : model.dependents(target)) {
                     if (!marked[k]) {
                         marked[k] = true;
-                        affected[n++] = k;
+                        affected[affectedCount++] = k;
                     }
                 }
             }
             // their internal times, with the propensities they had before the event
-            for (int i = 0; i < n; i++) {
+            for (int i = 0; i < affectedCount; i++) {
                 int k = affected[i];
-                if (k != mu) {
-                    T[k] += integrated(g, k, timed[k], since[k], t, y, h);
+                if (k != chosen) {
+                    internalTimes[k] +=
+                            integrated(model, k, timed[k], lastUpdate[k], t, state, panelWidth);
                 }
-                since[k] = t;
+                lastUpdate[k] = t;
             }
-            T[mu] = P[mu];
-            P[mu] += exponential(random);
-            fire(g, mu, y, 1);
+            internalTimes[chosen] = internalFiringTimes[chosen];
+            internalFiringTimes[chosen] += exponential(random);
+            fire(model, chosen, state, 1);
             // their firing times, with the propensities they have after it
-            for (int i = 0; i < n; i++) {
+            for (int i = 0; i < affectedCount; i++) {
                 int k = affected[i];
-                firing[k] = t + timeToFire(g, k, timed[k], t, y, P[k] - T[k], to, h);
+                realFiringTimes[k] =
+                        t
+                                + timeToFire(
+                                        model,
+                                        k,
+                                        timed[k],
+                                        t,
+                                        state,
+                                        internalFiringTimes[k] - internalTimes[k],
+                                        to,
+                                        panelWidth);
                 marked[k] = false;
             }
         }
-        while (next < times.length) {
-            states[next++] = y.clone();
+        while (nextRecord < times.length) {
+            states[nextRecord++] = state.clone();
         }
-        return new Trajectory(g, times, states);
+        return new Trajectory(model, times, states);
     }
 
     /** The integral of the propensity of k over [t0, t1], the state being fixed. */
     private static double integrated(
-            GroundModel g, int k, boolean timed, double t0, double t1, double[] y, double h) {
+            GroundModel model,
+            int k,
+            boolean timed,
+            double t0,
+            double t1,
+            double[] state,
+            double panelWidth) {
         if (!timed) {
-            return propensity(g, k, t0, y) * (t1 - t0);
+            return propensity(model, k, t0, state) * (t1 - t0);
         }
-        return Quadrature.integral(s -> propensity(g, k, s, y), t0, t1, h);
+        return Quadrature.integral(time -> propensity(model, k, time, state), t0, t1, panelWidth);
     }
 
     /**
-     * The delay after t at which the integrated propensity of k reaches target, or +infinity if not
-     * before to.
+     * The delay after t at which the integrated propensity of k covers remainingInternalTime (the
+     * internal time P_k - T_k still to cover), or +infinity if not before to.
      */
     private static double timeToFire(
-            GroundModel g,
+            GroundModel model,
             int k,
             boolean timed,
             double t,
-            double[] y,
-            double target,
+            double[] state,
+            double remainingInternalTime,
             double to,
-            double h) {
+            double panelWidth) {
         if (!timed) {
-            double a = propensity(g, k, t, y);
-            return a > 0 ? target / a : Double.POSITIVE_INFINITY;
+            double propensity = propensity(model, k, t, state);
+            return propensity > 0 ? remainingInternalTime / propensity : Double.POSITIVE_INFINITY;
         }
-        double x = Quadrature.timeToReach(s -> propensity(g, k, s, y), t, target, to, h);
-        return x - t;
+        double firingTime =
+                Quadrature.timeToReach(
+                        time -> propensity(model, k, time, state),
+                        t,
+                        remainingInternalTime,
+                        to,
+                        panelWidth);
+        return firingTime - t;
     }
 
     private static double exponential(Random random) {

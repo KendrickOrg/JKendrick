@@ -52,8 +52,8 @@ public final class Kendrick {
      */
     public static List<VisualizationSpec> visualizations(GroundModel model) {
         List<VisualizationSpec> specs = new ArrayList<>();
-        for (Map.Entry<String, Map<String, Ast.Literal>> e : model.visualizations.entrySet()) {
-            specs.add(VisualizationSpec.of(e.getKey(), e.getValue()));
+        for (Map.Entry<String, Map<String, Ast.Literal>> entry : model.visualizations.entrySet()) {
+            specs.add(VisualizationSpec.of(entry.getKey(), entry.getValue()));
         }
         if (specs.isEmpty()) {
             specs.add(VisualizationSpec.of(model.name, Collections.emptyMap()));
@@ -93,34 +93,35 @@ public final class Kendrick {
                             + " [--show]");
             System.exit(2);
         }
-        GroundModel model = load(Paths.get(script));
-        for (String w : model.warnings) {
-            System.err.println("warning: " + w);
+        GroundModel groundModel = load(Paths.get(script));
+        for (String warning : groundModel.warnings) {
+            System.err.println("warning: " + warning);
         }
         System.out.printf(
                 "%s: %d concerns, %d compartments, %d transitions%n",
-                model.model.name,
-                model.model.concerns.size(),
-                model.model.compartments.size(),
-                model.transitions().size());
-        List<Trajectory> runs = run(model);
+                groundModel.model.name,
+                groundModel.model.concerns.size(),
+                groundModel.model.compartments.size(),
+                groundModel.transitions().size());
+        List<Trajectory> runs = run(groundModel);
         Trajectory first = runs.get(0);
         System.out.printf(
                 "%d run(s), t = %s .. %s%n",
                 runs.size(), first.times[0], first.times[first.size() - 1]);
         String[] keys =
-                model.model.attribute("species") == null
+                groundModel.model.attribute("species") == null
                         ? new String[] {"status"}
                         : new String[] {"status", "species"};
-        for (Map.Entry<String, double[]> e : first.aggregate(keys).entrySet()) {
-            System.out.printf("  %-24s %12.4f%n", e.getKey(), e.getValue()[first.size() - 1]);
+        for (Map.Entry<String, double[]> entry : first.aggregate(keys).entrySet()) {
+            System.out.printf(
+                    "  %-24s %12.4f%n", entry.getKey(), entry.getValue()[first.size() - 1]);
         }
         if (csv != null) {
             Files.write(Paths.get(csv), first.toCsv().getBytes());
             System.out.println("trajectory written to " + csv);
         }
         if (png != null || show) {
-            List<VisualizationSpec> specs = visualizations(model);
+            List<VisualizationSpec> specs = visualizations(groundModel);
             for (VisualizationSpec spec : specs) {
                 XYChart chart = ChartRenderer.chart(spec, runs);
                 if (png != null) {

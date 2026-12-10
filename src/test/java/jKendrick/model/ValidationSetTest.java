@@ -34,15 +34,15 @@ class ValidationSetTest {
      * The compartment of the model with these attribute values (attribute, value, attribute,
      * value...).
      */
-    static Compartment compartment(GroundModel g, String... pairs) {
-        Map<String, String> m = new LinkedHashMap<>();
+    static Compartment compartment(GroundModel groundModel, String... pairs) {
+        Map<String, String> wanted = new LinkedHashMap<>();
         for (int i = 0; i < pairs.length; i += 2) {
-            m.put(pairs[i], pairs[i + 1]);
+            wanted.put(pairs[i], pairs[i + 1]);
         }
-        for (Compartment c : g.model.compartments) {
+        for (Compartment c : groundModel.model.compartments) {
             boolean match = true;
-            for (Map.Entry<String, String> e : m.entrySet()) {
-                if (!e.getValue().equals(c.get(e.getKey()))) {
+            for (Map.Entry<String, String> entry : wanted.entrySet()) {
+                if (!entry.getValue().equals(c.get(entry.getKey()))) {
                     match = false;
                 }
             }
@@ -50,57 +50,59 @@ class ValidationSetTest {
                 return c;
             }
         }
-        throw new IllegalArgumentException("no compartment " + m);
+        throw new IllegalArgumentException("no compartment " + wanted);
     }
 
-    static double derivative(GroundModel g, double[] state, String... pairs) {
-        return g.derivatives(0, state)[g.model.indexOf(compartment(g, pairs))];
+    static double derivative(GroundModel groundModel, double[] state, String... pairs) {
+        return groundModel
+                .derivatives(0, state)[groundModel.model.indexOf(compartment(groundModel, pairs))];
     }
 
     /** The transitions from one compartment to another with their rates in the state. */
-    static List<Double> rates(GroundModel g, double[] state, Compartment from, Compartment to) {
-        List<Double> r = new ArrayList<>();
-        for (ComposedModel.Transition tr : g.transitions()) {
-            if (from.equals(tr.from) && to.equals(tr.to)) {
-                r.add(g.rate(tr, 0, state));
+    static List<Double> rates(
+            GroundModel groundModel, double[] state, Compartment from, Compartment to) {
+        List<Double> rates = new ArrayList<>();
+        for (ComposedModel.Transition transition : groundModel.transitions()) {
+            if (from.equals(transition.from) && to.equals(transition.to)) {
+                rates.add(groundModel.rate(transition, 0, state));
             }
         }
-        return r;
+        return rates;
     }
 
     @Test
     void aHeterogeneousRateGivesEachSpeciesItsOwnTransition() {
-        GroundModel g =
+        GroundModel groundModel =
                 Kendrick.load(
                         sir(
                                 "KModel Species attribute: #(species in (humans birds)).\n"
                                     + "Composition C model: 'SIR'; model: 'Species'.\n"
                                     + "Scenario Sc on: 'C'; beta: 0; gamma_species: #(0.25 0.1);"
                                     + " S_species: #(100 100); I_species: #(10 20).\n"));
-        double[] y = g.initialState();
+        double[] state = groundModel.initialState();
         // dR/dt = gamma_species * I_species: 0.25 * 10 and 0.1 * 20
-        assertEquals(2.5, derivative(g, y, "status", "R", "species", "humans"), EPS);
-        assertEquals(2.0, derivative(g, y, "status", "R", "species", "birds"), EPS);
+        assertEquals(2.5, derivative(groundModel, state, "status", "R", "species", "humans"), EPS);
+        assertEquals(2.0, derivative(groundModel, state, "status", "R", "species", "birds"), EPS);
         // one I -> R transition per species, with the species' rate
         assertEquals(
                 List.of(0.25),
                 rates(
-                        g,
-                        y,
-                        compartment(g, "status", "I", "species", "humans"),
-                        compartment(g, "status", "R", "species", "humans")));
+                        groundModel,
+                        state,
+                        compartment(groundModel, "status", "I", "species", "humans"),
+                        compartment(groundModel, "status", "R", "species", "humans")));
         assertEquals(
                 List.of(0.1),
                 rates(
-                        g,
-                        y,
-                        compartment(g, "status", "I", "species", "birds"),
-                        compartment(g, "status", "R", "species", "birds")));
+                        groundModel,
+                        state,
+                        compartment(groundModel, "status", "I", "species", "birds"),
+                        compartment(groundModel, "status", "R", "species", "birds")));
     }
 
     @Test
     void aFunctionalRateAcrossConcernsSumsOverTheOtherConcern() {
-        GroundModel g =
+        GroundModel groundModel =
                 Kendrick.load(
                         sir(
                                 "KModel Species attribute: #(species in (humans birds)).\n"
@@ -110,19 +112,25 @@ class ValidationSetTest {
                                     + "    beta_ki: #(#(0.5 0.1) #(0.2 0.3)); lambda_k: #(sum_ (i"
                                     + " in species) beta_ki*I_i/N_i);\n"
                                     + "    S_species: #(90 180); I_species: #(10 20).\n"));
-        double[] y = g.initialState();
+        double[] state = groundModel.initialState();
         // lambda_humans = 0.5 * 10/100 + 0.1 * 20/200 = 0.06; lambda_birds = 0.2 * 10/100 +
         // 0.3 * 20/200 = 0.05
-        assertEquals(-0.06 * 90, derivative(g, y, "status", "S", "species", "humans"), EPS);
-        assertEquals(-0.05 * 180, derivative(g, y, "status", "S", "species", "birds"), EPS);
-        List<Double> r =
+        assertEquals(
+                -0.06 * 90,
+                derivative(groundModel, state, "status", "S", "species", "humans"),
+                EPS);
+        assertEquals(
+                -0.05 * 180,
+                derivative(groundModel, state, "status", "S", "species", "birds"),
+                EPS);
+        List<Double> rates =
                 rates(
-                        g,
-                        y,
-                        compartment(g, "status", "S", "species", "humans"),
-                        compartment(g, "status", "I", "species", "humans"));
-        assertEquals(1, r.size());
-        assertEquals(0.06, r.get(0), EPS);
+                        groundModel,
+                        state,
+                        compartment(groundModel, "status", "S", "species", "humans"),
+                        compartment(groundModel, "status", "I", "species", "humans"));
+        assertEquals(1, rates.size());
+        assertEquals(0.06, rates.get(0), EPS);
     }
 
     @Test
@@ -141,32 +149,40 @@ class ValidationSetTest {
                     + "    S_a_free: 80; S_a_isolated: 20; S_b_free: 40; S_b_isolated: 10.\n"
                     + "Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step:"
                     + " 1.\n";
-        GroundModel g = Kendrick.load(si);
-        double[] y = g.initialState();
+        GroundModel groundModel = Kendrick.load(si);
+        double[] state = groundModel.initialState();
         // zone a: births mu * N_a = 10 enter S_a_free; deaths 8 among the free and 2
         // among the isolated
         assertEquals(
-                10.0 - 8.0, derivative(g, y, "status", "S", "zone", "a", "isolation", "free"), EPS);
+                10.0 - 8.0,
+                derivative(groundModel, state, "status", "S", "zone", "a", "isolation", "free"),
+                EPS);
         assertEquals(
-                -2.0, derivative(g, y, "status", "S", "zone", "a", "isolation", "isolated"), EPS);
+                -2.0,
+                derivative(groundModel, state, "status", "S", "zone", "a", "isolation", "isolated"),
+                EPS);
         // zone b: births 5, deaths 4 and 1
         assertEquals(
-                5.0 - 4.0, derivative(g, y, "status", "S", "zone", "b", "isolation", "free"), EPS);
+                5.0 - 4.0,
+                derivative(groundModel, state, "status", "S", "zone", "b", "isolation", "free"),
+                EPS);
         assertEquals(
-                -1.0, derivative(g, y, "status", "S", "zone", "b", "isolation", "isolated"), EPS);
+                -1.0,
+                derivative(groundModel, state, "status", "S", "zone", "b", "isolation", "isolated"),
+                EPS);
         // the population of each zone is conserved: births equal deaths
-        double da = 0;
-        double db = 0;
-        double[] d = g.derivatives(0, y);
-        for (Compartment c : g.model.compartments) {
+        double changeA = 0;
+        double changeB = 0;
+        double[] derivatives = groundModel.derivatives(0, state);
+        for (Compartment c : groundModel.model.compartments) {
             if (c.get("zone").equals("a")) {
-                da += d[g.model.indexOf(c)];
+                changeA += derivatives[groundModel.model.indexOf(c)];
             } else {
-                db += d[g.model.indexOf(c)];
+                changeB += derivatives[groundModel.model.indexOf(c)];
             }
         }
-        assertEquals(0.0, da, EPS);
-        assertEquals(0.0, db, EPS);
+        assertEquals(0.0, changeA, EPS);
+        assertEquals(0.0, changeB, EPS);
     }
 
     @Test
@@ -181,15 +197,19 @@ class ValidationSetTest {
                     + "Scenario Sc on: 'C'; beta: 0.5; iota: 0.02; S: 90; I: 10.\n"
                     + "Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step:"
                     + " 1.\n";
-        GroundModel g = Kendrick.load(two);
-        double[] y = g.initialState();
+        GroundModel groundModel = Kendrick.load(two);
+        double[] state = groundModel.initialState();
         // lambda = 0.5 * 10 / 100 = 0.05: two events S -> I, rates 0.05 and 0.02, dS/dt =
         // -(0.05 + 0.02) * 90
         assertEquals(
                 List.of(0.05, 0.02),
-                rates(g, y, compartment(g, "status", "S"), compartment(g, "status", "I")));
-        assertEquals(-0.07 * 90, derivative(g, y, "status", "S"), EPS);
-        assertEquals(0.07 * 90, derivative(g, y, "status", "I"), EPS);
+                rates(
+                        groundModel,
+                        state,
+                        compartment(groundModel, "status", "S"),
+                        compartment(groundModel, "status", "I")));
+        assertEquals(-0.07 * 90, derivative(groundModel, state, "status", "S"), EPS);
+        assertEquals(0.07 * 90, derivative(groundModel, state, "status", "I"), EPS);
     }
 
     @Test
@@ -204,12 +224,16 @@ class ValidationSetTest {
                     + "Scenario Sc on: 'C'; beta: 0.5; iota: 0.02; S: 90; I: 10.\n"
                     + "Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step:"
                     + " 1.\n";
-        GroundModel g = Kendrick.load(two);
-        double[] y = g.initialState();
+        GroundModel groundModel = Kendrick.load(two);
+        double[] state = groundModel.initialState();
         assertEquals(
                 List.of(0.05, 0.02),
-                rates(g, y, compartment(g, "status", "S"), compartment(g, "status", "I")));
-        assertEquals(-0.07 * 90, derivative(g, y, "status", "S"), EPS);
+                rates(
+                        groundModel,
+                        state,
+                        compartment(groundModel, "status", "S"),
+                        compartment(groundModel, "status", "I")));
+        assertEquals(-0.07 * 90, derivative(groundModel, state, "status", "S"), EPS);
     }
 
     /**
@@ -218,8 +242,8 @@ class ValidationSetTest {
      */
     static String key(Compartment c, List<String> attributes) {
         StringBuilder sb = new StringBuilder();
-        for (String a : attributes) {
-            sb.append(a).append('=').append(c.get(a)).append(';');
+        for (String attribute : attributes) {
+            sb.append(attribute).append('=').append(c.get(attribute)).append(';');
         }
         return sb.toString();
     }
@@ -234,59 +258,65 @@ class ValidationSetTest {
         String scenario =
                 "Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; rho: 0.1; S_zone: #(80 40); I_zone:"
                         + " #(10 20); R: 0.\n";
-        GroundModel g1 =
+        GroundModel groundModel1 =
                 Kendrick.load(
                         sir(zones + "Composition C model: 'SIR'; model: 'Zones'.\n" + scenario));
-        GroundModel g2 =
+        GroundModel groundModel2 =
                 Kendrick.load(
                         sir(zones + "Composition C model: 'Zones'; model: 'SIR'.\n" + scenario));
         List<String> attributes = new ArrayList<>();
-        for (Attribute a : g1.model.attributes) {
-            attributes.add(a.name);
+        for (Attribute attribute : groundModel1.model.attributes) {
+            attributes.add(attribute.name);
         }
         java.util.Collections.sort(attributes);
         // the compartments are a permutation of each other
-        Map<String, Integer> i1 = new TreeMap<>();
-        Map<String, Integer> i2 = new TreeMap<>();
-        for (Compartment c : g1.model.compartments) {
-            i1.put(key(c, attributes), g1.model.indexOf(c));
+        Map<String, Integer> index1 = new TreeMap<>();
+        Map<String, Integer> index2 = new TreeMap<>();
+        for (Compartment c : groundModel1.model.compartments) {
+            index1.put(key(c, attributes), groundModel1.model.indexOf(c));
         }
-        for (Compartment c : g2.model.compartments) {
-            i2.put(key(c, attributes), g2.model.indexOf(c));
+        for (Compartment c : groundModel2.model.compartments) {
+            index2.put(key(c, attributes), groundModel2.model.indexOf(c));
         }
-        assertEquals(i1.keySet(), i2.keySet());
-        assertEquals(6, i1.size());
+        assertEquals(index1.keySet(), index2.keySet());
+        assertEquals(6, index1.size());
         // a random admissible state, the same under the permutation
         Random random = new Random(5);
-        double[] y1 = new double[6];
-        double[] y2 = new double[6];
-        for (String k : i1.keySet()) {
-            double v = random.nextInt(200);
-            y1[i1.get(k)] = v;
-            y2[i2.get(k)] = v;
+        double[] state1 = new double[6];
+        double[] state2 = new double[6];
+        for (String key : index1.keySet()) {
+            double n = random.nextInt(200);
+            state1[index1.get(key)] = n;
+            state2[index2.get(key)] = n;
         }
         // the derivatives agree under the permutation
-        double[] d1 = g1.derivatives(0, y1);
-        double[] d2 = g2.derivatives(0, y2);
-        for (String k : i1.keySet()) {
-            assertEquals(d1[i1.get(k)], d2[i2.get(k)], EPS, k);
+        double[] derivatives1 = groundModel1.derivatives(0, state1);
+        double[] derivatives2 = groundModel2.derivatives(0, state2);
+        for (String key : index1.keySet()) {
+            assertEquals(derivatives1[index1.get(key)], derivatives2[index2.get(key)], EPS, key);
         }
         // the event systems are equal as multisets of (source, target, rate)
-        assertEquals(events(g1, y1, attributes), events(g2, y2, attributes));
-        assertEquals(10, g1.transitions().size()); // 2 x 2 infection and recovery, 3 x 2 migrations
+        assertEquals(
+                events(groundModel1, state1, attributes), events(groundModel2, state2, attributes));
+        assertEquals(
+                10,
+                groundModel1
+                        .transitions()
+                        .size()); // 2 x 2 infection and recovery, 3 x 2 migrations
     }
 
-    static Map<String, Integer> events(GroundModel g, double[] state, List<String> attributes) {
-        Map<String, Integer> m = new TreeMap<>();
-        for (ComposedModel.Transition tr : g.transitions()) {
-            String e =
-                    key(tr.from, attributes)
+    static Map<String, Integer> events(
+            GroundModel groundModel, double[] state, List<String> attributes) {
+        Map<String, Integer> counts = new TreeMap<>();
+        for (ComposedModel.Transition transition : groundModel.transitions()) {
+            String event =
+                    key(transition.from, attributes)
                             + " -> "
-                            + key(tr.to, attributes)
+                            + key(transition.to, attributes)
                             + " @ "
-                            + Math.round(g.rate(tr, 0, state) * 1e9);
-            m.merge(e, 1, Integer::sum);
+                            + Math.round(groundModel.rate(transition, 0, state) * 1e9);
+            counts.merge(event, 1, Integer::sum);
         }
-        return m;
+        return counts;
     }
 }

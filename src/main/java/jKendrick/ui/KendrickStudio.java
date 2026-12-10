@@ -57,8 +57,8 @@ public final class KendrickStudio extends JFrame {
         saveAs.addActionListener(e -> save(true));
         run.addActionListener(e -> run());
         png.addActionListener(e -> savePng());
-        for (JButton b : new JButton[] {open, save, saveAs, run, png}) {
-            bar.add(b);
+        for (JButton button : new JButton[] {open, save, saveAs, run, png}) {
+            bar.add(button);
         }
         bar.add(Box.createHorizontalGlue());
         bar.add(status);
@@ -109,8 +109,8 @@ public final class KendrickStudio extends JFrame {
         }
     }
 
-    private void save(boolean as) {
-        if (file == null || as) {
+    private void save(boolean askForFile) {
+        if (file == null || askForFile) {
             JFileChooser chooser = chooser();
             if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
                 return;
@@ -182,8 +182,8 @@ public final class KendrickStudio extends JFrame {
                 run.setEnabled(true);
                 status.setText(" ");
                 try {
-                    Result r = get();
-                    show(r, (System.nanoTime() - t0) / 1e9);
+                    Result result = get();
+                    show(result, (System.nanoTime() - t0) / 1e9);
                 } catch (java.util.concurrent.ExecutionException e) {
                     report(e.getCause());
                 } catch (InterruptedException e) {
@@ -205,33 +205,35 @@ public final class KendrickStudio extends JFrame {
         }
     }
 
-    private void show(Result r, double seconds) {
-        current = r.chart;
+    private void show(Result result, double seconds) {
+        current = result.chart;
         chartArea.removeAll();
-        chartArea.add(new XChartPanel<>(r.chart), BorderLayout.CENTER);
+        chartArea.add(new XChartPanel<>(result.chart), BorderLayout.CENTER);
         chartArea.revalidate();
         chartArea.repaint();
-        Trajectory first = r.runs.get(0);
+        Trajectory first = result.runs.get(0);
         StringBuilder sb = new StringBuilder();
         sb.append(
                 String.format(
                         "%s: %d concerns, %d compartments, %d transitions; %d run(s), t = %s .. %s,"
                                 + " %.2f s%n",
-                        r.model.model.name,
-                        r.model.model.concerns.size(),
-                        r.model.model.compartments.size(),
-                        r.model.transitions().size(),
-                        r.runs.size(),
+                        result.model.model.name,
+                        result.model.model.concerns.size(),
+                        result.model.model.compartments.size(),
+                        result.model.transitions().size(),
+                        result.runs.size(),
                         first.times[0],
                         first.times[first.size() - 1],
                         seconds));
         String[] keys =
-                r.model.model.attribute("species") == null
+                result.model.model.attribute("species") == null
                         ? new String[] {"status"}
                         : new String[] {"status", "species"};
-        for (Map.Entry<String, double[]> e : first.aggregate(keys).entrySet()) {
+        for (Map.Entry<String, double[]> entry : first.aggregate(keys).entrySet()) {
             sb.append(
-                    String.format("  %-24s %12.4f%n", e.getKey(), e.getValue()[first.size() - 1]));
+                    String.format(
+                            "  %-24s %12.4f%n",
+                            entry.getKey(), entry.getValue()[first.size() - 1]));
         }
         say(sb.toString().trim());
     }
@@ -239,13 +241,15 @@ public final class KendrickStudio extends JFrame {
     private void report(Throwable error) {
         String message = error.getMessage() != null ? error.getMessage() : error.toString();
         say("error: " + message);
-        Matcher m = POSITION.matcher(message);
-        if (m.find()) {
-            int line = Integer.parseInt(m.group(1) != null ? m.group(1) : m.group(3));
+        Matcher matcher = POSITION.matcher(message);
+        if (matcher.find()) {
+            int line =
+                    Integer.parseInt(
+                            matcher.group(1) != null ? matcher.group(1) : matcher.group(3));
             int column =
-                    m.group(2) != null
-                            ? Integer.parseInt(m.group(2))
-                            : Integer.parseInt(m.group(4)) + 1; // syntax errors: 0-based
+                    matcher.group(2) != null
+                            ? Integer.parseInt(matcher.group(2))
+                            : Integer.parseInt(matcher.group(4)) + 1; // syntax errors: 0-based
             try {
                 int offset =
                         editor.getLineStartOffset(
