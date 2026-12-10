@@ -35,7 +35,7 @@ public final class ModelBuilder {
      * The name of the outside in the transition syntax: for example {@code Empty -- mu --> S},
      * {@code status -- mu --> Empty}.
      */
-    public static final String OUTSIDE = "Empty";
+    public static final String OUTSIDE = ConcernBuilder.OUTSIDE;
 
     private ModelBuilder() {}
 

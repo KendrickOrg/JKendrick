@@ -8,12 +8,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Checks the independence of a concern, as rule B.2 of the paper (Appendix B) defines it. Every
- * name in the default formulas, transition rates and equations of a concern has for base one of its
- * own parameters, one of its own values, {@code N} or {@code t}, and has no index token:
- * heterogeneities belong to scenarios. A sum must range over the concern's own attribute. The check
- * is the condition under which a concern denotes a model whose expressions name only its own
- * compartments and parameters.
+ * Checks the independence of a concern, rule B.2 of the paper (Appendix B). Every name in the
+ * default formulas, transition rates and equations of a concern has for base one of its own
+ * parameters, one of its own values, {@code N} or {@code t}, and has no index token:
+ * heterogeneities belong to scenarios. In addition, which rule B.2 does not state, a sum must range
+ * over the concern's own attribute. The check is the condition under which a concern denotes a
+ * model whose expressions name only its own compartments and parameters.
  */
 final class IndependenceCheck {
 

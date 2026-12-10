@@ -76,14 +76,14 @@ final class ScenarioBuilder {
         }
     }
 
-    ScenarioBuilder(ComposedModel composed, Ast.Scenario scenario) {
+    private ScenarioBuilder(ComposedModel composed, Ast.Scenario scenario) {
         this.composed = composed;
         this.scenario = scenario;
         this.where = "Scenario " + scenario.name;
         this.initialState = new InitialStateBuilder(composed, where);
     }
 
-    GroundModel build(
+    private GroundModel build(
             Map<String, Ast.Literal> simulationArguments,
             Map<String, Map<String, Ast.Literal>> visualizations) {
         for (Ast.Binding binding : scenario.bindings) {

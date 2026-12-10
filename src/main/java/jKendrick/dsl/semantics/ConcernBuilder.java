@@ -1,7 +1,5 @@
 package jKendrick.dsl.semantics;
 
-import static jKendrick.dsl.semantics.ModelBuilder.OUTSIDE;
-
 import jKendrick.dsl.ast.Ast;
 import jKendrick.model.Attribute;
 import jKendrick.model.Concern;
@@ -25,6 +23,12 @@ import java.util.Set;
 final class ConcernBuilder {
 
     private ConcernBuilder() {}
+
+    /**
+     * The name of the outside in the transition syntax: for example {@code Empty -- mu --> S},
+     * {@code status -- mu --> Empty}.
+     */
+    static final String OUTSIDE = "Empty";
 
     /**
      * The concerns of a script, by KModel name, in the order of the script. A KModel name is
@@ -57,7 +61,7 @@ final class ConcernBuilder {
      *   <li>{@code complete}: every pair.
      * </ul>
      */
-    static double[][] topologyMatrix(Ast.Topology topology, int size, String where) {
+    private static double[][] topologyMatrix(Ast.Topology topology, int size, String where) {
         if (topology.direction != null
                 && !topology.direction.equals("oneWay")
                 && !topology.direction.equals("twoWay")) {
@@ -110,7 +114,7 @@ final class ConcernBuilder {
         return matrix;
     }
 
-    static Concern concern(Ast.KModel kmodel) {
+    private static Concern concern(Ast.KModel kmodel) {
         String where = "KModel " + kmodel.name;
         if (kmodel.entry != null && kmodel.attribute == null) {
             throw new SemanticException("%s: entry without attribute".formatted(where)).at(kmodel);
