@@ -1,0 +1,95 @@
+### anAttributeDeclaredByTwoConcernsIsRejected
+SemanticException: Composition C: attribute status is declared by two concerns (line 4, column 1)
+
+### aValueOfTwoAttributesIsRejected
+SemanticException: Composition C: value S belongs to attributes status and zone (line 4, column 1)
+
+### aValueRepeatedInOneAttributeBelongsToItTwice
+SemanticException: Composition C: value S belongs to attributes status and status (line 3, column 1)
+
+### twoValuesRenamedToOneBelongToTheAttributeTwice
+SemanticException: Composition C: value X belongs to attributes status and status (line 3, column 1)
+
+### aParameterDeclaredByTwoConcernsIsRejected
+SemanticException: Composition C: parameter beta is declared by both SIR and Zone: a parameter belongs to one concern; bind the two to the same value in the scenario (line 4, column 1)
+
+### aParameterNamedLikeAValueOfItsOwnConcernIsRejected
+SemanticException: Composition C: name S is a parameter of SIR and a value of the attribute status of SIR: a name belongs to one concern and one category (attribute, value or parameter), and N and t are reserved (line 3, column 1)
+
+### aParameterNamedLikeAValueOfAnotherConcernIsRejected
+SemanticException: Composition C: name I is a parameter of Other and a value of the attribute status of SIR: a name belongs to one concern and one category (attribute, value or parameter), and N and t are reserved (line 4, column 1)
+
+### aValueNamedLikeAParameterIsRejected
+SemanticException: Composition C: name beta is a value of the attribute flag of Other and a parameter of SIR: a name belongs to one concern and one category (attribute, value or parameter), and N and t are reserved (line 4, column 1)
+
+### aParameterNamedLikeAnAttributeIsRejected
+SemanticException: Composition C: name status is a parameter of Other and the attribute of SIR: a name belongs to one concern and one category (attribute, value or parameter), and N and t are reserved (line 4, column 1)
+
+### anAttributeNamedLikeAValueIsRejected
+SemanticException: Composition C: name S is the attribute of Other and a value of the attribute status of SIR: a name belongs to one concern and one category (attribute, value or parameter), and N and t are reserved (line 4, column 1)
+
+### aParameterNamedNIsRejected
+SemanticException: Composition C: name N is a parameter of SIR and the reserved name N (the population): a name belongs to one concern and one category (attribute, value or parameter), and N and t are reserved (line 3, column 1)
+
+### aValueNamedNIsRejected
+SemanticException: Composition C: name N is a value of the attribute flag of Other and the reserved name N (the population): a name belongs to one concern and one category (attribute, value or parameter), and N and t are reserved (line 4, column 1)
+
+### anInflowReplicatedOverAnAttributeWithoutEntryValueGivesAWarning
+warning: the inflows of SI (outside --> S) are replicated over the values of isolation, which Isolation declares neither inherited nor with an entry value: declare inherited in Isolation if its values are inherited, or entry: #(value) in Isolation if they are acquired during life
+ok
+
+### everyInflowAndEveryAttributeWithoutEntryValueIsNamed
+warning: the inflows of SI (outside --> S, outside --> S) are replicated over the values of isolation, which Isolation declares neither inherited nor with an entry value: declare inherited in Isolation if its values are inherited, or entry: #(value) in Isolation if they are acquired during life
+warning: the inflows of SI (outside --> S, outside --> S) are replicated over the values of zone, which Zone declares neither inherited nor with an entry value: declare inherited in Zone if its values are inherited, or entry: #(value) in Zone if they are acquired during life
+ok
+
+### anInheritedAttributeOrAnEntryValueSilencesTheInflowWarning
+ok
+
+### theWarningsOfTheCompositionComeBeforeThoseOfTheScenario
+warning: the inflows of SI (outside --> S) are replicated over the values of zone, which Zone declares neither inherited nor with an entry value: declare inherited in Zone if its values are inherited, or entry: #(value) in Zone if they are acquired during life
+warning: Scenario Sc: S is spread evenly over the values of isolation, whose states are acquired (entry value free): index it with free or with isolation to say where the initial population is
+ok
+
+### aParameterWithoutAValueStopsTheRun
+IllegalStateException: parameter gamma has no value in the scenario
+
+### anUnknownFunctionStopsTheRun
+IllegalStateException: unknown function foo
+
+### aSumOverAnUnknownAttributeStopsTheRun
+IllegalStateException: sum over unknown attribute zone
+
+### anUnknownNameInAScenarioFormulaStopsTheRun
+IllegalStateException: unknown name foo
+
+### anIndexedTimeIsAnUnknownName
+IllegalStateException: unknown name t_S
+
+### anUnindexedNInAScenarioFormulaStopsTheRun
+IllegalStateException: N must be indexed in a scenario formula
+
+### anIndexOfAParameterThatIsNoVariableStopsTheRun
+IllegalStateException: beta_q: 'q' is neither an attribute, a value nor bound variables
+
+### anIndexOfACardinalityThatIsNoVariableStopsTheRun
+IllegalStateException: I_q: 'q' is neither an attribute, a value nor bound variables
+
+### aVariableNotBoundInTheFormulaStopsTheRun
+IllegalStateException: I_k: variable k is not bound here
+
+### twoVariablesOverOneAttributeInOneIndexStopTheRun
+IllegalStateException: I_kj: two variables of 'kj' range over status
+
+### aTableReferencedWithTooManyIndicesStopsTheRun
+IllegalStateException: parameter indexed by [status] referenced with 2 indices
+
+### aTableReferencedWithAValueOfAnotherAttributeStopsTheRun
+IllegalStateException: S is not a value of zone
+
+### aFormulaReferencedWithTooManyIndicesStopsTheRun
+IllegalStateException: formula indexed by [k in status] referenced with 2 indices
+
+### anUnindexedFormulaReferencedWithAnIndexStopsTheRun
+IllegalStateException: formula indexed by [] referenced with 1 indices
+

@@ -1,0 +1,233 @@
+The errors of the Simulation and Visualization entities: the settings of SimulationRunner (stage run),
+the checks of the solvers before and during a run (stage run), and the Visualization entity read by
+VisualizationSpec and its series (stage visualize). ChartRenderer and Kendrick.main are reached only
+by drawing a chart or from the command line: see simulation.unreachable.
+
+### aScriptWithoutSimulationHasNoEndTime [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aSimulationWithoutEndTimeIsRejected [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; step: 1.
+
+### anEndTimeBeforeTheStartIsRejected [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 2; to: 1; step: 1.
+
+### anEndTimeEqualToTheStartIsRejected [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 0; step: 1.
+
+### aZeroStepIsRejected [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 1; step: 0.
+
+### aStringAsEndTimeIsRejected [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 'end'; step: 1.
+
+### aNameAsSeedIsRejected [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'gillespie'; from: 0; to: 1; step: 1; seed: random.
+
+### anUnknownSolverIsRejected [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'euler'; from: 0; to: 1; step: 1.
+
+### aNumberAsSolverIsRejected [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 4; from: 0; to: 1; step: 1.
+
+### zeroRunsAreRejected [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'gillespie'; from: 0; to: 1; step: 1; runs: 0.
+
+### zeroSubstepsAreRejectedByRungeKutta [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1; substeps: 0.
+
+### zeroSubstepsAreRejectedByTauLeap [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'tauLeap'; from: 0; to: 1; step: 1; substeps: 0.
+
+### zeroPanelsAreRejected [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'nextReaction'; from: 0; to: 1; step: 1; panels: 0.
+
+### aZeroQuadratureStepIsRejected [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'nextReaction'; from: 0; to: 1; step: 1; quadratureStep: 0.
+
+### equationsNotInFlowFormCannotBeSimulatedStochastically [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    equations: #(S:t=0-beta*I. I:t=beta*I-gamma*I. R:t=gamma*I.).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'gillespie'; from: 0; to: 1; step: 1.
+
+### aFractionalInitialStateIsRefused [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Zones attribute: #(zone in (a b)).
+Composition C model: 'SIR'; model: 'Zones'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 5; I: 2; R: 0.
+Simulation Sim solver: 'gillespie'; from: 0; to: 1; step: 1.
+
+### gillespieRefusesARateThatReadsTheTime [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma*t --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'gillespie'; from: 0; to: 1; step: 1.
+
+### aNegativeRateStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: #(0-0.1); S: 990; I: 10; R: 0.
+Simulation Sim solver: 'gillespie'; from: 0; to: 1; step: 1.
+
+### anUndefinedRateStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma lambda);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+KModel Zones attribute: #(zone in (a b)).
+Composition C model: 'SIR'; model: 'Zones'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; lambda: #(beta*I_b/N_b);
+    S_zone: #(990 0); I_zone: #(10 0); R: 0.
+Simulation Sim solver: 'gillespie'; from: 0; to: 1; step: 1.
+
+### anInfiniteRateStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: #(1/0); S: 990; I: 10; R: 0.
+Simulation Sim solver: 'gillespie'; from: 0; to: 1; step: 1.
+
+### aRateThatTurnsNegativeStopsTheRunAtThatTime [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma*(0.5-t) --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.0001; gamma: 0.001; S: 990; I: 1000; R: 0.
+Simulation Sim solver: 'tauLeap'; from: 0; to: 2; step: 1; seed: 0.
+
+### anUnknownPlotKindIsRejected [visualize]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 1; step: 1.
+Visualization V plot: 'histogram'.
+
+### aDataNameOutsideAnArrayIsRejected [visualize]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 1; step: 1.
+Visualization V data: I.
+
+### aStringInTheDataArrayIsRejected [visualize]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 1; step: 1.
+Visualization V data: #('I').
+
+### legendsOutsideAnArrayAreRejected [visualize]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 1; step: 1.
+Visualization V data: #(I); legends: 'infectious'.
+
+### aNumberAsTitleIsRejected [visualize]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 1; step: 1.
+Visualization V title: 1.
+
+### aNumberAsSimulationOfAVisualizationIsRejected [visualize]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 1; step: 1.
+Visualization V for: 1.
+
+### fewerLegendsThanSeriesAreRejected [visualize]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 1; step: 1.
+Visualization V legends: #('susceptible').
+
+### moreLegendsThanSeriesAreRejected [visualize]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 1; step: 1.
+Visualization V data: #(I); legends: #('infectious' 'recovered').
+
+### aDataNameThatDoesNotStartWithAValueIsRejected [visualize]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 1; step: 1.
+Visualization V data: #(Z_status).
+
+### aDataIndexThatIsNeitherAttributeNorValueIsRejected [visualize]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim from: 0; to: 1; step: 1.
+Visualization V data: #(I_colour).

@@ -1,0 +1,5 @@
+# Sites of the syntax group whose message is built from a variable, so that the coverage test
+# cannot find their text in the references; each reason names the cases that show the message. A
+# line is File.java "a fragment of the site's statement" reason (see GoldenMessagesCoverageTest).
+KendrickParserFacade.java "new KendrickSyntaxException(messages)" the errors of the ANTLR lexer and parser, joined by new lines: every case of syntax.cases but aNameRenamedTwiceIsRejected
+KendrickParserFacade.java "new KendrickSyntaxException(List.of(message))" a name renamed twice in a Composition: the case aNameRenamedTwiceIsRejected of syntax.cases

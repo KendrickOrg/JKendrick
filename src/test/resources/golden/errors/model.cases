@@ -1,0 +1,222 @@
+The messages of the package jKendrick.model.
+ComposedModel: the names of the composed concerns (an attribute, a value or a parameter declared
+twice, a name in two categories, the reserved N), wrapped by ModelBuilder as "Composition C: ...",
+and the inflow warnings. GroundModel: the warnings of the composition come before those of the
+scenario. RateCompiler, Evaluator and ParameterValue: the names of scenario formulas, which are
+resolved when the rates are compiled, at the first step of a run (stage run).
+The sites that no script reaches are listed, with the reason, in model.unreachable.
+
+### anAttributeDeclaredByTwoConcernsIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Other attribute: #(status in (low high)).
+Composition C model: 'SIR'; model: 'Other'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aValueOfTwoAttributesIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Zone attribute: #(zone in (S north)).
+Composition C model: 'SIR'; model: 'Zone'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aValueRepeatedInOneAttributeBelongsToItTwice [load]
+KModel SIR attribute: #(status in (S S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### twoValuesRenamedToOneBelongToTheAttributeTwice [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR' renaming: #((I X) (R X)).
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; X: 10.
+
+### aParameterDeclaredByTwoConcernsIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Zone attribute: #(zone in (north south)); parameters: #(beta).
+Composition C model: 'SIR'; model: 'Zone'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aParameterNamedLikeAValueOfItsOwnConcernIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma S);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aParameterNamedLikeAValueOfAnotherConcernIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Other attribute: #(flag in (present)); parameters: #(I).
+Composition C model: 'SIR'; model: 'Other'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aValueNamedLikeAParameterIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Other attribute: #(flag in (beta)).
+Composition C model: 'SIR'; model: 'Other'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aParameterNamedLikeAnAttributeIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Other attribute: #(flag in (present)); parameters: #(status).
+Composition C model: 'SIR'; model: 'Other'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### anAttributeNamedLikeAValueIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Other attribute: #(S in (low high)).
+Composition C model: 'SIR'; model: 'Other'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aParameterNamedNIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma N);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aValueNamedNIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Other attribute: #(flag in (N)).
+Composition C model: 'SIR'; model: 'Other'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### anInflowReplicatedOverAnAttributeWithoutEntryValueGivesAWarning [load]
+KModel SI attribute: #(status in (S I)); parameters: #(beta mu);
+    transitions: #(S -- beta*I/N --> I. Empty -- mu*N --> S. status -- mu --> Empty).
+KModel Isolation attribute: #(isolation in (free isolated)).
+Composition C model: 'SI'; model: 'Isolation'.
+Scenario Sc on: 'C'; beta: 0.5; mu: 0.1; S_isolation: #(100 50); I: 0.
+
+### everyInflowAndEveryAttributeWithoutEntryValueIsNamed [load]
+KModel SI attribute: #(status in (S I)); parameters: #(beta mu iota);
+    transitions: #(S -- beta*I/N --> I. Empty -- mu*N --> S. Empty -- iota --> S.
+        status -- mu --> Empty).
+KModel Isolation attribute: #(isolation in (free isolated)).
+KModel Zone attribute: #(zone in (north south)).
+Composition C model: 'SI'; model: 'Isolation'; model: 'Zone'.
+Scenario Sc on: 'C'; beta: 0.5; mu: 0.1; iota: 1; S: 100; I: 0.
+
+### anInheritedAttributeOrAnEntryValueSilencesTheInflowWarning [load]
+KModel SI attribute: #(status in (S I)); parameters: #(beta mu);
+    transitions: #(S -- beta*I/N --> I. Empty -- mu*N --> S. status -- mu --> Empty).
+KModel Isolation attribute: #(isolation in (free isolated)); entry: #(free).
+KModel Zone attribute: #(zone in (north south)); inherited.
+Composition C model: 'SI'; model: 'Isolation'; model: 'Zone'.
+Scenario Sc on: 'C'; beta: 0.5; mu: 0.1; S_free: 100; I: 0.
+
+### theWarningsOfTheCompositionComeBeforeThoseOfTheScenario [load]
+KModel SI attribute: #(status in (S I)); parameters: #(beta mu);
+    transitions: #(S -- beta*I/N --> I. Empty -- mu*N --> S. status -- mu --> Empty).
+KModel Isolation attribute: #(isolation in (free isolated)); entry: #(free).
+KModel Zone attribute: #(zone in (north south)).
+Composition C model: 'SI'; model: 'Isolation'; model: 'Zone'.
+Scenario Sc on: 'C'; beta: 0.5; mu: 0.1; S: 100; I: 0.
+
+### aParameterWithoutAValueStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### anUnknownFunctionStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- foo(beta)*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### aSumOverAnUnknownAttributeStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; lambda: #(sum_ (i in zone) 0.1); gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### anUnknownNameInAScenarioFormulaStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; lambda: #(0.5*foo); gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### anIndexedTimeIsAnUnknownName [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; lambda: #(0.5*t_S); gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### anUnindexedNInAScenarioFormulaStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; lambda: #(beta*I/N); gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### anIndexOfAParameterThatIsNoVariableStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; lambda: #(beta_q); gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### anIndexOfACardinalityThatIsNoVariableStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; lambda: #(0.001*I_q); gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### aVariableNotBoundInTheFormulaStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; var: #((k in status)); lambda: #(0.001*I_k); gamma: 0.1;
+    S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### twoVariablesOverOneAttributeInOneIndexStopTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; var: #((k in status) (j in status));
+    lambda_k: #(sum_ (j in status) 0.001*I_kj); gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### aTableReferencedWithTooManyIndicesStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta_status: #(0.1 0.2 0.3); lambda: #(beta_S_I); gamma: 0.1;
+    S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### aTableReferencedWithAValueOfAnotherAttributeStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+KModel Zone attribute: #(zone in (north south)).
+Composition C model: 'SIR'; model: 'Zone'.
+Scenario Sc on: 'C'; beta_zone: #(0.1 0.2); lambda: #(beta_S); gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### aFormulaReferencedWithTooManyIndicesStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(kappa lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; var: #((k in status)); kappa_k: #(1/10); lambda: #(kappa_S_I); gamma: 0.1;
+    S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.
+
+### anUnindexedFormulaReferencedWithAnIndexStopsTheRun [run]
+KModel SIR attribute: #(status in (S I R)); parameters: #(kappa lambda gamma);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; kappa: #(1/10); lambda: #(kappa_S); gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; from: 0; to: 1; step: 1.

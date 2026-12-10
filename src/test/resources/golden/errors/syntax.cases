@@ -1,0 +1,63 @@
+The syntax errors of KendrickParserFacade: the messages of the ANTLR lexer and parser, collected
+as source:line:column: message and joined by new lines, and the one rejection that the facade makes
+itself, a name renamed twice in a Composition.
+
+### anUnknownCharacterIsASyntaxError [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta $gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+
+### anUnclosedStringIsASyntaxError [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR.
+
+### anUnclosedCommentIsASyntaxError [load]
+"the SIR model
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+
+### aMissingPeriodBeforeTheNextEntityIsASyntaxError [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R)
+Composition C model: 'SIR'.
+
+### aMissingPeriodAtTheEndOfTheScriptIsASyntaxError [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R)
+
+### anUnclosedArrayIsASyntaxError [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma;
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+
+### aMisspelledEntityKeywordIsASyntaxError [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Compositon C model: 'SIR'.
+
+### aMisspelledClauseKeywordIsASyntaxError [load]
+KModel SIR atribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+
+### aKModelWithoutClauseIsASyntaxError [load]
+KModel SIR.
+
+### anEmptyScriptIsASyntaxError [load]
+
+### aParameterNamedTIsASyntaxError [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma t);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+
+### aRenamingToTIsASyntaxError [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR' renaming: #((gamma t)).
+
+### twoSyntaxErrorsOnTwoLinesAreBothReported [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta $gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R)
+Composition C model: 'SIR'.
+
+### aNameRenamedTwiceIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR' renaming: #((gamma g1) (gamma g2)).

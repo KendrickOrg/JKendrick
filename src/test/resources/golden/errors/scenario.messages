@@ -1,0 +1,130 @@
+### aVariableOfTwoLettersIsRejected
+SemanticException: Scenario Sc: variable 'kk' must be a single letter (line 4, column 1)
+
+### aVariableOverAnUnknownAttributeIsRejected
+SemanticException: Scenario Sc: variable k ranges over unknown attribute zone (line 4, column 1)
+
+### aVariableOverAValueInsteadOfAnAttributeIsRejected
+SemanticException: Scenario Sc: variable k ranges over unknown attribute S (line 4, column 1)
+
+### aVariableBoundTwiceInOneClauseIsRejected
+SemanticException: Scenario Sc: variable k is bound twice (line 4, column 1)
+
+### aVariableBoundTwiceInTwoClausesIsRejected
+SemanticException: Scenario Sc: variable k is bound twice (line 4, column 1)
+
+### aFormulaThatDependsOnItselfIsRejected
+SemanticException: Scenario Sc: the formulas of beta depend on each other (beta -> beta) (line 4, column 1)
+
+### twoFormulasThatDependOnEachOtherAreRejected
+SemanticException: Scenario Sc: the formulas of beta, gamma depend on each other (beta -> gamma -> beta) (line 4, column 1)
+
+### aFormulaAndADefaultFormulaOfAConcernThatDependOnEachOtherAreRejected
+SemanticException: Scenario Sc: the formulas of lambda, beta depend on each other (lambda -> beta -> lambda) (line 5, column 1)
+
+### aCycleOfFormulasReachedThroughAnotherFormulaIsRejected
+SemanticException: Scenario Sc: the formulas of beta, gamma depend on each other (beta -> gamma -> beta) (line 5, column 1)
+
+### aCompartmentGivenAFormulaIsRejected
+SemanticException: Scenario Sc: compartment S cannot be given a formula (line 4, column 45)
+
+### anIndexedCompartmentGivenAFormulaIsRejected
+SemanticException: Scenario Sc: compartment S_humans cannot be given a formula (line 5, column 45)
+
+### anAssignmentToThePopulationSizeNIsRejected
+SemanticException: Scenario Sc: N is not assignable, it denotes the cardinality of the population (line 4, column 45)
+
+### anAssignmentToANameThatIsNeitherParameterNorCompartmentIsRejected
+SemanticException: Scenario Sc: 'delta' is neither a parameter nor a compartment of C (line 4, column 45)
+
+### anIndexedAssignmentToANameThatIsNeitherParameterNorCompartmentIsRejected
+SemanticException: Scenario Sc: 'delta' is neither a parameter nor a compartment of C (line 4, column 45)
+
+### aParameterIndexedByAValueIsRejected
+SemanticException: Scenario Sc: beta_S: a parameter cannot be indexed by the value 'S'; index it by the attribute status and give one value per attribute value (line 4, column 22)
+
+### aParameterIndexedByAnUnknownNameIsRejected
+SemanticException: Scenario Sc: beta_x: 'x' is neither an attribute nor bound variables (line 4, column 22)
+
+### aParameterIndexedByAPartlyUnboundRunOfVariablesIsRejected
+SemanticException: Scenario Sc: beta_kx: 'kx' is neither an attribute nor bound variables (line 4, column 45)
+
+### aParameterWithAnEmptyIndexIsRejected
+SemanticException: Scenario Sc: beta__status: '' is neither an attribute nor bound variables (line 4, column 22)
+
+### aFormulaIndexedByAnAttributeNameIsRejected
+SemanticException: Scenario Sc: beta_status: a formula is indexed by variables, not by attribute names (line 4, column 22)
+
+### anUnindexedParameterGivenAnArrayIsRejected
+SemanticException: Scenario Sc: beta is not indexed but is given an array (line 4, column 22)
+
+### anUnindexedParameterGivenAMatrixIsRejected
+SemanticException: Scenario Sc: beta is not indexed but is given an array (line 4, column 22)
+
+### aParameterArrayNestedTooDeepIsRejected
+SemanticException: Scenario Sc: beta_status: too many nesting levels for its indices (line 4, column 22)
+
+### anIndexedParameterGivenAScalarIsRejected
+SemanticException: Scenario Sc: beta_status: expected 3 values for status (line 4, column 22)
+
+### aDoublyIndexedParameterGivenAnArrayIsRejected
+SemanticException: Scenario Sc: beta_ki: expected 2 values for species (line 5, column 61)
+
+### aParameterArrayOfTheWrongLengthIsRejected
+SemanticException: Scenario Sc: beta_status: 2 values given for the 3 values of status (line 4, column 22)
+
+### aParameterMatrixWithARowOfTheWrongLengthIsRejected
+SemanticException: Scenario Sc: beta_ki: 3 values given for the 2 values of species (line 5, column 61)
+
+### anUnindexedCompartmentGivenAnArrayIsRejected
+SemanticException: Scenario Sc: S: too many nesting levels for its indices (line 4, column 45)
+
+### anIndexedCompartmentArrayNestedTooDeepIsRejected
+SemanticException: Scenario Sc: S_species: too many nesting levels for its indices (line 5, column 45)
+
+### anIndexedCompartmentGivenAScalarIsRejected
+SemanticException: Scenario Sc: S_species: expected 2 values for species (line 5, column 45)
+
+### anIndexedCompartmentArrayOfTheWrongLengthIsRejected
+SemanticException: Scenario Sc: S_species: 3 values given for the 2 values of species (line 5, column 45)
+
+### aCompartmentIndexedByItsOwnAttributeIsRejected
+SemanticException: Scenario Sc: S_status mentions status twice (line 4, column 45)
+
+### aCompartmentIndexedTwiceByAnAttributeIsRejected
+SemanticException: Scenario Sc: S_species_species mentions species twice (line 5, column 45)
+
+### aCompartmentGivenAnotherValueOfItsOwnAttributeIsRejected
+SemanticException: Scenario Sc: S_I mentions status twice (line 4, column 45)
+
+### aCompartmentGivenTwoValuesOfAnAttributeIsRejected
+SemanticException: Scenario Sc: S_humans_birds mentions species twice (line 5, column 45)
+
+### aCompartmentIndexedByAnAttributeAndOneOfItsValuesIsRejected
+SemanticException: Scenario Sc: S_species_humans mentions species twice (line 5, column 45)
+
+### aCompartmentIndexedByAnUnknownNameIsRejected
+SemanticException: Scenario Sc: S_x: 'x' is neither an attribute nor a value (variables are not allowed in compartment assignments) (line 4, column 45)
+
+### aCompartmentIndexedByAVariableIsRejected
+SemanticException: Scenario Sc: S_k: 'k' is neither an attribute nor a value (variables are not allowed in compartment assignments) (line 5, column 69)
+
+### aCompartmentNameThatDesignatesNoCompartmentIsRejected
+SemanticException: Scenario Sc: S designates no compartment (line 5, column 45)
+
+### anInitialSizeSpreadOverAnAttributeWithAnEntryValueGivesAWarning
+warning: Scenario Sc: I is spread evenly over the values of isolation, whose states are acquired (entry value free): index it with free or with isolation to say where the initial population is
+ok
+
+### theInitialSizesOfAnArraySpreadOverAnAttributeWithAnEntryValueGiveAWarning
+warning: Scenario Sc: I_species is spread evenly over the values of isolation, whose states are acquired (entry value free): index it with free or with isolation to say where the initial population is
+ok
+
+### anInitialSizeSpreadOverTwoAttributesWithAnEntryValueGivesTwoWarnings
+warning: Scenario Sc: I is spread evenly over the values of isolation, whose states are acquired (entry value free): index it with free or with isolation to say where the initial population is
+warning: Scenario Sc: I is spread evenly over the values of vaccination, whose states are acquired (entry value unvaccinated): index it with unvaccinated or with vaccination to say where the initial population is
+ok
+
+### theWarningOfASpreadInitialSizeIsHiddenByALaterError
+SemanticException: Scenario Sc: 'delta' is neither a parameter nor a compartment of C (line 5, column 71)
+

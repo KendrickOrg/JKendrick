@@ -1,0 +1,45 @@
+### anUnknownCharacterIsASyntaxError
+KendrickSyntaxException: <string>:1:64: token recognition error at: '$'
+
+### anUnclosedStringIsASyntaxError
+KendrickSyntaxException: <string>:3:22: token recognition error at: ''SIR.\n'
+<string>:4:1: mismatched input '<EOF>' expecting STRING
+
+### anUnclosedCommentIsASyntaxError
+KendrickSyntaxException: <string>:1:1: token recognition error at: '"the SIR model\nKModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);\n    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).\n'
+<string>:4:1: mismatched input '<EOF>' expecting {'KModel', 'Composition', 'Scenario', 'Simulation', 'Visualization'}
+
+### aMissingPeriodBeforeTheNextEntityIsASyntaxError
+KendrickSyntaxException: <string>:3:1: extraneous input 'Composition' expecting {';', '.'}
+
+### aMissingPeriodAtTheEndOfTheScriptIsASyntaxError
+KendrickSyntaxException: <string>:3:1: extraneous input '<EOF>' expecting {';', '.'}
+
+### anUnclosedArrayIsASyntaxError
+KendrickSyntaxException: <string>:1:69: extraneous input ';' expecting {')', ID}
+
+### aMisspelledEntityKeywordIsASyntaxError
+KendrickSyntaxException: <string>:3:1: extraneous input 'Compositon' expecting {<EOF>, 'KModel', 'Composition', 'Scenario', 'Simulation', 'Visualization'}
+
+### aMisspelledClauseKeywordIsASyntaxError
+KendrickSyntaxException: <string>:1:31: mismatched input 'in' expecting {')', '-', '*', '/', '+'}
+
+### aKModelWithoutClauseIsASyntaxError
+KendrickSyntaxException: <string>:1:11: mismatched input '.' expecting {'attribute:', 'parameters:', 'equations:', 'transitions:', 'connectionMatrix:', 'topology:', 'entry:', 'inherited', 'transitionRate:', KEYWORD}
+
+### anEmptyScriptIsASyntaxError
+KendrickSyntaxException: <string>:1:1: mismatched input '<EOF>' expecting {'KModel', 'Composition', 'Scenario', 'Simulation', 'Visualization'}
+
+### aParameterNamedTIsASyntaxError
+KendrickSyntaxException: <string>:1:70: extraneous input 't' expecting {')', ID}
+
+### aRenamingToTIsASyntaxError
+KendrickSyntaxException: <string>:3:47: mismatched input 't' expecting {ID, NUMBER}
+
+### twoSyntaxErrorsOnTwoLinesAreBothReported
+KendrickSyntaxException: <string>:1:64: token recognition error at: '$'
+<string>:3:1: extraneous input 'Composition' expecting {';', '.'}
+
+### aNameRenamedTwiceIsRejected
+KendrickSyntaxException: line 3: Composition C: 'gamma' is renamed twice
+

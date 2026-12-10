@@ -1,0 +1,5 @@
+# Sites of the simulation group that no script can reach through GoldenMessagesTest (Kendrick.load,
+# Kendrick.run, VisualizationSpec.series). Kendrick.java has no error site: main reports a wrong
+# command line by printing its usage and exiting, not by an exception. A line is
+# File.java "a fragment of the site's statement" reason (see GoldenMessagesCoverageTest).
+ChartRenderer.java "nothing to plot: no run" only drawing a chart reaches it (Kendrick.main with --png or --show, KendrickStudio), which the harness does not do; and the runs are never empty: RungeKuttaSolver.solve returns one trajectory, and a stochastic solver one per run, with runs >= 1 checked by StochasticSolver

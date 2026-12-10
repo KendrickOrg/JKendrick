@@ -420,6 +420,19 @@ artifacts read. After a deliberate change of behavior, regenerate the references
 cannot turn the net off), review `git diff`, regenerate `generated/kendrick-trajectories` in the artifacts
 repository, check that the paper's numbers still hold, and say in the commit why the references changed.
 
+`GoldenMessagesTest` is the safety net of the error messages and warnings. Each script of
+`src/test/resources/golden/errors/*.cases` makes JKendrick report an error, warnings, or nothing (when
+a case checks that a warning is not given), and the test compares what it reports, word for word and with
+its line and column when it has one, with the reference in the matching `.messages` file. Every case runs
+under three locales and must report the same text. `GoldenMessagesCoverageTest` checks that every place
+of the code that raises an error or a warning is reached by a case, or is listed with the reason: in a
+`.unreachable` file when no script can reach it, or in a `.unchecked` file when its message is built from
+a variable. Most unreachable places are in the interpreter `Evaluator.eval`, which no code of `src/main`
+calls (the solvers use the compiled rates of `RateCompiler`; `RateCompilerTest` compares the two). After a
+deliberate change of a message, regenerate the references with
+`mvn test -Dtest=GoldenMessagesTest -Dgolden.update=true`, review `git diff --word-diff`, and say in the
+commit why the messages changed.
+
 ## Publications
 
 See [Mikal Ziane's web page](https://perso.lip6.fr/Mikal.Ziane/). The Kendrick project (Pharo

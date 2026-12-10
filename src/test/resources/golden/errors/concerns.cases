@@ -1,0 +1,174 @@
+The errors of ModelBuilder.build and of the KModels (ModelBuilder.concern, topologyMatrix,
+checkIndependence): each KModel denotes a concern, the script has one Composition of known concerns
+and one Scenario on it, and the Visualizations are named once and for a known Simulation. The
+position suffix of SemanticException is in every located message.
+
+### aKModelDefinedTwiceIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+
+### aScriptWithoutCompositionIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+
+### aScriptWithTwoCompositionsIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Composition D model: 'SIR'.
+
+### aCompositionOfAnUnknownKModelIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SEIR'.
+
+### aKModelComposedTwiceIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'; model: 'SIR'.
+
+### aRenamingOfAnUndeclaredNameIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR' renaming: #((mu m1)).
+
+### aRenamingToTheReservedNIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR' renaming: #((gamma N)).
+
+### aConcernThatDeclaresAValueOfAnotherConcernAsAParameterIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Vaccination parameters: #(S).
+Composition C model: 'SIR'; model: 'Vaccination'.
+
+### aScriptWithoutScenarioIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+
+### aScriptWithTwoScenariosIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Scenario Sd on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aScenarioOnAnotherCompositionIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'D'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aVisualizationDefinedTwiceIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Visualization V plot: 'diagram'.
+Visualization V plot: 'diagram'.
+
+### aVisualizationForAnUnknownSimulationIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 100; step: 1.
+Visualization V plot: 'diagram'; for: 'Sim2'.
+
+### aTopologyDirectionOtherThanOneWayOrTwoWayIsRejected [load]
+KModel Travel attribute: #(zone in (z1 z2)); parameters: #(rho); topology: #(ring both);
+    transitionRate: #(rho).
+
+### aRingOfOneValueIsRejected [load]
+KModel Travel attribute: #(zone in (z1)); parameters: #(rho); topology: #(ring);
+    transitionRate: #(rho).
+
+### anUnknownTopologyIsRejected [load]
+KModel Travel attribute: #(zone in (z1 z2)); parameters: #(rho); topology: #(star);
+    transitionRate: #(rho).
+
+### anEntryWithoutAttributeIsRejected [load]
+KModel SIR parameters: #(beta gamma); entry: #(S).
+
+### anInheritedClauseWithoutAttributeIsRejected [load]
+KModel SIR parameters: #(beta gamma); inherited.
+
+### anAttributeBothInheritedAndWithAnEntryValueIsRejected [load]
+KModel Species attribute: #(species in (humans birds)); inherited; entry: #(birds).
+
+### anEntryValueThatIsNotAValueOfTheAttributeIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma); entry: #(E);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+
+### anEquationForANameThatIsNotAValueIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    equations: #(S:t=-beta*S*I/N. E:t=beta*S*I/N).
+
+### twoEquationsForOneCompartmentAreRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    equations: #(S:t=-beta*S*I/N. S:t=beta*S*I/N).
+
+### aTransitionToANameThatIsNotAValueIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> E. I -- gamma --> R).
+
+### aTransitionFromANameThatIsNotAValueIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. E -- gamma --> R).
+
+### aTransitionFromEmptyToEmptyIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma mu);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R. Empty -- mu --> Empty).
+
+### aConnectionMatrixAndATopologyTogetherAreRejected [load]
+KModel Travel attribute: #(zone in (z1 z2)); parameters: #(rho);
+    connectionMatrix: #(#(0 1) #(1 0)); topology: #(ring); transitionRate: #(rho).
+
+### aTopologyWithoutAttributeIsRejected [load]
+KModel Travel parameters: #(rho); topology: #(ring); transitionRate: #(rho).
+
+### aConnectionMatrixWithoutAttributeIsRejected [load]
+KModel Travel parameters: #(rho); connectionMatrix: #(#(0 1) #(1 0)); transitionRate: #(rho).
+
+### aConnectionMatrixWithoutTransitionRateIsRejected [load]
+KModel Travel attribute: #(zone in (z1 z2)); connectionMatrix: #(#(0 1) #(1 0)).
+
+### aTopologyWithoutTransitionRateIsRejected [load]
+KModel Travel attribute: #(zone in (z1 z2)); topology: #(ring).
+
+### aConnectionMatrixWithTooFewRowsIsRejected [load]
+KModel Travel attribute: #(zone in (z1 z2)); parameters: #(rho); connectionMatrix: #(#(0 1));
+    transitionRate: #(rho).
+
+### aConnectionMatrixRowWithTooFewEntriesIsRejected [load]
+KModel Travel attribute: #(zone in (z1 z2)); parameters: #(rho);
+    connectionMatrix: #(#(0 1) #(1)); transitionRate: #(rho).
+
+### aConcernWithEquationsAndTransitionsIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    equations: #(S:t=-beta*S*I/N. I:t=beta*S*I/N);
+    transitions: #(I -- gamma --> R).
+
+### aConcernThatSumsOverAnotherAttributeIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*(sum_ (i in species) I)/N --> I. I -- gamma --> R).
+
+### aConcernWithoutAttributeThatSumsOverAnAttributeIsRejected [load]
+KModel Force parameters: #(beta lambda); lambda: #(sum_ (i in status) beta).
+
+### aConcernThatUsesAnUndeclaredNameIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma*rho --> R).
+
+### aParameterFormulaThatUsesAnUndeclaredNameIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma lambda);
+    lambda: #(beta*E/N);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+
+### aConcernThatUsesAnIndexedNameIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta_k*I/N --> I. I -- gamma --> R).

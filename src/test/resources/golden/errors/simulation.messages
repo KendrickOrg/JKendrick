@@ -1,0 +1,93 @@
+### aScriptWithoutSimulationHasNoEndTime
+IllegalArgumentException: Simulation: 'to:' is required
+
+### aSimulationWithoutEndTimeIsRejected
+IllegalArgumentException: Simulation: 'to:' is required
+
+### anEndTimeBeforeTheStartIsRejected
+IllegalArgumentException: Simulation: need from < to and step > 0
+
+### anEndTimeEqualToTheStartIsRejected
+IllegalArgumentException: Simulation: need from < to and step > 0
+
+### aZeroStepIsRejected
+IllegalArgumentException: Simulation: need from < to and step > 0
+
+### aStringAsEndTimeIsRejected
+IllegalArgumentException: Simulation: 'to:' expects a number
+
+### aNameAsSeedIsRejected
+IllegalArgumentException: Simulation: 'seed:' expects a number
+
+### anUnknownSolverIsRejected
+IllegalArgumentException: Simulation: unknown solver 'euler' (rungeKutta, gillespie, nextReaction, tauLeap)
+
+### aNumberAsSolverIsRejected
+IllegalArgumentException: Simulation: 'solver:' expects a string
+
+### zeroRunsAreRejected
+IllegalArgumentException: runs must be >= 1
+
+### zeroSubstepsAreRejectedByRungeKutta
+IllegalArgumentException: substeps must be >= 1
+
+### zeroSubstepsAreRejectedByTauLeap
+IllegalArgumentException: substeps must be >= 1
+
+### zeroPanelsAreRejected
+IllegalArgumentException: panels must be >= 1
+
+### aZeroQuadratureStepIsRejected
+IllegalArgumentException: quadratureStep must be > 0
+
+### equationsNotInFlowFormCannotBeSimulatedStochastically
+IllegalStateException: stochastic simulation needs every concern to be given by transitions, or by equations in flow form (every term a flow proportional to its source compartment); the equations of SIR could not be read as flows
+
+### aFractionalInitialStateIsRefused
+IllegalStateException: stochastic simulation needs a nonnegative integer initial state; S_a is 2.5 (an unindexed initial cardinality is spread evenly over the compartments it designates: index it so that every compartment gets an integer)
+
+### gillespieRefusesARateThatReadsTheTime
+IllegalStateException: the rate of I --> R (SIR) reads the time: Gillespie's direct method holds the rates constant between events; use the nextReaction solver, which integrates them
+
+### aNegativeRateStopsTheRun
+IllegalStateException: the rate of I --> R (SIR) gives the propensity -1.0 at t = 0.0: a propensity must be finite and nonnegative
+
+### anUndefinedRateStopsTheRun
+IllegalStateException: the rate of S_a --> I_a (SIR) gives the propensity NaN at t = 0.0: a propensity must be finite and nonnegative
+
+### anInfiniteRateStopsTheRun
+IllegalStateException: the rate of I --> R (SIR) gives the propensity Infinity at t = 0.0: a propensity must be finite and nonnegative
+
+### aRateThatTurnsNegativeStopsTheRunAtThatTime
+IllegalStateException: the rate of I --> R (SIR) gives the propensity -0.5 at t = 1.0: a propensity must be finite and nonnegative
+
+### anUnknownPlotKindIsRejected
+IllegalArgumentException: Visualization: unknown plot kind 'histogram' (diagram)
+
+### aDataNameOutsideAnArrayIsRejected
+IllegalArgumentException: Visualization: 'data:' expects an array such as #(I_species)
+
+### aStringInTheDataArrayIsRejected
+IllegalArgumentException: Visualization: 'data:' expects names such as I_species
+
+### legendsOutsideAnArrayAreRejected
+IllegalArgumentException: Visualization: 'legends:' expects an array of strings
+
+### aNumberAsTitleIsRejected
+IllegalArgumentException: Visualization: 'title:' expects a string
+
+### aNumberAsSimulationOfAVisualizationIsRejected
+IllegalArgumentException: Visualization: 'for:' expects a string
+
+### fewerLegendsThanSeriesAreRejected
+IllegalArgumentException: Visualization: 1 legends for 3 series [S, I, R]
+
+### moreLegendsThanSeriesAreRejected
+IllegalArgumentException: Visualization: 2 legends for 1 series [I]
+
+### aDataNameThatDoesNotStartWithAValueIsRejected
+IllegalArgumentException: Visualization: 'Z_status' does not start with an attribute value
+
+### aDataIndexThatIsNeitherAttributeNorValueIsRejected
+IllegalArgumentException: Visualization: 'I_colour': colour is neither an attribute nor a value
+

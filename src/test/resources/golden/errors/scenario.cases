@@ -1,0 +1,283 @@
+The Scenario entity: its variable bindings, the cycles between parameter formulas, the assignments
+of parameters (index tokens, formulas, shapes of tables) and of compartments (index tokens, shapes,
+designated compartments), and the warning for an initial size spread over an attribute whose
+states are acquired (ModelBuilder.ScenarioBuilder). A warning is recorded only when the load
+succeeds: a later error hides it.
+
+### aVariableOfTwoLettersIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; var: #((kk in status)); beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aVariableOverAnUnknownAttributeIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; var: #((k in zone)); beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aVariableOverAValueInsteadOfAnAttributeIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; var: #((k in S)); beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aVariableBoundTwiceInOneClauseIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; var: #((k in status) (k in status));
+    beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aVariableBoundTwiceInTwoClausesIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; var: #((k in status)); beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0;
+    var: #((k in status)).
+
+### aFormulaThatDependsOnItselfIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: #(beta*2); gamma: 0.1; S: 990; I: 10; R: 0.
+
+### twoFormulasThatDependOnEachOtherAreRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: #(gamma*5); gamma: #(beta/5); S: 990; I: 10; R: 0.
+
+### aFormulaAndADefaultFormulaOfAConcernThatDependOnEachOtherAreRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta lambda gamma);
+    lambda: #(beta*I/N);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: #(lambda*2); gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aCycleOfFormulasReachedThroughAnotherFormulaIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta lambda gamma);
+    lambda: #(beta*I/N);
+    transitions: #(S -- lambda --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; gamma: #(beta*2); beta: #(gamma/2); S: 990; I: 10; R: 0.
+
+### aCompartmentGivenAFormulaIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: #(beta*1980); I: 10; R: 0.
+
+### anIndexedCompartmentGivenAFormulaIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Species attribute: #(species in (humans birds)); inherited.
+Composition C model: 'SIR'; model: 'Species'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_humans: #(beta*1980); I: 10; R: 0.
+
+### anAssignmentToThePopulationSizeNIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; N: 1000; S: 990; I: 10; R: 0.
+
+### anAssignmentToANameThatIsNeitherParameterNorCompartmentIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; delta: 0.2; S: 990; I: 10; R: 0.
+
+### anIndexedAssignmentToANameThatIsNeitherParameterNorCompartmentIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; delta_status: #(0 0.2 0); S: 990; I: 10; R: 0.
+
+### aParameterIndexedByAValueIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta_S: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aParameterIndexedByAnUnknownNameIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta_x: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aParameterIndexedByAPartlyUnboundRunOfVariablesIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; var: #((k in status)); beta_kx: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aParameterWithAnEmptyIndexIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta__status: #(0.5 0.5 0.5); gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aFormulaIndexedByAnAttributeNameIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta_status: #(gamma*5); gamma: 0.1; S: 990; I: 10; R: 0.
+
+### anUnindexedParameterGivenAnArrayIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: #(0.5 0.6); gamma: 0.1; S: 990; I: 10; R: 0.
+
+### anUnindexedParameterGivenAMatrixIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: #(#(0.5) #(0.6)); gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aParameterArrayNestedTooDeepIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta_status: #(#(0.5 0.5 0.5) #(0.5 0.5 0.5) #(0.5 0.5 0.5));
+    gamma: 0.1; S: 990; I: 10; R: 0.
+
+### anIndexedParameterGivenAScalarIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta_status: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aDoublyIndexedParameterGivenAnArrayIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Species attribute: #(species in (humans birds)); inherited.
+Composition C model: 'SIR'; model: 'Species'.
+Scenario Sc on: 'C'; var: #((k in species) (i in species)); beta_ki: #(0.5 0.5);
+    gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aParameterArrayOfTheWrongLengthIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta_status: #(0.5 0.5); gamma: 0.1; S: 990; I: 10; R: 0.
+
+### aParameterMatrixWithARowOfTheWrongLengthIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Species attribute: #(species in (humans birds)); inherited.
+Composition C model: 'SIR'; model: 'Species'.
+Scenario Sc on: 'C'; var: #((k in species) (i in species)); beta_ki: #(#(0 0.5) #(0 0.5 1));
+    gamma: 0.1; S: 990; I: 10; R: 0.
+
+### anUnindexedCompartmentGivenAnArrayIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: #(990 0); I: 10; R: 0.
+
+### anIndexedCompartmentArrayNestedTooDeepIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Species attribute: #(species in (humans birds)); inherited.
+Composition C model: 'SIR'; model: 'Species'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_species: #(#(495 0) #(495 0)); I: 10; R: 0.
+
+### anIndexedCompartmentGivenAScalarIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Species attribute: #(species in (humans birds)); inherited.
+Composition C model: 'SIR'; model: 'Species'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_species: 990; I: 10; R: 0.
+
+### anIndexedCompartmentArrayOfTheWrongLengthIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Species attribute: #(species in (humans birds)); inherited.
+Composition C model: 'SIR'; model: 'Species'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_species: #(330 330 330); I: 10; R: 0.
+
+### aCompartmentIndexedByItsOwnAttributeIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_status: #(990 0 0); I: 10; R: 0.
+
+### aCompartmentIndexedTwiceByAnAttributeIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Species attribute: #(species in (humans birds)); inherited.
+Composition C model: 'SIR'; model: 'Species'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_species_species: #(#(495 0) #(0 495)); I: 10; R: 0.
+
+### aCompartmentGivenAnotherValueOfItsOwnAttributeIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_I: 990; I: 10; R: 0.
+
+### aCompartmentGivenTwoValuesOfAnAttributeIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Species attribute: #(species in (humans birds)); inherited.
+Composition C model: 'SIR'; model: 'Species'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_humans_birds: 990; I: 10; R: 0.
+
+### aCompartmentIndexedByAnAttributeAndOneOfItsValuesIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Species attribute: #(species in (humans birds)); inherited.
+Composition C model: 'SIR'; model: 'Species'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_species_humans: #(990 0); I: 10; R: 0.
+
+### aCompartmentIndexedByAnUnknownNameIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_x: 990; I: 10; R: 0.
+
+### aCompartmentIndexedByAVariableIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Species attribute: #(species in (humans birds)); inherited.
+Composition C model: 'SIR'; model: 'Species'.
+Scenario Sc on: 'C'; var: #((k in species)); beta: 0.5; gamma: 0.1; S_k: #(495 495);
+    I: 10; R: 0.
+
+### aCompartmentNameThatDesignatesNoCompartmentIsRejected [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Zones attribute: #(zone in (range 2 1)); inherited.
+Composition C model: 'SIR'; model: 'Zones'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S: 990; I: 10; R: 0.
+
+### anInitialSizeSpreadOverAnAttributeWithAnEntryValueGivesAWarning [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Isolation attribute: #(isolation in (free isolated)); entry: #(free).
+Composition C model: 'SIR'; model: 'Isolation'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_free: 990; I: 10; R: 0.
+
+### theInitialSizesOfAnArraySpreadOverAnAttributeWithAnEntryValueGiveAWarning [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Species attribute: #(species in (humans birds)); inherited.
+KModel Isolation attribute: #(isolation in (free isolated)); entry: #(free).
+Composition C model: 'SIR'; model: 'Species'; model: 'Isolation'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_species_free: #(495 495); I_species: #(0 10);
+    R_species: #(0 0).
+
+### anInitialSizeSpreadOverTwoAttributesWithAnEntryValueGivesTwoWarnings [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Isolation attribute: #(isolation in (free isolated)); entry: #(free).
+KModel Vaccination attribute: #(vaccination in (unvaccinated vaccinated)); entry: #(unvaccinated).
+Composition C model: 'SIR'; model: 'Isolation'; model: 'Vaccination'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_free_unvaccinated: 990; I: 10; R: 0.
+
+### theWarningOfASpreadInitialSizeIsHiddenByALaterError [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+KModel Isolation attribute: #(isolation in (free isolated)); entry: #(free).
+Composition C model: 'SIR'; model: 'Isolation'.
+Scenario Sc on: 'C'; beta: 0.5; gamma: 0.1; S_free: 990; I: 10; R: 0; delta: 0.2.

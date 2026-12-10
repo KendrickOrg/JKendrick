@@ -1,0 +1,4 @@
+# Sites of the concerns group whose message is built from a variable, so that the coverage test
+# cannot find their text in the references; each reason names the cases that show the message. A
+# line is File.java "a fragment of the site's statement" reason (see GoldenMessagesCoverageTest).
+SemanticException.java "new SemanticException(getMessage() + node.position())" the position suffix " (line L, column C)" of every located SemanticException: most cases of concerns.cases and scenario.cases; a message that is already located keeps its position (the cases aTransitionToANameThatIsNotAValueIsRejected, anEquationForANameThatIsNotAValueIsRejected and aTopologyWithoutAttributeIsRejected)

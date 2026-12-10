@@ -1,0 +1,114 @@
+### aKModelDefinedTwiceIsRejected
+SemanticException: KModel SIR is defined twice (line 3, column 1)
+
+### aScriptWithoutCompositionIsRejected
+SemanticException: a script must contain exactly one Composition, found 0
+
+### aScriptWithTwoCompositionsIsRejected
+SemanticException: a script must contain exactly one Composition, found 2
+
+### aCompositionOfAnUnknownKModelIsRejected
+SemanticException: Composition C: unknown KModel 'SEIR' (line 3, column 1)
+
+### aKModelComposedTwiceIsRejected
+SemanticException: Composition C: SIR is composed twice (line 3, column 1)
+
+### aRenamingOfAnUndeclaredNameIsRejected
+SemanticException: Composition C: SIR declares no 'mu' to rename (its names are [beta, gamma, status, S, I, R]) (line 3, column 1)
+
+### aRenamingToTheReservedNIsRejected
+SemanticException: Composition C: 'gamma' cannot be renamed to the reserved name N (line 3, column 1)
+
+### aConcernThatDeclaresAValueOfAnotherConcernAsAParameterIsRejected
+SemanticException: Composition C: name S is a parameter of Vaccination and a value of the attribute status of SIR: a name belongs to one concern and one category (attribute, value or parameter), and N and t are reserved (line 4, column 1)
+
+### aScriptWithoutScenarioIsRejected
+SemanticException: a script must contain exactly one Scenario, found 0
+
+### aScriptWithTwoScenariosIsRejected
+SemanticException: a script must contain exactly one Scenario, found 2
+
+### aScenarioOnAnotherCompositionIsRejected
+SemanticException: Scenario Sc is on 'D' but the Composition is C (line 4, column 1)
+
+### aVisualizationDefinedTwiceIsRejected
+SemanticException: Visualization V is defined twice (line 6, column 1)
+
+### aVisualizationForAnUnknownSimulationIsRejected
+SemanticException: Visualization V is for unknown Simulation 'Sim2' (line 6, column 1)
+
+### aTopologyDirectionOtherThanOneWayOrTwoWayIsRejected
+SemanticException: KModel Travel: topology direction must be oneWay or twoWay, not both (line 1, column 66)
+
+### aRingOfOneValueIsRejected
+SemanticException: KModel Travel: a ring needs at least two values (line 1, column 63)
+
+### anUnknownTopologyIsRejected
+SemanticException: KModel Travel: unknown topology 'star' (ring, line, complete) (line 1, column 66)
+
+### anEntryWithoutAttributeIsRejected
+SemanticException: KModel SIR: entry without attribute (line 1, column 1)
+
+### anInheritedClauseWithoutAttributeIsRejected
+SemanticException: KModel SIR: inherited without attribute (line 1, column 1)
+
+### anAttributeBothInheritedAndWithAnEntryValueIsRejected
+SemanticException: KModel Species: an attribute is either inherited or has an entry value, not both (line 1, column 1)
+
+### anEntryValueThatIsNotAValueOfTheAttributeIsRejected
+SemanticException: KModel SIR: entry value E is not a value of status (line 1, column 1)
+
+### anEquationForANameThatIsNotAValueIsRejected
+SemanticException: KModel SIR: equation for E, which is not a value of its attribute (line 2, column 35)
+
+### twoEquationsForOneCompartmentAreRejected
+SemanticException: KModel SIR: two equations for S (line 2, column 35)
+
+### aTransitionToANameThatIsNotAValueIsRejected
+SemanticException: KModel SIR: transition to E, which is not a value of its attribute (line 2, column 20)
+
+### aTransitionFromANameThatIsNotAValueIsRejected
+SemanticException: KModel SIR: transition from E, which is not a value of its attribute (line 2, column 41)
+
+### aTransitionFromEmptyToEmptyIsRejected
+SemanticException: KModel SIR: transition from Empty to Empty (line 2, column 59)
+
+### aConnectionMatrixAndATopologyTogetherAreRejected
+SemanticException: KModel Travel: connectionMatrix and topology are exclusive (line 2, column 41)
+
+### aTopologyWithoutAttributeIsRejected
+SemanticException: KModel Travel: topology without attribute (line 1, column 35)
+
+### aConnectionMatrixWithoutAttributeIsRejected
+SemanticException: KModel Travel: connectionMatrix without attribute (line 1, column 1)
+
+### aConnectionMatrixWithoutTransitionRateIsRejected
+SemanticException: KModel Travel: connectionMatrix needs a transitionRate (line 1, column 1)
+
+### aTopologyWithoutTransitionRateIsRejected
+SemanticException: KModel Travel: topology needs a transitionRate (line 1, column 1)
+
+### aConnectionMatrixWithTooFewRowsIsRejected
+SemanticException: KModel Travel: connectionMatrix has 1 rows for 2 values (line 1, column 1)
+
+### aConnectionMatrixRowWithTooFewEntriesIsRejected
+SemanticException: KModel Travel: connectionMatrix row 2 has 1 entries for 2 values (line 1, column 1)
+
+### aConcernWithEquationsAndTransitionsIsRejected
+SemanticException: KModel SIR: a concern is defined either by equations or by transitions, not both (line 1, column 1)
+
+### aConcernThatSumsOverAnotherAttributeIsRejected
+SemanticException: KModel SIR sums over 'species', which is not its attribute: a concern must not depend on another one (line 1, column 1)
+
+### aConcernWithoutAttributeThatSumsOverAnAttributeIsRejected
+SemanticException: KModel Force sums over 'status', which is not its attribute: a concern must not depend on another one (line 1, column 1)
+
+### aConcernThatUsesAnUndeclaredNameIsRejected
+SemanticException: KModel SIR uses 'rho', which it does not declare: a concern must not depend on another one (line 1, column 1)
+
+### aParameterFormulaThatUsesAnUndeclaredNameIsRejected
+SemanticException: KModel SIR uses 'E', which it does not declare: a concern must not depend on another one (line 1, column 1)
+
+### aConcernThatUsesAnIndexedNameIsRejected
+SemanticException: KModel SIR uses the indexed name 'beta_k': heterogeneities belong to scenarios (line 1, column 1)
+
