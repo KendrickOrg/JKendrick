@@ -98,30 +98,26 @@ public interface ParameterValue {
                             : referenceValues;
             if (key.size() != specs.size()) {
                 throw new IllegalStateException(
-                        "parameter indexed by "
-                                + specs
-                                + " referenced with "
-                                + key.size()
-                                + " indices");
+                        "parameter indexed by %s referenced with %s indices"
+                                .formatted(specs, key.size()));
             }
             Ast.NumberArray cursor = values;
             for (int dimension = 0; dimension < key.size(); dimension++) {
                 int position = domains.get(dimension).indexOf(key.get(dimension));
                 if (position < 0) {
                     throw new IllegalStateException(
-                            key.get(dimension)
-                                    + " is not a value of "
-                                    + domains.get(dimension).name);
+                            "%s is not a value of %s"
+                                    .formatted(key.get(dimension), domains.get(dimension).name));
                 }
                 if (cursor.isScalar() || position >= cursor.elements.size()) {
                     throw new IllegalStateException(
-                            "table of " + specs + " has no entry for " + key);
+                            "table of %s has no entry for %s".formatted(specs, key));
                 }
                 cursor = cursor.elements.get(position);
             }
             if (!cursor.isScalar()) {
                 throw new IllegalStateException(
-                        "table of " + specs + " needs more indices than " + key);
+                        "table of %s needs more indices than %s".formatted(specs, key));
             }
             return cursor.scalar;
         }
@@ -167,11 +163,8 @@ public interface ParameterValue {
                             : referenceValues;
             if (key.size() != specs.size()) {
                 throw new IllegalStateException(
-                        "formula indexed by "
-                                + specs
-                                + " referenced with "
-                                + key.size()
-                                + " indices");
+                        "formula indexed by %s referenced with %s indices"
+                                .formatted(specs, key.size()));
             }
             return Evaluator.eval(expression, bound(key, context));
         }
@@ -185,11 +178,8 @@ public interface ParameterValue {
                             : referenceValues;
             if (key.size() != specs.size()) {
                 throw new IllegalStateException(
-                        "formula indexed by "
-                                + specs
-                                + " referenced with "
-                                + key.size()
-                                + " indices");
+                        "formula indexed by %s referenced with %s indices"
+                                .formatted(specs, key.size()));
             }
             return RateCompiler.compile(expression, bound(key, context), reads);
         }
@@ -224,17 +214,18 @@ public interface ParameterValue {
                     }
                     if (value == null) {
                         throw new IllegalStateException(
-                                "variable " + spec.variable + " is not bound");
+                                "variable %s is not bound".formatted(spec.variable));
                     }
                 } else {
                     if (context.current == null) {
                         throw new IllegalStateException(
-                                "index " + spec.attribute + " needs a compartment to be resolved");
+                                "index %s needs a compartment to be resolved"
+                                        .formatted(spec.attribute));
                     }
                     value = context.current.get(spec.attribute);
                     if (value == null) {
                         throw new IllegalStateException(
-                                "the model has no attribute " + spec.attribute);
+                                "the model has no attribute %s".formatted(spec.attribute));
                     }
                 }
                 key.add(value);

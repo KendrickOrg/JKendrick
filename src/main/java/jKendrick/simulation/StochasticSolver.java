@@ -43,11 +43,11 @@ public abstract class StochasticSolver implements Solver {
         for (Concern concern : groundModel.composed.concerns) {
             if (concern.definedByOdesOnly()) {
                 throw new IllegalStateException(
-                        "stochastic simulation needs every concern to be given by transitions, or"
-                            + " by equations in flow form (every term a flow proportional to its"
-                            + " source compartment); the equations of "
-                                + concern.name
-                                + " could not be read as flows");
+                        ("stochastic simulation needs every concern to be given by transitions, "
+                                        + "or by equations in flow form (every term a flow "
+                                        + "proportional to its source compartment); "
+                                        + "the equations of %s could not be read as flows")
+                                .formatted(concern.name));
             }
         }
         double[] initial = groundModel.initialState();
@@ -55,13 +55,12 @@ public abstract class StochasticSolver implements Solver {
             if (!(initial[i] >= 0) || initial[i] != Math.rint(initial[i])) {
                 Compartment compartment = groundModel.composed.compartments.get(i);
                 throw new IllegalStateException(
-                        "stochastic simulation needs a nonnegative integer initial state; "
-                                + compartment
-                                + " is "
-                                + initial[i]
-                                + " (an unindexed initial cardinality is spread evenly over the"
-                                + " compartments it designates: index it so that every compartment"
-                                + " gets an integer)");
+                        ("stochastic simulation needs a nonnegative integer initial state; "
+                                        + "%s is %s "
+                                        + "(an unindexed initial cardinality is spread evenly "
+                                        + "over the compartments it designates: "
+                                        + "index it so that every compartment gets an integer)")
+                                .formatted(compartment, initial[i]));
             }
         }
         List<Trajectory> result = new ArrayList<>();
@@ -86,13 +85,9 @@ public abstract class StochasticSolver implements Solver {
         double propensity = model.propensity(i, t, state);
         if (!(propensity >= 0) || Double.isInfinite(propensity)) {
             throw new IllegalStateException(
-                    "the rate of "
-                            + model.transitions().get(i)
-                            + " gives the propensity "
-                            + propensity
-                            + " at t = "
-                            + t
-                            + ": a propensity must be finite and nonnegative");
+                    ("the rate of %s gives the propensity %s at t = %s: "
+                                    + "a propensity must be finite and nonnegative")
+                            .formatted(model.transitions().get(i), propensity, t));
         }
         return propensity;
     }

@@ -248,13 +248,11 @@ public final class KendrickParserFacade {
                     String to = pair.to.getText();
                     if (renaming.put(from, to) != null) {
                         String message =
-                                "line "
-                                        + pair.getStart().getLine()
-                                        + ": Composition "
-                                        + ctx.name.getText()
-                                        + ": '"
-                                        + from
-                                        + "' is renamed twice";
+                                "line %s: Composition %s: '%s' is renamed twice"
+                                        .formatted(
+                                                pair.getStart().getLine(),
+                                                ctx.name.getText(),
+                                                from);
                         throw new KendrickSyntaxException(List.of(message));
                     }
                 }

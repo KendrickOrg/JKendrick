@@ -156,7 +156,7 @@ public final class GroundModel {
     public double parameter(String name, Compartment c, double t, double[] state) {
         ParameterValue value = parameters.get(name);
         if (value == null) {
-            throw new IllegalStateException("parameter " + name + " has no value");
+            throw new IllegalStateException("parameter %s has no value".formatted(name));
         }
         return value.at(
                 Collections.emptyList(), context(t, state, c, composed.concernOfParameter(name)));

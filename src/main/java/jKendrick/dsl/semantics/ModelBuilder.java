@@ -57,7 +57,7 @@ public final class ModelBuilder {
         Map<String, Concern> concerns = new LinkedHashMap<>();
         for (Ast.KModel kmodel : script.entitiesOf(Ast.KModel.class)) {
             if (concerns.containsKey(kmodel.name)) {
-                throw new SemanticException("KModel " + kmodel.name + " is defined twice")
+                throw new SemanticException("KModel %s is defined twice".formatted(kmodel.name))
                         .at(kmodel);
             }
             try {
@@ -71,7 +71,8 @@ public final class ModelBuilder {
         List<Ast.Composition> compositions = script.entitiesOf(Ast.Composition.class);
         if (compositions.size() != 1) {
             throw new SemanticException(
-                    "a script must contain exactly one Composition, found " + compositions.size());
+                    "a script must contain exactly one Composition, found %s"
+                            .formatted(compositions.size()));
         }
         Ast.Composition composition = compositions.get(0);
         List<Concern> members = new ArrayList<>();
@@ -81,20 +82,14 @@ public final class ModelBuilder {
             Concern concern = concerns.get(name);
             if (concern == null) {
                 throw new SemanticException(
-                                "Composition "
-                                        + composition.name
-                                        + ": unknown KModel '"
-                                        + name
-                                        + "'")
+                                "Composition %s: unknown KModel '%s'"
+                                        .formatted(composition.name, name))
                         .at(composition);
             }
             if (!composedNames.add(name)) {
                 throw new SemanticException(
-                                "Composition "
-                                        + composition.name
-                                        + ": "
-                                        + name
-                                        + " is composed twice")
+                                "Composition %s: %s is composed twice"
+                                        .formatted(composition.name, name))
                         .at(composition);
             }
             // renaming: the concern is composed under other names for some of the names it declares
@@ -103,25 +98,22 @@ public final class ModelBuilder {
             for (Map.Entry<String, String> pair : renaming.entrySet()) {
                 if (!declared.contains(pair.getKey())) {
                     throw new SemanticException(
-                                    "Composition "
-                                            + composition.name
-                                            + ": "
-                                            + name
-                                            + " declares no '"
-                                            + pair.getKey()
-                                            + "' to rename (its names are "
-                                            + declared
-                                            + ")")
+                                    ("Composition %s: %s declares no '%s' to rename "
+                                                    + "(its names are %s)")
+                                            .formatted(
+                                                    composition.name,
+                                                    name,
+                                                    pair.getKey(),
+                                                    declared))
                             .at(composition);
                 }
                 if (pair.getValue().equals("N") || pair.getValue().equals("t")) {
                     throw new SemanticException(
-                                    "Composition "
-                                            + composition.name
-                                            + ": '"
-                                            + pair.getKey()
-                                            + "' cannot be renamed to the reserved name "
-                                            + pair.getValue())
+                                    "Composition %s: '%s' cannot be renamed to the reserved name %s"
+                                            .formatted(
+                                                    composition.name,
+                                                    pair.getKey(),
+                                                    pair.getValue()))
                             .at(composition);
                 }
             }
@@ -131,7 +123,8 @@ public final class ModelBuilder {
         try {
             composed = new ComposedModel(composition.name, members);
         } catch (IllegalArgumentException e) {
-            throw new SemanticException("Composition " + composition.name + ": " + e.getMessage())
+            throw new SemanticException(
+                            "Composition %s: %s".formatted(composition.name, e.getMessage()))
                     .at(composition);
         }
 
@@ -139,17 +132,15 @@ public final class ModelBuilder {
         List<Ast.Scenario> scenarios = script.entitiesOf(Ast.Scenario.class);
         if (scenarios.size() != 1) {
             throw new SemanticException(
-                    "a script must contain exactly one Scenario, found " + scenarios.size());
+                    "a script must contain exactly one Scenario, found %s"
+                            .formatted(scenarios.size()));
         }
         Ast.Scenario scenario = scenarios.get(0);
         if (!scenario.composition.equals(composition.name)) {
             throw new SemanticException(
-                            "Scenario "
-                                    + scenario.name
-                                    + " is on '"
-                                    + scenario.composition
-                                    + "' but the Composition is "
-                                    + composition.name)
+                            "Scenario %s is on '%s' but the Composition is %s"
+                                    .formatted(
+                                            scenario.name, scenario.composition, composition.name))
                     .at(scenario);
         }
 
@@ -161,7 +152,7 @@ public final class ModelBuilder {
         for (Ast.Visualization visualization : script.entitiesOf(Ast.Visualization.class)) {
             if (visualizations.put(visualization.name, visualization.arguments) != null) {
                 throw new SemanticException(
-                                "Visualization " + visualization.name + " is defined twice")
+                                "Visualization %s is defined twice".formatted(visualization.name))
                         .at(visualization);
             }
             Ast.Literal target = visualization.arguments.get("for");
@@ -174,11 +165,8 @@ public final class ModelBuilder {
                 }
                 if (!found) {
                     throw new SemanticException(
-                                    "Visualization "
-                                            + visualization.name
-                                            + " is for unknown Simulation '"
-                                            + target.string
-                                            + "'")
+                                    "Visualization %s is for unknown Simulation '%s'"
+                                            .formatted(visualization.name, target.string))
                             .at(visualization);
                 }
             }
@@ -210,16 +198,16 @@ public final class ModelBuilder {
                 && !topology.direction.equals("oneWay")
                 && !topology.direction.equals("twoWay")) {
             throw new SemanticException(
-                            where
-                                    + ": topology direction must be oneWay or twoWay, not "
-                                    + topology.direction)
+                            "%s: topology direction must be oneWay or twoWay, not %s"
+                                    .formatted(where, topology.direction))
                     .at(topology);
         }
         double[][] matrix = new double[size][size];
         switch (topology.kind) {
             case "ring":
                 if (size < 2) {
-                    throw new SemanticException(where + ": a ring needs at least two values")
+                    throw new SemanticException(
+                                    "%s: a ring needs at least two values".formatted(where))
                             .at(topology);
                 }
                 for (int i = 0; i < size; i++) {
@@ -242,10 +230,8 @@ public final class ModelBuilder {
                 break;
             default:
                 throw new SemanticException(
-                                where
-                                        + ": unknown topology '"
-                                        + topology.kind
-                                        + "' (ring, line, complete)")
+                                "%s: unknown topology '%s' (ring, line, complete)"
+                                        .formatted(where, topology.kind))
                         .at(topology);
         }
         if (!topology.oneWay()) {
@@ -263,25 +249,22 @@ public final class ModelBuilder {
     private static Concern concern(Ast.KModel kmodel) {
         String where = "KModel " + kmodel.name;
         if (kmodel.entry != null && kmodel.attribute == null) {
-            throw new SemanticException(where + ": entry without attribute").at(kmodel);
+            throw new SemanticException("%s: entry without attribute".formatted(where)).at(kmodel);
         }
         if (kmodel.inherited && kmodel.attribute == null) {
-            throw new SemanticException(where + ": inherited without attribute").at(kmodel);
+            throw new SemanticException("%s: inherited without attribute".formatted(where))
+                    .at(kmodel);
         }
         if (kmodel.inherited && kmodel.entry != null) {
             throw new SemanticException(
-                            where
-                                    + ": an attribute is either inherited or has an entry value,"
-                                    + " not both")
+                            "%s: an attribute is either inherited or has an entry value, not both"
+                                    .formatted(where))
                     .at(kmodel);
         }
         if (kmodel.entry != null && !kmodel.attribute.values.contains(kmodel.entry)) {
             throw new SemanticException(
-                            where
-                                    + ": entry value "
-                                    + kmodel.entry
-                                    + " is not a value of "
-                                    + kmodel.attribute.name)
+                            "%s: entry value %s is not a value of %s"
+                                    .formatted(where, kmodel.entry, kmodel.attribute.name))
                     .at(kmodel);
         }
         Attribute attribute =
@@ -299,14 +282,13 @@ public final class ModelBuilder {
         for (Ast.Equation equation : kmodel.equations) {
             if (!values.contains(equation.compartment)) {
                 throw new SemanticException(
-                                where
-                                        + ": equation for "
-                                        + equation.compartment
-                                        + ", which is not a value of its attribute")
+                                "%s: equation for %s, which is not a value of its attribute"
+                                        .formatted(where, equation.compartment))
                         .at(equation);
             }
             if (equations.put(equation.compartment, equation.rhs) != null) {
-                throw new SemanticException(where + ": two equations for " + equation.compartment)
+                throw new SemanticException(
+                                "%s: two equations for %s".formatted(where, equation.compartment))
                         .at(equation);
             }
         }
@@ -318,10 +300,8 @@ public final class ModelBuilder {
             String target = transition.target.equals(OUTSIDE) ? null : transition.target;
             if (target != null && !values.contains(target)) {
                 throw new SemanticException(
-                                where
-                                        + ": transition to "
-                                        + target
-                                        + ", which is not a value of its attribute")
+                                "%s: transition to %s, which is not a value of its attribute"
+                                        .formatted(where, target))
                         .at(transition);
             }
             List<String> sources = new ArrayList<>();
@@ -333,15 +313,14 @@ public final class ModelBuilder {
                 sources.add(transition.source);
             } else {
                 throw new SemanticException(
-                                where
-                                        + ": transition from "
-                                        + transition.source
-                                        + ", which is not a value of its attribute")
+                                "%s: transition from %s, which is not a value of its attribute"
+                                        .formatted(where, transition.source))
                         .at(transition);
             }
             for (String source : sources) {
                 if (source == null && target == null) {
-                    throw new SemanticException(where + ": transition from Empty to Empty")
+                    throw new SemanticException(
+                                    "%s: transition from Empty to Empty".formatted(where))
                             .at(transition);
                 }
                 transitions.add(new Concern.LocalTransition(source, transition.rate, target));
@@ -350,11 +329,12 @@ public final class ModelBuilder {
         double[][] matrix = kmodel.connectionMatrix;
         if (kmodel.topology != null) {
             if (matrix != null) {
-                throw new SemanticException(where + ": connectionMatrix and topology are exclusive")
+                throw new SemanticException(
+                                "%s: connectionMatrix and topology are exclusive".formatted(where))
                         .at(kmodel.topology);
             }
             if (attribute == null) {
-                throw new SemanticException(where + ": topology without attribute")
+                throw new SemanticException("%s: topology without attribute".formatted(where))
                         .at(kmodel.topology);
             }
             matrix = topologyMatrix(kmodel.topology, attribute.values.size(), where);
@@ -362,32 +342,23 @@ public final class ModelBuilder {
         if (matrix != null) {
             String clause = kmodel.topology != null ? "topology" : "connectionMatrix";
             if (attribute == null) {
-                throw new SemanticException(where + ": " + clause + " without attribute");
+                throw new SemanticException("%s: %s without attribute".formatted(where, clause));
             }
             if (kmodel.transitionRate == null) {
-                throw new SemanticException(where + ": " + clause + " needs a transitionRate");
+                throw new SemanticException(
+                        "%s: %s needs a transitionRate".formatted(where, clause));
             }
             int size = attribute.values.size();
             if (matrix.length != size) {
                 throw new SemanticException(
-                        where
-                                + ": connectionMatrix has "
-                                + matrix.length
-                                + " rows for "
-                                + size
-                                + " values");
+                        "%s: connectionMatrix has %s rows for %s values"
+                                .formatted(where, matrix.length, size));
             }
             for (int i = 0; i < size; i++) {
                 if (matrix[i].length != size) {
                     throw new SemanticException(
-                            where
-                                    + ": connectionMatrix row "
-                                    + (i + 1)
-                                    + " has "
-                                    + matrix[i].length
-                                    + " entries for "
-                                    + size
-                                    + " values");
+                            "%s: connectionMatrix row %s has %s entries for %s values"
+                                    .formatted(where, i + 1, matrix[i].length, size));
                 }
                 for (int j = 0; j < size; j++) {
                     double weight = matrix[i][j];
@@ -408,9 +379,8 @@ public final class ModelBuilder {
         }
         if (!equations.isEmpty() && !transitions.isEmpty()) {
             throw new SemanticException(
-                    where
-                            + ": a concern is defined either by equations or by transitions, not"
-                            + " both");
+                    "%s: a concern is defined either by equations or by transitions, not both"
+                            .formatted(where));
         }
         if (!equations.isEmpty()) {
             // Under the hypotheses of the meta-model, equations in flow form denote transitions.
@@ -449,28 +419,22 @@ public final class ModelBuilder {
             for (String attribute : summedAttributes(e)) {
                 if (concern.attribute == null || !concern.attribute.name.equals(attribute)) {
                     throw new SemanticException(
-                            where
-                                    + " sums over '"
-                                    + attribute
-                                    + "', which is not its attribute: a concern must not depend on"
-                                    + " another one");
+                            ("%s sums over '%s', which is not its attribute: "
+                                            + "a concern must not depend on another one")
+                                    .formatted(where, attribute));
                 }
             }
             for (Ast.Indexed name : names(e)) {
                 if (!allowed.contains(name.base)) {
                     throw new SemanticException(
-                            where
-                                    + " uses '"
-                                    + name.base
-                                    + "', which it does not declare: a concern must not depend on"
-                                    + " another one");
+                            ("%s uses '%s', which it does not declare: "
+                                            + "a concern must not depend on another one")
+                                    .formatted(where, name.base));
                 }
                 if (name.hasIndices()) {
                     throw new SemanticException(
-                            where
-                                    + " uses the indexed name '"
-                                    + name
-                                    + "': heterogeneities belong to scenarios");
+                            "%s uses the indexed name '%s': heterogeneities belong to scenarios"
+                                    .formatted(where, name));
                 }
             }
         }
@@ -596,22 +560,17 @@ public final class ModelBuilder {
             for (Ast.Binding binding : scenario.bindings) {
                 if (binding.variable.length() != 1) {
                     throw new SemanticException(
-                            where
-                                    + ": variable '"
-                                    + binding.variable
-                                    + "' must be a single letter");
+                            "%s: variable '%s' must be a single letter"
+                                    .formatted(where, binding.variable));
                 }
                 if (composed.attribute(binding.attribute) == null) {
                     throw new SemanticException(
-                            where
-                                    + ": variable "
-                                    + binding.variable
-                                    + " ranges over unknown attribute "
-                                    + binding.attribute);
+                            "%s: variable %s ranges over unknown attribute %s"
+                                    .formatted(where, binding.variable, binding.attribute));
                 }
                 if (variables.put(binding.variable, binding.attribute) != null) {
                     throw new SemanticException(
-                            where + ": variable " + binding.variable + " is bound twice");
+                            "%s: variable %s is bound twice".formatted(where, binding.variable));
                 }
             }
             // concern defaults first, so that scenario assignments override them
@@ -682,12 +641,11 @@ public final class ModelBuilder {
                 List<String> cycle = new ArrayList<>(path.subList(start, path.size()));
                 cycle.add(parameter);
                 throw new SemanticException(
-                        where
-                                + ": the formulas of "
-                                + String.join(", ", path.subList(start, path.size()))
-                                + " depend on each other ("
-                                + String.join(" -> ", cycle)
-                                + ")");
+                        "%s: the formulas of %s depend on each other (%s)"
+                                .formatted(
+                                        where,
+                                        String.join(", ", path.subList(start, path.size())),
+                                        String.join(" -> ", cycle)));
             }
             path.add(parameter);
             for (String dependency : dependencies.get(parameter)) {
@@ -704,24 +662,18 @@ public final class ModelBuilder {
             } else if (composed.attributeOfValue(base) != null) {
                 if (!(assignment instanceof Ast.ValueAssignment)) {
                     throw new SemanticException(
-                            where
-                                    + ": compartment "
-                                    + assignment.target
-                                    + " cannot be given a formula");
+                            "%s: compartment %s cannot be given a formula"
+                                    .formatted(where, assignment.target));
                 }
                 assignCompartment((Ast.ValueAssignment) assignment);
             } else if (base.equals("N")) {
                 throw new SemanticException(
-                        where
-                                + ": N is not assignable, it denotes the cardinality of the"
-                                + " population");
+                        "%s: N is not assignable, it denotes the cardinality of the population"
+                                .formatted(where));
             } else {
                 throw new SemanticException(
-                        where
-                                + ": '"
-                                + base
-                                + "' is neither a parameter nor a compartment of "
-                                + composed.name);
+                        "%s: '%s' is neither a parameter nor a compartment of %s"
+                                .formatted(where, base, composed.name));
             }
         }
 
@@ -739,33 +691,26 @@ public final class ModelBuilder {
                     }
                 } else if (composed.attributeOfValue(token) != null) {
                     throw new SemanticException(
-                            where
-                                    + ": "
-                                    + assignment.target
-                                    + ": a parameter cannot be indexed by the value '"
-                                    + token
-                                    + "'; index it by the attribute "
-                                    + composed.attributeOfValue(token).name
-                                    + " and give one value per attribute value");
+                            ("%s: %s: a parameter cannot be indexed by the value '%s'; "
+                                            + "index it by the attribute %s "
+                                            + "and give one value per attribute value")
+                                    .formatted(
+                                            where,
+                                            assignment.target,
+                                            token,
+                                            composed.attributeOfValue(token).name));
                 } else {
                     throw new SemanticException(
-                            where
-                                    + ": "
-                                    + assignment.target
-                                    + ": '"
-                                    + token
-                                    + "' is neither an attribute nor bound variables");
+                            "%s: %s: '%s' is neither an attribute nor bound variables"
+                                    .formatted(where, assignment.target, token));
                 }
             }
             if (assignment instanceof Ast.FormulaAssignment) {
                 for (ParameterValue.IndexSpec spec : specs) {
                     if (spec.variable == null) {
                         throw new SemanticException(
-                                where
-                                        + ": "
-                                        + assignment.target
-                                        + ": a formula is indexed by variables, not by attribute"
-                                        + " names");
+                                "%s: %s: a formula is indexed by variables, not by attribute names"
+                                        .formatted(where, assignment.target));
                     }
                 }
                 parameters.put(
@@ -778,10 +723,8 @@ public final class ModelBuilder {
             if (specs.isEmpty()) {
                 if (!value.isScalar()) {
                     throw new SemanticException(
-                            where
-                                    + ": "
-                                    + assignment.target
-                                    + " is not indexed but is given an array");
+                            "%s: %s is not indexed but is given an array"
+                                    .formatted(where, assignment.target));
                 }
                 parameters.put(assignment.target.base, new ParameterValue.Constant(value.scalar));
                 return;
@@ -811,32 +754,26 @@ public final class ModelBuilder {
             if (depth == domains.size()) {
                 if (!value.isScalar()) {
                     throw new SemanticException(
-                            where + ": " + target + ": too many nesting levels for its indices");
+                            "%s: %s: too many nesting levels for its indices"
+                                    .formatted(where, target));
                 }
                 return;
             }
             Attribute domain = domains.get(depth);
             if (value.isScalar()) {
                 throw new SemanticException(
-                        where
-                                + ": "
-                                + target
-                                + ": expected "
-                                + domain.values.size()
-                                + " values for "
-                                + domain.name);
+                        "%s: %s: expected %s values for %s"
+                                .formatted(where, target, domain.values.size(), domain.name));
             }
             if (value.elements.size() != domain.values.size()) {
                 throw new SemanticException(
-                        where
-                                + ": "
-                                + target
-                                + ": "
-                                + value.elements.size()
-                                + " values given for the "
-                                + domain.values.size()
-                                + " values of "
-                                + domain.name);
+                        "%s: %s: %s values given for the %s values of %s"
+                                .formatted(
+                                        where,
+                                        target,
+                                        value.elements.size(),
+                                        domain.values.size(),
+                                        domain.name));
             }
             for (Ast.NumberArray element : value.elements) {
                 checkShape(element, domains, depth + 1, target);
@@ -856,29 +793,23 @@ public final class ModelBuilder {
                 if (byName != null) {
                     if (fixed.containsKey(token) || dimensions.contains(byName)) {
                         throw new SemanticException(
-                                where + ": " + assignment.target + " mentions " + token + " twice");
+                                "%s: %s mentions %s twice"
+                                        .formatted(where, assignment.target, token));
                     }
                     dimensions.add(byName);
                 } else if (byValue != null) {
                     if (fixed.containsKey(byValue.name) || dimensions.contains(byValue)) {
                         throw new SemanticException(
-                                where
-                                        + ": "
-                                        + assignment.target
-                                        + " mentions "
-                                        + byValue.name
-                                        + " twice");
+                                "%s: %s mentions %s twice"
+                                        .formatted(where, assignment.target, byValue.name));
                     }
                     fixed.put(byValue.name, token);
                 } else {
                     throw new SemanticException(
-                            where
-                                    + ": "
-                                    + assignment.target
-                                    + ": '"
-                                    + token
-                                    + "' is neither an attribute nor a value"
-                                    + " (variables are not allowed in compartment assignments)");
+                            ("%s: %s: '%s' is neither an attribute nor a value "
+                                            + "(variables are not allowed "
+                                            + "in compartment assignments)")
+                                    .formatted(where, assignment.target, token));
                 }
             }
             checkShape(assignment.value, dimensions, 0, assignment.target.toString());
@@ -891,18 +822,17 @@ public final class ModelBuilder {
                         && !dimensions.contains(attribute)
                         && nonzero(assignment.value)) {
                     warnings.add(
-                            where
-                                    + ": "
-                                    + assignment.target
-                                    + " is spread evenly over the values of "
-                                    + attribute.name
-                                    + ", whose states are acquired (entry value "
-                                    + attribute.entry
-                                    + "): index it with "
-                                    + attribute.entry
-                                    + " or with "
-                                    + attribute.name
-                                    + " to say where the initial population is");
+                            ("%s: %s is spread evenly over the values of %s, "
+                                            + "whose states are acquired (entry value %s): "
+                                            + "index it with %s or with %s "
+                                            + "to say where the initial population is")
+                                    .formatted(
+                                            where,
+                                            assignment.target,
+                                            attribute.name,
+                                            attribute.entry,
+                                            attribute.entry,
+                                            attribute.name));
                 }
             }
             spread(assignment.value, dimensions, 0, fixed, assignment.target.toString());
@@ -937,7 +867,8 @@ public final class ModelBuilder {
             }
             List<Compartment> designated = composed.matching(constraints);
             if (designated.isEmpty()) {
-                throw new SemanticException(where + ": " + target + " designates no compartment");
+                throw new SemanticException(
+                        "%s: %s designates no compartment".formatted(where, target));
             }
             double each = value.scalar / designated.size();
             for (Compartment compartment : designated) {

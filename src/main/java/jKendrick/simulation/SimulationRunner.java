@@ -93,9 +93,9 @@ public final class SimulationRunner {
                     return new TauLeapSolver(runs, seed, substeps);
                 default:
                     throw new IllegalArgumentException(
-                            "Simulation: unknown solver '"
-                                    + solver
-                                    + "' (rungeKutta, gillespie, nextReaction, tauLeap)");
+                            ("Simulation: unknown solver '%s' "
+                                            + "(rungeKutta, gillespie, nextReaction, tauLeap)")
+                                    .formatted(solver));
             }
         }
 
@@ -111,7 +111,7 @@ public final class SimulationRunner {
             if (literal.identifier != null) {
                 return literal.identifier;
             }
-            throw new IllegalArgumentException("Simulation: '" + key + ":' expects a string");
+            throw new IllegalArgumentException("Simulation: '%s:' expects a string".formatted(key));
         }
 
         private static double number(
@@ -121,7 +121,8 @@ public final class SimulationRunner {
                 return defaultValue;
             }
             if (literal.number == null) {
-                throw new IllegalArgumentException("Simulation: '" + key + ":' expects a number");
+                throw new IllegalArgumentException(
+                        "Simulation: '%s:' expects a number".formatted(key));
             }
             return literal.number;
         }

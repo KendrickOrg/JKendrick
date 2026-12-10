@@ -71,7 +71,7 @@ public final class VisualizationSpec {
         String plot = string(arguments, "plot", "diagram");
         if (!plot.equals("diagram")) {
             throw new IllegalArgumentException(
-                    "Visualization: unknown plot kind '" + plot + "' (diagram)");
+                    "Visualization: unknown plot kind '%s' (diagram)".formatted(plot));
         }
         List<Ast.Indexed> data = new ArrayList<>();
         Ast.Literal dataArgument = arguments.get("data");
@@ -124,7 +124,7 @@ public final class VisualizationSpec {
         if (literal.identifier != null) {
             return literal.identifier;
         }
-        throw new IllegalArgumentException("Visualization: '" + key + ":' expects a string");
+        throw new IllegalArgumentException("Visualization: '%s:' expects a string".formatted(key));
     }
 
     /** The series to plot: label -> values at the trajectory's times, in a stable order. */
@@ -144,12 +144,8 @@ public final class VisualizationSpec {
         if (!legends.isEmpty()) {
             if (legends.size() != all.size()) {
                 throw new IllegalArgumentException(
-                        "Visualization: "
-                                + legends.size()
-                                + " legends for "
-                                + all.size()
-                                + " series "
-                                + all.keySet());
+                        "Visualization: %s legends for %s series %s"
+                                .formatted(legends.size(), all.size(), all.keySet()));
             }
             Map<String, double[]> renamed = new LinkedHashMap<>();
             int i = 0;
@@ -172,7 +168,7 @@ public final class VisualizationSpec {
         Attribute own = composed.attributeOfValue(name.base);
         if (own == null) {
             throw new IllegalArgumentException(
-                    "Visualization: '" + name + "' does not start with an attribute value");
+                    "Visualization: '%s' does not start with an attribute value".formatted(name));
         }
         List<String> groupBy = new ArrayList<>();
         Map<String, String> fixed = new LinkedHashMap<>(); // attribute -> value
@@ -184,11 +180,8 @@ public final class VisualizationSpec {
                 fixed.put(composed.attributeOfValue(token).name, token);
             } else {
                 throw new IllegalArgumentException(
-                        "Visualization: '"
-                                + name
-                                + "': "
-                                + token
-                                + " is neither an attribute nor a value");
+                        "Visualization: '%s': %s is neither an attribute nor a value"
+                                .formatted(name, token));
             }
         }
         Map<String, double[]> out = new LinkedHashMap<>();

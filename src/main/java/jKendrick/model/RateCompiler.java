@@ -88,7 +88,8 @@ public final class RateCompiler {
                             case '/':
                                 return (t, state) -> left.eval(t, state) / right.eval(t, state);
                             default:
-                                throw new IllegalStateException("operator " + e.operator);
+                                throw new IllegalStateException(
+                                        "operator %s".formatted(e.operator));
                         }
                     }
 
@@ -123,7 +124,8 @@ public final class RateCompiler {
                                 return (t, state) ->
                                         Math.pow(first.eval(t, state), second.eval(t, state));
                             default:
-                                throw new IllegalStateException("unknown function " + e.function);
+                                throw new IllegalStateException(
+                                        "unknown function %s".formatted(e.function));
                         }
                     }
 
@@ -132,7 +134,7 @@ public final class RateCompiler {
                         Attribute attribute = context.groundModel.composed.attribute(e.attribute);
                         if (attribute == null) {
                             throw new IllegalStateException(
-                                    "sum over unknown attribute " + e.attribute);
+                                    "sum over unknown attribute %s".formatted(e.attribute));
                         }
                         List<Compiled> terms = new ArrayList<>();
                         double constant = 0;
@@ -171,7 +173,7 @@ public final class RateCompiler {
             case '/':
                 return left / right;
             default:
-                throw new IllegalStateException("operator " + op);
+                throw new IllegalStateException("operator %s".formatted(op));
         }
     }
 
@@ -185,7 +187,7 @@ public final class RateCompiler {
             ParameterValue value = context.groundModel.parameters.get(name.base);
             if (value == null) {
                 throw new IllegalStateException(
-                        "parameter " + name.base + " has no value in the scenario");
+                        "parameter %s has no value in the scenario".formatted(name.base));
             }
             return value.compile(Evaluator.indexValues(name, context), context, reads);
         }
@@ -202,7 +204,7 @@ public final class RateCompiler {
             return cardinality(
                     Evaluator.constraints(constraints, name, context, false), composed, reads);
         }
-        throw new IllegalStateException("unknown name " + name);
+        throw new IllegalStateException("unknown name %s".formatted(name));
     }
 
     /** The sum of the state over the compartments matching the constraints. */

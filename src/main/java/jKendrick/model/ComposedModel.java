@@ -49,7 +49,8 @@ public final class ComposedModel {
             if (concern.attribute != null) {
                 if (attributeByName.containsKey(concern.attribute.name)) {
                     throw new IllegalArgumentException(
-                            "attribute " + concern.attribute.name + " is declared by two concerns");
+                            "attribute %s is declared by two concerns"
+                                    .formatted(concern.attribute.name));
                 }
                 declare(declared, concern.attribute.name, "the attribute of " + concern.name);
                 concernAttributes.add(concern.attribute);
@@ -58,12 +59,11 @@ public final class ComposedModel {
                 for (String value : concern.attribute.values) {
                     if (attributeByValue.containsKey(value)) {
                         throw new IllegalArgumentException(
-                                "value "
-                                        + value
-                                        + " belongs to attributes "
-                                        + attributeByValue.get(value).name
-                                        + " and "
-                                        + concern.attribute.name);
+                                "value %s belongs to attributes %s and %s"
+                                        .formatted(
+                                                value,
+                                                attributeByValue.get(value).name,
+                                                concern.attribute.name));
                     }
                     declare(
                             declared,
@@ -79,14 +79,10 @@ public final class ComposedModel {
                 Concern other = concernByParameter.putIfAbsent(parameter, concern);
                 if (other != null) {
                     throw new IllegalArgumentException(
-                            "parameter "
-                                    + parameter
-                                    + " is declared by both "
-                                    + other.name
-                                    + " and "
-                                    + concern.name
-                                    + ": a parameter belongs to one concern; bind the two to the"
-                                    + " same value in the scenario");
+                            ("parameter %s is declared by both %s and %s: "
+                                            + "a parameter belongs to one concern; "
+                                            + "bind the two to the same value in the scenario")
+                                    .formatted(parameter, other.name, concern.name));
                 }
                 declare(declared, parameter, "a parameter of " + concern.name);
             }
@@ -131,21 +127,19 @@ public final class ComposedModel {
                     continue;
                 }
                 result.add(
-                        "the inflows of "
-                                + concern.name
-                                + " ("
-                                + String.join(", ", inflows)
-                                + ") are replicated over the values of "
-                                + other.attribute.name
-                                + ", which "
-                                + other.name
-                                + " declares neither inherited nor with an entry value:"
-                                + " declare inherited in "
-                                + other.name
-                                + " if its values are inherited, or entry: #(value) in "
-                                + other.name
-                                + " if they are"
-                                + " acquired during life");
+                        ("the inflows of %s (%s) are replicated over the values of %s, "
+                                        + "which %s declares neither inherited "
+                                        + "nor with an entry value: "
+                                        + "declare inherited in %s if its values are inherited, "
+                                        + "or entry: #(value) in %s "
+                                        + "if they are acquired during life")
+                                .formatted(
+                                        concern.name,
+                                        String.join(", ", inflows),
+                                        other.attribute.name,
+                                        other.name,
+                                        other.name,
+                                        other.name));
             }
         }
         return result;
@@ -159,14 +153,9 @@ public final class ComposedModel {
         String before = declared.putIfAbsent(name, what);
         if (before != null) {
             throw new IllegalArgumentException(
-                    "name "
-                            + name
-                            + " is "
-                            + what
-                            + " and "
-                            + before
-                            + ": a name belongs to one concern and one category (attribute, value"
-                            + " or parameter), and N and t are reserved");
+                    ("name %s is %s and %s: a name belongs to one concern and one category "
+                                    + "(attribute, value or parameter), and N and t are reserved")
+                            .formatted(name, what, before));
         }
     }
 
@@ -186,7 +175,7 @@ public final class ComposedModel {
     public int indexOf(Compartment c) {
         Integer position = index.get(c);
         if (position == null) {
-            throw new IllegalArgumentException("unknown compartment " + c);
+            throw new IllegalArgumentException("unknown compartment %s".formatted(c));
         }
         return position;
     }

@@ -24,11 +24,10 @@ public final class GillespieSolver extends StochasticSolver {
         int[] timed = model.timeDependent();
         if (timed.length > 0) {
             throw new IllegalStateException(
-                    "the rate of "
-                            + model.transitions().get(timed[0])
-                            + " reads the time: "
-                            + "Gillespie's direct method holds the rates constant between events; "
-                            + "use the nextReaction solver, which integrates them");
+                    ("the rate of %s reads the time: Gillespie's direct method "
+                                    + "holds the rates constant between events; "
+                                    + "use the nextReaction solver, which integrates them")
+                            .formatted(model.transitions().get(timed[0])));
         }
         double[] times = Solver.grid(from, to, step);
         List<ComposedModel.Transition> transitions = model.transitions();

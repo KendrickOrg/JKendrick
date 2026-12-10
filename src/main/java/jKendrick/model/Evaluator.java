@@ -60,7 +60,8 @@ public final class Evaluator {
                             case '/':
                                 return left / right;
                             default:
-                                throw new IllegalStateException("operator " + e.operator);
+                                throw new IllegalStateException(
+                                        "operator %s".formatted(e.operator));
                         }
                     }
 
@@ -90,7 +91,8 @@ public final class Evaluator {
                             case "pow":
                                 return Math.pow(arguments[0], arguments[1]);
                             default:
-                                throw new IllegalStateException("unknown function " + e.function);
+                                throw new IllegalStateException(
+                                        "unknown function %s".formatted(e.function));
                         }
                     }
 
@@ -99,7 +101,7 @@ public final class Evaluator {
                         Attribute attribute = context.groundModel.composed.attribute(e.attribute);
                         if (attribute == null) {
                             throw new IllegalStateException(
-                                    "sum over unknown attribute " + e.attribute);
+                                    "sum over unknown attribute %s".formatted(e.attribute));
                         }
                         double total = 0;
                         for (String value : attribute.values) {
@@ -121,7 +123,7 @@ public final class Evaluator {
             ParameterValue value = context.groundModel.parameters.get(name.base);
             if (value == null) {
                 throw new IllegalStateException(
-                        "parameter " + name.base + " has no value in the scenario");
+                        "parameter %s has no value in the scenario".formatted(name.base));
             }
             return value.at(indexValues(name, context), context);
         }
@@ -134,7 +136,7 @@ public final class Evaluator {
             constraints.put(attribute.name, name.base);
             return cardinality(constraints, name, context, false);
         }
-        throw new IllegalStateException("unknown name " + name);
+        throw new IllegalStateException("unknown name %s".formatted(name));
     }
 
     /** The attribute values a parameter reference supplies through its indices, in order. */
@@ -145,7 +147,7 @@ public final class Evaluator {
             if (composed.attribute(token) != null) {
                 if (context.current == null) {
                     throw new IllegalStateException(
-                            name + ": index " + token + " needs a compartment");
+                            "%s: index %s needs a compartment".formatted(name, token));
                 }
                 values.add(context.current.get(token));
             } else if (composed.attributeOfValue(token) != null) {
@@ -163,14 +165,13 @@ public final class Evaluator {
             String variable, String token, Ast.Indexed name, Context context) {
         if (context.groundModel.attributeOfVariable(variable) == null) {
             throw new IllegalStateException(
-                    name
-                            + ": '"
-                            + token
-                            + "' is neither an attribute, a value nor bound variables");
+                    "%s: '%s' is neither an attribute, a value nor bound variables"
+                            .formatted(name, token));
         }
         String value = context.variableValues.get(variable);
         if (value == null) {
-            throw new IllegalStateException(name + ": variable " + variable + " is not bound here");
+            throw new IllegalStateException(
+                    "%s: variable %s is not bound here".formatted(name, variable));
         }
         return value;
     }
@@ -185,7 +186,7 @@ public final class Evaluator {
             if (byName != null) {
                 if (context.current == null) {
                     throw new IllegalStateException(
-                            name + ": index " + token + " needs a compartment");
+                            "%s: index %s needs a compartment".formatted(name, token));
                 }
                 constraints.put(token, context.current.get(token));
             } else if (byValue != null) {
@@ -205,7 +206,8 @@ public final class Evaluator {
             String attribute = context.groundModel.attributeOfVariable(variable);
             if (result.containsKey(attribute)) {
                 throw new IllegalStateException(
-                        name + ": two variables of '" + token + "' range over " + attribute);
+                        "%s: two variables of '%s' range over %s"
+                                .formatted(name, token, attribute));
             }
             result.put(attribute, value);
         }
@@ -235,7 +237,8 @@ public final class Evaluator {
         } else {
             if (context.current == null) {
                 throw new IllegalStateException(
-                        name + " must be indexed outside a compartment's equation or transition");
+                        "%s must be indexed outside a compartment's equation or transition"
+                                .formatted(name));
             }
             String summedByN = null;
             if (isN) {
