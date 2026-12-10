@@ -172,3 +172,29 @@ KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma lambda);
 ### aConcernThatUsesAnIndexedNameIsRejected [load]
 KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
     transitions: #(S -- beta_k*I/N --> I. I -- gamma --> R).
+
+### aKModelErrorIsReportedBeforeAMissingComposition [load]
+KModel Bad attribute: #(x in (a b)); transitions: #(a -- r --> zz).
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+
+### aCompositionErrorIsReportedBeforeAMissingScenario [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SEIR'.
+
+### aScenarioOnAnotherCompositionIsReportedBeforeAVisualizationDefinedTwice [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'D'; beta: 0.5.
+Visualization V plot: 'diagram'.
+Visualization V plot: 'diagram'.
+
+### aVisualizationErrorIsReportedBeforeAnErrorInTheScenarioBody [load]
+KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
+    transitions: #(S -- beta*I/N --> I. I -- gamma --> R).
+Composition C model: 'SIR'.
+Scenario Sc on: 'C'; zeta: 1.
+Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 100; step: 1.
+Visualization V plot: 'diagram'; for: 'Sim2'.
