@@ -1,8 +1,8 @@
 The Scenario entity: its variable bindings, the cycles between parameter formulas, the assignments
 of parameters (index tokens, formulas, shapes of tables) and of compartments (index tokens, shapes,
 designated compartments), and the warning for an initial size spread over an attribute whose
-states are acquired (ModelBuilder.ScenarioBuilder). A warning is recorded only when the load
-succeeds: a later error hides it.
+states are acquired (ScenarioBuilder and InitialStateBuilder). A warning is recorded only when
+the load succeeds: a later error hides it.
 
 ### aVariableOfTwoLettersIsRejected [load]
 KModel SIR attribute: #(status in (S I R)); parameters: #(beta gamma);
