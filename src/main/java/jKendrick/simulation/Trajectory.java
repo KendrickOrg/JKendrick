@@ -12,14 +12,16 @@ import java.util.Map;
  * stochastic solver returns one trajectory per run.
  */
 public final class Trajectory {
-    public final GroundModel model;
+    /** The ground model this trajectory was computed from. */
+    public final GroundModel groundModel;
+
     public final double[] times;
 
     /** {@code states[i][c]}: cardinality of compartment c at times[i]. */
     public final double[][] states;
 
-    public Trajectory(GroundModel model, double[] times, double[][] states) {
-        this.model = model;
+    public Trajectory(GroundModel groundModel, double[] times, double[][] states) {
+        this.groundModel = groundModel;
         this.times = times;
         this.states = states;
     }
@@ -35,7 +37,7 @@ public final class Trajectory {
     /** The compartment names, in the model's order (column headers). */
     public List<String> labels() {
         List<String> labels = new ArrayList<>();
-        for (Compartment c : model.model.compartments) {
+        for (Compartment c : groundModel.composed.compartments) {
             labels.add(c.toString());
         }
         return labels;
@@ -48,7 +50,7 @@ public final class Trajectory {
      */
     public Map<String, double[]> aggregate(String... attributes) {
         Map<String, double[]> series = new LinkedHashMap<>();
-        List<Compartment> compartments = model.model.compartments;
+        List<Compartment> compartments = groundModel.composed.compartments;
         for (int c = 0; c < compartments.size(); c++) {
             StringBuilder key = new StringBuilder();
             for (String attribute : attributes) {

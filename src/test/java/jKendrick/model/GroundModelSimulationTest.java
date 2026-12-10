@@ -60,7 +60,7 @@ class GroundModelSimulationTest {
     static Map<String, Double> totals(GroundModel groundModel, double[] state) {
         Map<String, Double> totals = new TreeMap<>();
         for (int i = 0; i < state.length; i++) {
-            Compartment c = groundModel.model.compartments.get(i);
+            Compartment c = groundModel.composed.compartments.get(i);
             String key = c.get("status") + (c.get("species") == null ? "" : "_" + c.get("species"));
             totals.merge(key, state[i], Double::sum);
         }

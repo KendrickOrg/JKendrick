@@ -40,7 +40,7 @@ public abstract class StochasticSolver implements Solver {
 
     @Override
     public List<Trajectory> solve(GroundModel groundModel, double from, double to, double step) {
-        for (Concern concern : groundModel.model.concerns) {
+        for (Concern concern : groundModel.composed.concerns) {
             if (concern.definedByOdesOnly()) {
                 throw new IllegalStateException(
                         "stochastic simulation needs every concern to be given by transitions, or"
@@ -53,7 +53,7 @@ public abstract class StochasticSolver implements Solver {
         double[] initial = groundModel.initialState();
         for (int i = 0; i < initial.length; i++) {
             if (!(initial[i] >= 0) || initial[i] != Math.rint(initial[i])) {
-                Compartment compartment = groundModel.model.compartments.get(i);
+                Compartment compartment = groundModel.composed.compartments.get(i);
                 throw new IllegalStateException(
                         "stochastic simulation needs a nonnegative integer initial state; "
                                 + compartment

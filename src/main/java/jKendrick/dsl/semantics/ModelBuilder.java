@@ -315,7 +315,7 @@ public final class ModelBuilder {
         for (Ast.Transition transition : kmodel.transitions) {
             // 'Empty' is the outside (births and deaths); the attribute's name as a source
             // means every value
-            String target = transition.to.equals(OUTSIDE) ? null : transition.to;
+            String target = transition.target.equals(OUTSIDE) ? null : transition.target;
             if (target != null && !values.contains(target)) {
                 throw new SemanticException(
                                 where
@@ -325,17 +325,17 @@ public final class ModelBuilder {
                         .at(transition);
             }
             List<String> sources = new ArrayList<>();
-            if (transition.from.equals(OUTSIDE)) {
+            if (transition.source.equals(OUTSIDE)) {
                 sources.add(null);
-            } else if (attribute != null && transition.from.equals(attribute.name)) {
+            } else if (attribute != null && transition.source.equals(attribute.name)) {
                 sources.addAll(attribute.values);
-            } else if (values.contains(transition.from)) {
-                sources.add(transition.from);
+            } else if (values.contains(transition.source)) {
+                sources.add(transition.source);
             } else {
                 throw new SemanticException(
                                 where
                                         + ": transition from "
-                                        + transition.from
+                                        + transition.source
                                         + ", which is not a value of its attribute")
                         .at(transition);
             }
@@ -569,8 +569,8 @@ public final class ModelBuilder {
     // ------------------------------------------------------------------ scenario
 
     private static final class ScenarioBuilder {
-        private final ComposedModel model;
-        private final Ast.Scenario sc;
+        private final ComposedModel composed;
+        private final Ast.Scenario scenario;
         private final String where;
         private final Map<String, String> variables = new LinkedHashMap<>();
         private final Map<String, ParameterValue> parameters = new LinkedHashMap<>();
@@ -582,17 +582,17 @@ public final class ModelBuilder {
          */
         private final List<String> warnings = new ArrayList<>();
 
-        ScenarioBuilder(ComposedModel model, Ast.Scenario scenario) {
-            this.model = model;
-            this.sc = scenario;
+        ScenarioBuilder(ComposedModel composed, Ast.Scenario scenario) {
+            this.composed = composed;
+            this.scenario = scenario;
             this.where = "Scenario " + scenario.name;
-            this.state = new double[model.compartments.size()];
+            this.state = new double[composed.compartments.size()];
         }
 
         GroundModel build(
                 Map<String, Ast.Literal> simulationArguments,
                 Map<String, Map<String, Ast.Literal>> visualizations) {
-            for (Ast.Binding binding : sc.bindings) {
+            for (Ast.Binding binding : scenario.bindings) {
                 if (binding.variable.length() != 1) {
                     throw new SemanticException(
                             where
@@ -600,7 +600,7 @@ public final class ModelBuilder {
                                     + binding.variable
                                     + "' must be a single letter");
                 }
-                if (model.attribute(binding.attribute) == null) {
+                if (composed.attribute(binding.attribute) == null) {
                     throw new SemanticException(
                             where
                                     + ": variable "
@@ -614,7 +614,7 @@ public final class ModelBuilder {
                 }
             }
             // concern defaults first, so that scenario assignments override them
-            for (Concern concern : model.concerns) {
+            for (Concern concern : composed.concerns) {
                 for (Map.Entry<String, Ast.Expr> defaultFormula :
                         concern.parameterFormulas.entrySet()) {
                     parameters.put(
@@ -623,7 +623,7 @@ public final class ModelBuilder {
                                     Collections.emptyList(), defaultFormula.getValue(), concern));
                 }
             }
-            for (Ast.Assignment assignment : sc.assignments) {
+            for (Ast.Assignment assignment : scenario.assignments) {
                 try {
                     assign(assignment);
                 } catch (SemanticException e) {
@@ -632,8 +632,8 @@ public final class ModelBuilder {
             }
             checkFormulaCycles();
             return new GroundModel(
-                    sc.name,
-                    model,
+                    scenario.name,
+                    composed,
                     parameters,
                     variables,
                     state,
@@ -654,7 +654,7 @@ public final class ModelBuilder {
                 }
                 List<String> dependsOn = new ArrayList<>();
                 for (Ast.Indexed name :
-                        names(((ParameterValue.Formula) parameter.getValue()).expr)) {
+                        names(((ParameterValue.Formula) parameter.getValue()).expression)) {
                     if (parameters.get(name.base) instanceof ParameterValue.Formula
                             && !dependsOn.contains(name.base)) {
                         dependsOn.add(name.base);
@@ -698,9 +698,9 @@ public final class ModelBuilder {
 
         private void assign(Ast.Assignment assignment) {
             String base = assignment.target.base;
-            if (model.isParameter(base)) {
+            if (composed.isParameter(base)) {
                 assignParameter(assignment);
-            } else if (model.attributeOfValue(base) != null) {
+            } else if (composed.attributeOfValue(base) != null) {
                 if (!(assignment instanceof Ast.ValueAssignment)) {
                     throw new SemanticException(
                             where
@@ -720,7 +720,7 @@ public final class ModelBuilder {
                                 + ": '"
                                 + base
                                 + "' is neither a parameter nor a compartment of "
-                                + model.name);
+                                + composed.name);
             }
         }
 
@@ -729,14 +729,14 @@ public final class ModelBuilder {
         private void assignParameter(Ast.Assignment assignment) {
             List<ParameterValue.IndexSpec> specs = new ArrayList<>();
             for (String token : assignment.target.indices) {
-                if (model.attribute(token) != null) {
+                if (composed.attribute(token) != null) {
                     specs.add(new ParameterValue.IndexSpec(token, null));
                 } else if (isVariableRun(token)) {
                     for (char letter : token.toCharArray()) {
                         String variable = String.valueOf(letter);
                         specs.add(new ParameterValue.IndexSpec(variables.get(variable), variable));
                     }
-                } else if (model.attributeOfValue(token) != null) {
+                } else if (composed.attributeOfValue(token) != null) {
                     throw new SemanticException(
                             where
                                     + ": "
@@ -744,7 +744,7 @@ public final class ModelBuilder {
                                     + ": a parameter cannot be indexed by the value '"
                                     + token
                                     + "'; index it by the attribute "
-                                    + model.attributeOfValue(token).name
+                                    + composed.attributeOfValue(token).name
                                     + " and give one value per attribute value");
                 } else {
                     throw new SemanticException(
@@ -787,7 +787,7 @@ public final class ModelBuilder {
             }
             List<Attribute> domains = new ArrayList<>();
             for (ParameterValue.IndexSpec spec : specs) {
-                domains.add(model.attribute(spec.attribute));
+                domains.add(composed.attribute(spec.attribute));
             }
             checkShape(value, domains, 0, assignment.target.toString());
             parameters.put(assignment.target.base, new ParameterValue.Table(specs, domains, value));
@@ -845,13 +845,13 @@ public final class ModelBuilder {
         // ---- compartments
 
         private void assignCompartment(Ast.ValueAssignment assignment) {
-            Attribute own = model.attributeOfValue(assignment.target.base);
+            Attribute own = composed.attributeOfValue(assignment.target.base);
             Map<String, String> fixed = new LinkedHashMap<>();
             fixed.put(own.name, assignment.target.base);
             List<Attribute> dimensions = new ArrayList<>();
             for (String token : assignment.target.indices) {
-                Attribute byName = model.attribute(token);
-                Attribute byValue = model.attributeOfValue(token);
+                Attribute byName = composed.attribute(token);
+                Attribute byValue = composed.attributeOfValue(token);
                 if (byName != null) {
                     if (fixed.containsKey(token) || dimensions.contains(byName)) {
                         throw new SemanticException(
@@ -884,7 +884,7 @@ public final class ModelBuilder {
             // an initial size that neither fixes nor indexes an attribute with an entry value is
             // spread over all its values, newcomers' value included or not: the concern says its
             // states are acquired, so warn
-            for (Attribute attribute : model.attributes) {
+            for (Attribute attribute : composed.attributes) {
                 if (attribute.entry != null
                         && !fixed.containsKey(attribute.name)
                         && !dimensions.contains(attribute)
@@ -934,13 +934,13 @@ public final class ModelBuilder {
                 }
                 return;
             }
-            List<Compartment> designated = model.matching(constraints);
+            List<Compartment> designated = composed.matching(constraints);
             if (designated.isEmpty()) {
                 throw new SemanticException(where + ": " + target + " designates no compartment");
             }
             double each = value.scalar / designated.size();
             for (Compartment compartment : designated) {
-                state[model.indexOf(compartment)] = each;
+                state[composed.indexOf(compartment)] = each;
             }
         }
     }

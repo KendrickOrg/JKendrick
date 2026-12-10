@@ -129,7 +129,7 @@ public final class VisualizationSpec {
 
     /** The series to plot: label -> values at the trajectory's times, in a stable order. */
     public Map<String, double[]> series(Trajectory trajectory) {
-        ComposedModel composed = trajectory.model.model;
+        ComposedModel composed = trajectory.groundModel.composed;
         Map<String, double[]> all = new LinkedHashMap<>();
         if (data.isEmpty()) {
             Attribute first = composed.attributes.get(0);
@@ -168,7 +168,7 @@ public final class VisualizationSpec {
      * series to it (I_birds_zone: the infectious birds, one series per zone).
      */
     private static Map<String, double[]> seriesOf(Ast.Indexed name, Trajectory trajectory) {
-        ComposedModel composed = trajectory.model.model;
+        ComposedModel composed = trajectory.groundModel.composed;
         Attribute own = composed.attributeOfValue(name.base);
         if (own == null) {
             throw new IllegalArgumentException(

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  */
 class ValidationSetTest {
 
-    static final double EPS = 1e-12;
+    static final double TOLERANCE = 1e-12;
 
     static String sir(String extra) {
         return "KModel SIR\n"
@@ -39,7 +39,7 @@ class ValidationSetTest {
         for (int i = 0; i < pairs.length; i += 2) {
             wanted.put(pairs[i], pairs[i + 1]);
         }
-        for (Compartment c : groundModel.model.compartments) {
+        for (Compartment c : groundModel.composed.compartments) {
             boolean match = true;
             for (Map.Entry<String, String> entry : wanted.entrySet()) {
                 if (!entry.getValue().equals(c.get(entry.getKey()))) {
@@ -55,15 +55,16 @@ class ValidationSetTest {
 
     static double derivative(GroundModel groundModel, double[] state, String... pairs) {
         return groundModel
-                .derivatives(0, state)[groundModel.model.indexOf(compartment(groundModel, pairs))];
+                .derivatives(0, state)[
+                groundModel.composed.indexOf(compartment(groundModel, pairs))];
     }
 
     /** The transitions from one compartment to another with their rates in the state. */
     static List<Double> rates(
-            GroundModel groundModel, double[] state, Compartment from, Compartment to) {
+            GroundModel groundModel, double[] state, Compartment source, Compartment target) {
         List<Double> rates = new ArrayList<>();
         for (ComposedModel.Transition transition : groundModel.transitions()) {
-            if (from.equals(transition.from) && to.equals(transition.to)) {
+            if (source.equals(transition.source) && target.equals(transition.target)) {
                 rates.add(groundModel.rate(transition, 0, state));
             }
         }
@@ -81,8 +82,10 @@ class ValidationSetTest {
                                     + " S_species: #(100 100); I_species: #(10 20).\n"));
         double[] state = groundModel.initialState();
         // dR/dt = gamma_species * I_species: 0.25 * 10 and 0.1 * 20
-        assertEquals(2.5, derivative(groundModel, state, "status", "R", "species", "humans"), EPS);
-        assertEquals(2.0, derivative(groundModel, state, "status", "R", "species", "birds"), EPS);
+        assertEquals(
+                2.5, derivative(groundModel, state, "status", "R", "species", "humans"), TOLERANCE);
+        assertEquals(
+                2.0, derivative(groundModel, state, "status", "R", "species", "birds"), TOLERANCE);
         // one I -> R transition per species, with the species' rate
         assertEquals(
                 List.of(0.25),
@@ -118,11 +121,11 @@ class ValidationSetTest {
         assertEquals(
                 -0.06 * 90,
                 derivative(groundModel, state, "status", "S", "species", "humans"),
-                EPS);
+                TOLERANCE);
         assertEquals(
                 -0.05 * 180,
                 derivative(groundModel, state, "status", "S", "species", "birds"),
-                EPS);
+                TOLERANCE);
         List<Double> rates =
                 rates(
                         groundModel,
@@ -130,7 +133,7 @@ class ValidationSetTest {
                         compartment(groundModel, "status", "S", "species", "humans"),
                         compartment(groundModel, "status", "I", "species", "humans"));
         assertEquals(1, rates.size());
-        assertEquals(0.06, rates.get(0), EPS);
+        assertEquals(0.06, rates.get(0), TOLERANCE);
     }
 
     @Test
@@ -156,33 +159,33 @@ class ValidationSetTest {
         assertEquals(
                 10.0 - 8.0,
                 derivative(groundModel, state, "status", "S", "zone", "a", "isolation", "free"),
-                EPS);
+                TOLERANCE);
         assertEquals(
                 -2.0,
                 derivative(groundModel, state, "status", "S", "zone", "a", "isolation", "isolated"),
-                EPS);
+                TOLERANCE);
         // zone b: births 5, deaths 4 and 1
         assertEquals(
                 5.0 - 4.0,
                 derivative(groundModel, state, "status", "S", "zone", "b", "isolation", "free"),
-                EPS);
+                TOLERANCE);
         assertEquals(
                 -1.0,
                 derivative(groundModel, state, "status", "S", "zone", "b", "isolation", "isolated"),
-                EPS);
+                TOLERANCE);
         // the population of each zone is conserved: births equal deaths
         double changeA = 0;
         double changeB = 0;
         double[] derivatives = groundModel.derivatives(0, state);
-        for (Compartment c : groundModel.model.compartments) {
+        for (Compartment c : groundModel.composed.compartments) {
             if (c.get("zone").equals("a")) {
-                changeA += derivatives[groundModel.model.indexOf(c)];
+                changeA += derivatives[groundModel.composed.indexOf(c)];
             } else {
-                changeB += derivatives[groundModel.model.indexOf(c)];
+                changeB += derivatives[groundModel.composed.indexOf(c)];
             }
         }
-        assertEquals(0.0, changeA, EPS);
-        assertEquals(0.0, changeB, EPS);
+        assertEquals(0.0, changeA, TOLERANCE);
+        assertEquals(0.0, changeB, TOLERANCE);
     }
 
     @Test
@@ -208,8 +211,8 @@ class ValidationSetTest {
                         state,
                         compartment(groundModel, "status", "S"),
                         compartment(groundModel, "status", "I")));
-        assertEquals(-0.07 * 90, derivative(groundModel, state, "status", "S"), EPS);
-        assertEquals(0.07 * 90, derivative(groundModel, state, "status", "I"), EPS);
+        assertEquals(-0.07 * 90, derivative(groundModel, state, "status", "S"), TOLERANCE);
+        assertEquals(0.07 * 90, derivative(groundModel, state, "status", "I"), TOLERANCE);
     }
 
     @Test
@@ -233,7 +236,7 @@ class ValidationSetTest {
                         state,
                         compartment(groundModel, "status", "S"),
                         compartment(groundModel, "status", "I")));
-        assertEquals(-0.07 * 90, derivative(groundModel, state, "status", "S"), EPS);
+        assertEquals(-0.07 * 90, derivative(groundModel, state, "status", "S"), TOLERANCE);
     }
 
     /**
@@ -265,18 +268,18 @@ class ValidationSetTest {
                 Kendrick.load(
                         sir(zones + "Composition C model: 'Zones'; model: 'SIR'.\n" + scenario));
         List<String> attributes = new ArrayList<>();
-        for (Attribute attribute : groundModel1.model.attributes) {
+        for (Attribute attribute : groundModel1.composed.attributes) {
             attributes.add(attribute.name);
         }
         java.util.Collections.sort(attributes);
         // the compartments are a permutation of each other
         Map<String, Integer> index1 = new TreeMap<>();
         Map<String, Integer> index2 = new TreeMap<>();
-        for (Compartment c : groundModel1.model.compartments) {
-            index1.put(key(c, attributes), groundModel1.model.indexOf(c));
+        for (Compartment c : groundModel1.composed.compartments) {
+            index1.put(key(c, attributes), groundModel1.composed.indexOf(c));
         }
-        for (Compartment c : groundModel2.model.compartments) {
-            index2.put(key(c, attributes), groundModel2.model.indexOf(c));
+        for (Compartment c : groundModel2.composed.compartments) {
+            index2.put(key(c, attributes), groundModel2.composed.indexOf(c));
         }
         assertEquals(index1.keySet(), index2.keySet());
         assertEquals(6, index1.size());
@@ -293,7 +296,8 @@ class ValidationSetTest {
         double[] derivatives1 = groundModel1.derivatives(0, state1);
         double[] derivatives2 = groundModel2.derivatives(0, state2);
         for (String key : index1.keySet()) {
-            assertEquals(derivatives1[index1.get(key)], derivatives2[index2.get(key)], EPS, key);
+            assertEquals(
+                    derivatives1[index1.get(key)], derivatives2[index2.get(key)], TOLERANCE, key);
         }
         // the event systems are equal as multisets of (source, target, rate)
         assertEquals(
@@ -310,9 +314,9 @@ class ValidationSetTest {
         Map<String, Integer> counts = new TreeMap<>();
         for (ComposedModel.Transition transition : groundModel.transitions()) {
             String event =
-                    key(transition.from, attributes)
+                    key(transition.source, attributes)
                             + " -> "
-                            + key(transition.to, attributes)
+                            + key(transition.target, attributes)
                             + " @ "
                             + Math.round(groundModel.rate(transition, 0, state) * 1e9);
             counts.merge(event, 1, Integer::sum);

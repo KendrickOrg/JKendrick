@@ -242,16 +242,19 @@ public final class ComposedModel {
                 String attributeName = concern.attribute.name;
                 for (Compartment c : compartments) {
                     if (local.isBirth()) {
-                        if (local.to.equals(c.get(attributeName)) && isEntry(c, attributeName)) {
+                        if (local.target.equals(c.get(attributeName))
+                                && isEntry(c, attributeName)) {
                             result.add(new Transition(concern, local, null, c));
                         }
-                    } else if (local.from.equals(c.get(attributeName))) {
+                    } else if (local.source.equals(c.get(attributeName))) {
                         result.add(
                                 new Transition(
                                         concern,
                                         local,
                                         c,
-                                        local.isDeath() ? null : c.with(attributeName, local.to)));
+                                        local.isDeath()
+                                                ? null
+                                                : c.with(attributeName, local.target)));
                     }
                 }
             }
@@ -288,41 +291,44 @@ public final class ComposedModel {
 
     /**
      * A transition of the composed model, between two compartments differing on one attribute, or
-     * between a compartment and the outside (birth: {@code from} null, absolute rate; death: {@code
-     * to} null).
+     * between a compartment and the outside (birth: {@code source} null, absolute rate; death:
+     * {@code target} null).
      */
     public static final class Transition {
         public final Concern concern;
         public final Concern.LocalTransition local;
-        public final Compartment from;
-        public final Compartment to;
+        public final Compartment source;
+        public final Compartment target;
 
         Transition(
-                Concern concern, Concern.LocalTransition local, Compartment from, Compartment to) {
+                Concern concern,
+                Concern.LocalTransition local,
+                Compartment source,
+                Compartment target) {
             this.concern = concern;
             this.local = local;
-            this.from = from;
-            this.to = to;
+            this.source = source;
+            this.target = target;
         }
 
         public boolean isBirth() {
-            return from == null;
+            return source == null;
         }
 
         public boolean isDeath() {
-            return to == null;
+            return target == null;
         }
 
         /** The compartment the rate is evaluated at: the source, or the target for a birth. */
         public Compartment site() {
-            return from != null ? from : to;
+            return source != null ? source : target;
         }
 
         @Override
         public String toString() {
-            return (from == null ? "outside" : from.toString())
+            return (source == null ? "outside" : source.toString())
                     + " --> "
-                    + (to == null ? "outside" : to.toString())
+                    + (target == null ? "outside" : target.toString())
                     + " ("
                     + concern.name
                     + ")";

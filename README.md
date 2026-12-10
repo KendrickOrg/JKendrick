@@ -263,9 +263,9 @@ attribute inherited on purpose, as species and zones are in the models of the pa
   the indices from the compartment it is evaluated at; an indexed one (`beta_ki`) supplies them.
   A formula given in a concern (`lambda: #(beta*I/N)`) is a default the scenario may override.
 - **`N`** and an **attribute value** (`S`, `I_ip`, `I_humans_free`) denote cardinalities: the number
-  of individuals in the compartments they select. Unindexed, the name is localised to the current
-  compartment (all other attributes fixed to its values; for `N`, the concern's own attribute is left
-  free, so `N` in SEIRS is the population of the current species and zone); indexed, it fixes only the
+  of individuals in the compartments they select. Unindexed, the name is localized to the current
+  compartment (all other attributes fixed to its values; for `N`, the concern's own attribute is summed
+  out, so `N` in SEIRS is the population of the current species and zone); indexed, it fixes only the
   attributes its indices mention and sums over the others. An index token is an attribute name (value
   taken from the current compartment), an attribute value (`free`, `1`) or a run of bound single-letter
   variables (`ip`).
@@ -345,7 +345,7 @@ The pipeline is script -> AST -> meta-model objects -> trajectories, one package
   described above; `RateCompiler` compiles each rate once into a closure over `(t, state)` that means
   exactly what `Evaluator` computes (tables become constants, cardinalities sums over precomputed
   compartment indices, `sum_` is unrolled, formulas are inlined) and records which compartments it
-  reads. `GroundModel` exposes the compiled propensities, the dependency lists and `derivatives(t, y)`,
+  reads. `GroundModel` exposes the compiled propensities, the dependency lists and `derivatives(t, state)`,
   the right-hand side of the composed ODE system.
 - `jKendrick.simulation` holds the solvers (`RungeKuttaSolver`, `GillespieSolver` with incremental
   propensity updates, `NextReactionSolver` with `Quadrature`, `TauLeapSolver`), `Trajectory` (times x compartments, `aggregate(...)`, `toCsv()`),

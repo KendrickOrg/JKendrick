@@ -35,7 +35,7 @@ public final class KendrickStudio extends JFrame {
     private final JTextArea log = new JTextArea(6, 80);
     private final JPanel chartArea = new JPanel(new BorderLayout());
     private final JLabel status = new JLabel(" ");
-    private final JButton run = new JButton("Run");
+    private final JButton runButton = new JButton("Run");
     private Path file;
 
     public KendrickStudio() {
@@ -55,9 +55,9 @@ public final class KendrickStudio extends JFrame {
         open.addActionListener(e -> open());
         save.addActionListener(e -> save(false));
         saveAs.addActionListener(e -> save(true));
-        run.addActionListener(e -> run());
+        runButton.addActionListener(e -> run());
         png.addActionListener(e -> savePng());
-        for (JButton button : new JButton[] {open, save, saveAs, run, png}) {
+        for (JButton button : new JButton[] {open, save, saveAs, runButton, png}) {
             bar.add(button);
         }
         bar.add(Box.createHorizontalGlue());
@@ -135,10 +135,10 @@ public final class KendrickStudio extends JFrame {
         return chooser;
     }
 
-    private XYChart current;
+    private XYChart currentChart;
 
     private void savePng() {
-        if (current == null) {
+        if (currentChart == null) {
             say("no chart yet: run the script first");
             return;
         }
@@ -154,7 +154,7 @@ public final class KendrickStudio extends JFrame {
             out = Paths.get(out + ".png");
         }
         try {
-            ChartRenderer.savePng(current, out);
+            ChartRenderer.savePng(currentChart, out);
             say("chart written to " + out);
         } catch (IOException e) {
             say("cannot write " + out + ": " + e.getMessage());
@@ -165,7 +165,7 @@ public final class KendrickStudio extends JFrame {
 
     private void run() {
         String source = editor.getText();
-        run.setEnabled(false);
+        runButton.setEnabled(false);
         status.setText("running... ");
         long t0 = System.nanoTime();
         new SwingWorker<Result, Void>() {
@@ -179,7 +179,7 @@ public final class KendrickStudio extends JFrame {
 
             @Override
             protected void done() {
-                run.setEnabled(true);
+                runButton.setEnabled(true);
                 status.setText(" ");
                 try {
                     Result result = get();
@@ -206,7 +206,7 @@ public final class KendrickStudio extends JFrame {
     }
 
     private void show(Result result, double seconds) {
-        current = result.chart;
+        currentChart = result.chart;
         chartArea.removeAll();
         chartArea.add(new XChartPanel<>(result.chart), BorderLayout.CENTER);
         chartArea.revalidate();
@@ -217,16 +217,16 @@ public final class KendrickStudio extends JFrame {
                 String.format(
                         "%s: %d concerns, %d compartments, %d transitions; %d run(s), t = %s .. %s,"
                                 + " %.2f s%n",
-                        result.model.model.name,
-                        result.model.model.concerns.size(),
-                        result.model.model.compartments.size(),
+                        result.model.composed.name,
+                        result.model.composed.concerns.size(),
+                        result.model.composed.compartments.size(),
                         result.model.transitions().size(),
                         result.runs.size(),
                         first.times[0],
                         first.times[first.size() - 1],
                         seconds));
         String[] keys =
-                result.model.model.attribute("species") == null
+                result.model.composed.attribute("species") == null
                         ? new String[] {"status"}
                         : new String[] {"status", "species"};
         for (Map.Entry<String, double[]> entry : first.aggregate(keys).entrySet()) {

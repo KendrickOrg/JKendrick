@@ -161,10 +161,10 @@ public final class FlowExtractor {
     private static boolean flatten(Ast.Expr e, int sign, List<Term> out) {
         if (e instanceof Ast.Binary) {
             Ast.Binary binary = (Ast.Binary) e;
-            if (binary.op == '+') {
+            if (binary.operator == '+') {
                 return flatten(binary.left, sign, out) && flatten(binary.right, sign, out);
             }
-            if (binary.op == '-') {
+            if (binary.operator == '-') {
                 return flatten(binary.left, sign, out) && flatten(binary.right, -sign, out);
             }
         }
@@ -183,11 +183,11 @@ public final class FlowExtractor {
     private static boolean factors(Ast.Expr e, Term term, boolean inverted) {
         if (e instanceof Ast.Binary) {
             Ast.Binary binary = (Ast.Binary) e;
-            if (binary.op == '*') {
+            if (binary.operator == '*') {
                 return factors(binary.left, term, inverted)
                         && factors(binary.right, term, inverted);
             }
-            if (binary.op == '/') {
+            if (binary.operator == '/') {
                 return factors(binary.left, term, inverted)
                         && factors(binary.right, term, !inverted);
             }
@@ -222,7 +222,7 @@ public final class FlowExtractor {
 
                     @Override
                     public String visitBinary(Ast.Binary binary) {
-                        return "(" + text(binary.left) + binary.op + text(binary.right) + ")";
+                        return "(" + text(binary.left) + binary.operator + text(binary.right) + ")";
                     }
 
                     @Override

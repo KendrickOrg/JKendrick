@@ -14,8 +14,8 @@ import java.util.Map;
  * inlined with their indices bound. Only {@code t} and the state remain to be read at evaluation
  * time, so evaluating a compiled rate allocates nothing.
  *
- * <p>The context passed to the compiler needs no state: only its ground model, compartment, owner
- * and environment are used.
+ * <p>The context passed to the compiler needs no state: only its ground model and its c, J, rho and
+ * F (rule B.1) are used; n and t are read at each evaluation.
  */
 public final class RateCompiler {
     private RateCompiler() {}
@@ -40,7 +40,7 @@ public final class RateCompiler {
 
                     @Override
                     public Compiled visitNumber(Ast.Num e) {
-                        return new Compiled.Const(e.value);
+                        return new Compiled.Constant(e.value);
                     }
 
                     @Override
@@ -51,8 +51,8 @@ public final class RateCompiler {
                     @Override
                     public Compiled visitNeg(Ast.Neg e) {
                         Compiled operand = compile(e.operand, context);
-                        if (operand instanceof Compiled.Const) {
-                            return new Compiled.Const(-((Compiled.Const) operand).value);
+                        if (operand instanceof Compiled.Constant) {
+                            return new Compiled.Constant(-((Compiled.Constant) operand).value);
                         }
                         return (t, state) -> -operand.eval(t, state);
                     }
@@ -61,32 +61,33 @@ public final class RateCompiler {
                     public Compiled visitBinary(Ast.Binary e) {
                         Compiled left = compile(e.left, context);
                         Compiled right = compile(e.right, context);
-                        if (left instanceof Compiled.Const && right instanceof Compiled.Const) {
-                            return new Compiled.Const(
+                        if (left instanceof Compiled.Constant
+                                && right instanceof Compiled.Constant) {
+                            return new Compiled.Constant(
                                     apply(
-                                            e.op,
-                                            ((Compiled.Const) left).value,
-                                            ((Compiled.Const) right).value));
+                                            e.operator,
+                                            ((Compiled.Constant) left).value,
+                                            ((Compiled.Constant) right).value));
                         }
-                        switch (e.op) {
+                        switch (e.operator) {
                             case '+':
                                 return (t, state) -> left.eval(t, state) + right.eval(t, state);
                             case '-':
                                 return (t, state) -> left.eval(t, state) - right.eval(t, state);
                             case '*':
-                                if (left instanceof Compiled.Const) {
-                                    double constant = ((Compiled.Const) left).value;
+                                if (left instanceof Compiled.Constant) {
+                                    double constant = ((Compiled.Constant) left).value;
                                     return (t, state) -> constant * right.eval(t, state);
                                 }
-                                if (right instanceof Compiled.Const) {
-                                    double constant = ((Compiled.Const) right).value;
+                                if (right instanceof Compiled.Constant) {
+                                    double constant = ((Compiled.Constant) right).value;
                                     return (t, state) -> left.eval(t, state) * constant;
                                 }
                                 return (t, state) -> left.eval(t, state) * right.eval(t, state);
                             case '/':
                                 return (t, state) -> left.eval(t, state) / right.eval(t, state);
                             default:
-                                throw new IllegalStateException("operator " + e.op);
+                                throw new IllegalStateException("operator " + e.operator);
                         }
                     }
 
@@ -127,7 +128,7 @@ public final class RateCompiler {
 
                     @Override
                     public Compiled visitSum(Ast.Sum e) {
-                        Attribute attribute = context.ground.model.attribute(e.attribute);
+                        Attribute attribute = context.groundModel.composed.attribute(e.attribute);
                         if (attribute == null) {
                             throw new IllegalStateException(
                                     "sum over unknown attribute " + e.attribute);
@@ -136,14 +137,14 @@ public final class RateCompiler {
                         double constant = 0;
                         for (String value : attribute.values) {
                             Compiled term = compile(e.body, context.bind(e.variable, value));
-                            if (term instanceof Compiled.Const) {
-                                constant += ((Compiled.Const) term).value;
+                            if (term instanceof Compiled.Constant) {
+                                constant += ((Compiled.Constant) term).value;
                             } else {
                                 terms.add(term);
                             }
                         }
                         if (terms.isEmpty()) {
-                            return new Compiled.Const(constant);
+                            return new Compiled.Constant(constant);
                         }
                         Compiled[] summands = terms.toArray(new Compiled[0]);
                         double constantPart = constant;
@@ -174,13 +175,13 @@ public final class RateCompiler {
     }
 
     private static Compiled name(Ast.Indexed name, Context context, Reads reads) {
-        ComposedModel composed = context.ground.model;
+        ComposedModel composed = context.groundModel.composed;
         if (name.base.equals("t") && !name.hasIndices()) {
             reads.time = true;
             return (t, state) -> t;
         }
         if (composed.isParameter(name.base)) {
-            ParameterValue value = context.ground.parameters.get(name.base);
+            ParameterValue value = context.groundModel.parameters.get(name.base);
             if (value == null) {
                 throw new IllegalStateException(
                         "parameter " + name.base + " has no value in the scenario");
@@ -213,7 +214,7 @@ public final class RateCompiler {
             reads.state.add(indices[i]);
         }
         if (indices.length == 0) {
-            return new Compiled.Const(0);
+            return new Compiled.Constant(0);
         }
         if (indices.length == 1) {
             int index = indices[0];

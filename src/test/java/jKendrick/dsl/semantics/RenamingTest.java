@@ -38,7 +38,7 @@ class RenamingTest {
 
     static List<String> compartmentNames(GroundModel model) {
         List<String> names = new ArrayList<>();
-        for (Compartment compartment : model.model.compartments) {
+        for (Compartment compartment : model.composed.compartments) {
             names.add(compartment.toString());
         }
         return names;

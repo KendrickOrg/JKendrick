@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The placement of inflows by the composition (Definition 4 of the paper, Appendix B.3), checked on
  * the derivatives at the initial state with unequal populations and heterogeneous inflows: an
- * inherited attribute replicates an inflow over its values, each localised to its own population;
+ * inherited attribute replicates an inflow over its values, each localized to its own population;
  * an acquired attribute sends the whole inflow to its entry value, at a rate evaluated with the
  * attribute summed out.
  */
@@ -43,7 +43,7 @@ class InflowTest {
 
     private static double derivative(GroundModel groundModel, String... compartment) {
         double[] derivatives = groundModel.derivatives(0, groundModel.initialState());
-        return derivatives[groundModel.model.indexOf(compartment(compartment))];
+        return derivatives[groundModel.composed.indexOf(compartment(compartment))];
     }
 
     @Test
@@ -96,7 +96,8 @@ class InflowTest {
                 15.0 - 10.0, derivative(groundModel, "status", "S", "isolation", "free"), 1e-12);
         assertEquals(
                 0.0 - 5.0, derivative(groundModel, "status", "S", "isolation", "isolated"), 1e-12);
-        assertTrue(groundModel.model.warnings.isEmpty(), groundModel.model.warnings.toString());
+        assertTrue(
+                groundModel.composed.warnings.isEmpty(), groundModel.composed.warnings.toString());
     }
 
     @Test
@@ -116,11 +117,12 @@ class InflowTest {
                 10.0 - 10.0, derivative(groundModel, "status", "S", "isolation", "free"), 1e-12);
         assertEquals(
                 5.0 - 5.0, derivative(groundModel, "status", "S", "isolation", "isolated"), 1e-12);
-        assertEquals(1, groundModel.model.warnings.size(), groundModel.model.warnings.toString());
+        assertEquals(
+                1, groundModel.composed.warnings.size(), groundModel.composed.warnings.toString());
         assertTrue(
-                groundModel.model.warnings.get(0).contains("isolation")
-                        && groundModel.model.warnings.get(0).contains("Isolation"),
-                groundModel.model.warnings.get(0));
+                groundModel.composed.warnings.get(0).contains("isolation")
+                        && groundModel.composed.warnings.get(0).contains("Isolation"),
+                groundModel.composed.warnings.get(0));
     }
 
     @Test
@@ -139,7 +141,8 @@ class InflowTest {
                 10.0 - 10.0, derivative(groundModel, "status", "S", "isolation", "free"), 1e-12);
         assertEquals(
                 5.0 - 5.0, derivative(groundModel, "status", "S", "isolation", "isolated"), 1e-12);
-        assertTrue(groundModel.model.warnings.isEmpty(), groundModel.model.warnings.toString());
+        assertTrue(
+                groundModel.composed.warnings.isEmpty(), groundModel.composed.warnings.toString());
     }
 
     @Test
@@ -188,11 +191,11 @@ class InflowTest {
         double[] state = spread.initialState();
         assertEquals(
                 75.0,
-                state[spread.model.indexOf(compartment("status", "S", "isolation", "free"))],
+                state[spread.composed.indexOf(compartment("status", "S", "isolation", "free"))],
                 1e-12);
         assertEquals(
                 75.0,
-                state[spread.model.indexOf(compartment("status", "S", "isolation", "isolated"))],
+                state[spread.composed.indexOf(compartment("status", "S", "isolation", "isolated"))],
                 1e-12);
         assertEquals(1, spread.warnings.size(), spread.warnings.toString());
         assertTrue(
@@ -214,7 +217,7 @@ class InflowTest {
         assertEquals(
                 150.0,
                 placed.initialState()[
-                        placed.model.indexOf(compartment("status", "S", "isolation", "free"))],
+                        placed.composed.indexOf(compartment("status", "S", "isolation", "free"))],
                 1e-12);
     }
 

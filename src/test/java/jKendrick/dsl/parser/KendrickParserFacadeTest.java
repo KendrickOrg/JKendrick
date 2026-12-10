@@ -108,7 +108,7 @@ class KendrickParserFacadeTest {
         assertEquals("species", sum.attribute);
         assertTrue(sum.body instanceof Ast.Binary);
         Ast.Binary quotient = (Ast.Binary) sum.body;
-        assertEquals('/', quotient.op);
+        assertEquals('/', quotient.operator);
         assertEquals("N", ((Ast.Name) quotient.right).name.base);
         assertEquals(List.of("ip"), ((Ast.Name) quotient.right).name.indices);
     }
@@ -119,8 +119,8 @@ class KendrickParserFacadeTest {
         Ast.KModel isolation = script.entitiesOf(Ast.KModel.class).get(3);
         assertEquals("Isolation", isolation.name);
         assertEquals(2, isolation.transitions.size());
-        assertEquals("free", isolation.transitions.get(0).from);
-        assertEquals("isolated", isolation.transitions.get(0).to);
+        assertEquals("free", isolation.transitions.get(0).source);
+        assertEquals("isolated", isolation.transitions.get(0).target);
         assertEquals("delta", ((Ast.Name) isolation.transitions.get(0).rate).name.base);
 
         Ast.Scenario scenario = script.entitiesOf(Ast.Scenario.class).get(0);

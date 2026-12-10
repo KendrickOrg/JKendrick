@@ -135,7 +135,7 @@ class SecondReviewTest {
 
         Concern concern() {
             return ModelBuilder.build(KendrickParserFacade.parse(script, "flow.kendrick"))
-                    .model
+                    .composed
                     .concerns
                     .get(0);
         }

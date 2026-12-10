@@ -99,9 +99,9 @@ public final class Kendrick {
         }
         System.out.printf(
                 "%s: %d concerns, %d compartments, %d transitions%n",
-                groundModel.model.name,
-                groundModel.model.concerns.size(),
-                groundModel.model.compartments.size(),
+                groundModel.composed.name,
+                groundModel.composed.concerns.size(),
+                groundModel.composed.compartments.size(),
                 groundModel.transitions().size());
         List<Trajectory> runs = run(groundModel);
         Trajectory first = runs.get(0);
@@ -109,7 +109,7 @@ public final class Kendrick {
                 "%d run(s), t = %s .. %s%n",
                 runs.size(), first.times[0], first.times[first.size() - 1]);
         String[] keys =
-                groundModel.model.attribute("species") == null
+                groundModel.composed.attribute("species") == null
                         ? new String[] {"status"}
                         : new String[] {"status", "species"};
         for (Map.Entry<String, double[]> entry : first.aggregate(keys).entrySet()) {

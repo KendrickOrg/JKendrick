@@ -15,12 +15,15 @@ import java.util.Map;
  * <p>{@link #derivatives(double, double[])} computes the right-hand side of the ODEs of the
  * composed model, which is what the tensor sum produces automatically from the concerns: the
  * inflows and outflows of every transition of the composed automaton (including births and deaths),
- * plus, for a concern whose equations could not be read as flows, its localised equation at each
+ * plus, for a concern whose equations could not be read as flows, its localized equation at each
  * compartment.
  */
 public final class GroundModel {
     public final String name;
-    public final ComposedModel model;
+
+    /** The composition this scenario binds: the combined model of Definition 2 (rule B.3). */
+    public final ComposedModel composed;
+
     public final Map<String, ParameterValue> parameters;
 
     /** Bound variables of the scenario: variable -> attribute. */
@@ -42,17 +45,24 @@ public final class GroundModel {
 
     public GroundModel(
             String name,
-            ComposedModel model,
+            ComposedModel composed,
             Map<String, ParameterValue> parameters,
             Map<String, String> variables,
             double[] initialState,
             Map<String, Ast.Literal> simulation) {
-        this(name, model, parameters, variables, initialState, simulation, Collections.emptyMap());
+        this(
+                name,
+                composed,
+                parameters,
+                variables,
+                initialState,
+                simulation,
+                Collections.emptyMap());
     }
 
     public GroundModel(
             String name,
-            ComposedModel model,
+            ComposedModel composed,
             Map<String, ParameterValue> parameters,
             Map<String, String> variables,
             double[] initialState,
@@ -60,7 +70,7 @@ public final class GroundModel {
             Map<String, Map<String, Ast.Literal>> visualizations) {
         this(
                 name,
-                model,
+                composed,
                 parameters,
                 variables,
                 initialState,
@@ -71,7 +81,7 @@ public final class GroundModel {
 
     public GroundModel(
             String name,
-            ComposedModel model,
+            ComposedModel composed,
             Map<String, ParameterValue> parameters,
             Map<String, String> variables,
             double[] initialState,
@@ -79,14 +89,14 @@ public final class GroundModel {
             Map<String, Map<String, Ast.Literal>> visualizations,
             List<String> scenarioWarnings) {
         this.name = name;
-        List<String> allWarnings = new ArrayList<>(model.warnings);
+        List<String> allWarnings = new ArrayList<>(composed.warnings);
         allWarnings.addAll(scenarioWarnings);
         this.warnings = Collections.unmodifiableList(allWarnings);
-        this.model = model;
+        this.composed = composed;
         this.parameters = Collections.unmodifiableMap(new LinkedHashMap<>(parameters));
         this.variables = Collections.unmodifiableMap(new LinkedHashMap<>(variables));
         this.initialState = initialState.clone();
-        this.transitions = model.transitions();
+        this.transitions = composed.transitions();
         this.simulation = Collections.unmodifiableMap(new LinkedHashMap<>(simulation));
         Map<String, Map<String, Ast.Literal>> byEntity = new LinkedHashMap<>();
         for (Map.Entry<String, Map<String, Ast.Literal>> entity : visualizations.entrySet()) {
@@ -102,7 +112,7 @@ public final class GroundModel {
     }
 
     public double initialCardinality(Compartment c) {
-        return initialState[model.indexOf(c)];
+        return initialState[composed.indexOf(c)];
     }
 
     public int dimension() {
@@ -118,28 +128,28 @@ public final class GroundModel {
         return variables.get(variable);
     }
 
-    /** A context for evaluating an expression of {@code owner} localised to {@code current}. */
+    /** A context for evaluating an expression of {@code owner} localized to {@code current}. */
     public Context context(double t, double[] state, Compartment current, Concern owner) {
         return new Context(this, t, state, current, owner, new HashMap<>());
     }
 
     /**
      * The context of a transition's rate: at its source, or at its target for an inflow, where the
-     * attributes with an entry value are left free in the cardinalities (the newcomers are born
+     * attributes with an entry value are summed out of the cardinalities (the newcomers are born
      * from the whole population, not from the entry compartments only).
      */
     public Context context(double t, double[] state, ComposedModel.Transition transition) {
         if (!transition.isBirth()) {
-            return context(t, state, transition.from, transition.concern);
+            return context(t, state, transition.source, transition.concern);
         }
         return new Context(
                 this,
                 t,
                 state,
-                transition.to,
+                transition.target,
                 transition.concern,
                 new HashMap<>(),
-                model.entryAttributes(transition.concern.attribute.name));
+                composed.entryAttributes(transition.concern.attribute.name));
     }
 
     /** Value of a parameter at a compartment (declared indices resolved from the compartment). */
@@ -149,7 +159,7 @@ public final class GroundModel {
             throw new IllegalStateException("parameter " + name + " has no value");
         }
         return value.at(
-                Collections.emptyList(), context(t, state, c, model.concernOfParameter(name)));
+                Collections.emptyList(), context(t, state, c, composed.concernOfParameter(name)));
     }
 
     /**
@@ -173,7 +183,7 @@ public final class GroundModel {
         if (transition.isBirth()) {
             return Math.max(0, rate);
         }
-        double n = state[model.indexOf(transition.from)];
+        double n = state[composed.indexOf(transition.source)];
         return n > 0 ? rate * n : 0;
     }
 
@@ -203,7 +213,7 @@ public final class GroundModel {
         int[] sourceOf = new int[rates.length];
         int[] targetOf = new int[rates.length];
         List<List<Integer>> dependentsOf = new ArrayList<>();
-        for (int c = 0; c < model.compartments.size(); c++) {
+        for (int c = 0; c < composed.compartments.size(); c++) {
             dependentsOf.add(new ArrayList<>());
         }
         List<Integer> timed = new ArrayList<>();
@@ -213,8 +223,8 @@ public final class GroundModel {
             rates[i] =
                     RateCompiler.compile(
                             transition.local.rate, context(0, null, transition), reads);
-            sourceOf[i] = transition.from == null ? -1 : model.indexOf(transition.from);
-            targetOf[i] = transition.to == null ? -1 : model.indexOf(transition.to);
+            sourceOf[i] = transition.source == null ? -1 : composed.indexOf(transition.source);
+            targetOf[i] = transition.target == null ? -1 : composed.indexOf(transition.target);
             if (sourceOf[i] >= 0) {
                 reads.state.add(sourceOf[i]); // the propensity is rate x source cardinality
             }
@@ -232,17 +242,17 @@ public final class GroundModel {
         timeDependent = timed.stream().mapToInt(Integer::intValue).toArray();
         List<Compiled> odes = new ArrayList<>();
         List<Integer> odeCompartments = new ArrayList<>();
-        for (Concern concern : model.concerns) {
+        for (Concern concern : composed.concerns) {
             if (!concern.definedByOdesOnly()) {
                 continue;
             }
-            for (Compartment c : model.compartments) {
+            for (Compartment c : composed.compartments) {
                 Ast.Expr rhs = concern.equations.get(c.get(concern.attribute.name));
                 if (rhs == null) {
                     continue; // no equation for this value: the concern leaves it unchanged
                 }
                 odes.add(RateCompiler.compile(rhs, context(0, null, c, concern)));
-                odeCompartments.add(model.indexOf(c));
+                odeCompartments.add(composed.indexOf(c));
             }
         }
         compiledOdes = odes.toArray(new Compiled[0]);

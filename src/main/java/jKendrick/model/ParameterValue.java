@@ -20,14 +20,15 @@ public interface ParameterValue {
      *
      * @param referenceValues the attribute values the reference supplies, in order ({@code beta_ki}
      *     supplies the values of k and i); empty when the reference is unindexed ({@code mu}), in
-     *     which case the declared indices are taken from the current compartment or the environment
-     *     of {@code context}.
+     *     which case the declared indices are taken from the current compartment or the variable
+     *     values of {@code context}.
      */
     double at(List<String> referenceValues, Context context);
 
     /**
-     * The value compiled for the context's compartment and environment (see {@link RateCompiler});
-     * a constant unless the parameter is a formula that depends on the state or the time.
+     * The value compiled for the context's compartment and variable values (see {@link
+     * RateCompiler}); a constant unless the parameter is a formula that depends on the state or the
+     * time.
      */
     Compiled compile(List<String> referenceValues, Context context, RateCompiler.Reads reads);
 
@@ -66,7 +67,7 @@ public interface ParameterValue {
         @Override
         public Compiled compile(
                 List<String> referenceValues, Context context, RateCompiler.Reads reads) {
-            return new Compiled.Const(value);
+            return new Compiled.Constant(value);
         }
 
         @Override
@@ -129,7 +130,7 @@ public interface ParameterValue {
         @Override
         public Compiled compile(
                 List<String> referenceValues, Context context, RateCompiler.Reads reads) {
-            return new Compiled.Const(at(referenceValues, context));
+            return new Compiled.Constant(at(referenceValues, context));
         }
 
         @Override
@@ -144,17 +145,17 @@ public interface ParameterValue {
      */
     final class Formula implements ParameterValue {
         public final List<IndexSpec> specs;
-        public final Ast.Expr expr;
+        public final Ast.Expr expression;
 
         /**
-         * The concern the formula belongs to (localisation of unindexed names), or null for a
+         * The concern the formula belongs to (localization of unindexed names), or null for a
          * scenario formula.
          */
         public final Concern owner;
 
-        public Formula(List<IndexSpec> specs, Ast.Expr expr, Concern owner) {
+        public Formula(List<IndexSpec> specs, Ast.Expr expression, Concern owner) {
             this.specs = Collections.unmodifiableList(specs);
-            this.expr = expr;
+            this.expression = expression;
             this.owner = owner;
         }
 
@@ -172,7 +173,7 @@ public interface ParameterValue {
                                 + key.size()
                                 + " indices");
             }
-            return Evaluator.eval(expr, bound(key, context));
+            return Evaluator.eval(expression, bound(key, context));
         }
 
         @Override
@@ -190,16 +191,16 @@ public interface ParameterValue {
                                 + key.size()
                                 + " indices");
             }
-            return RateCompiler.compile(expr, bound(key, context), reads);
+            return RateCompiler.compile(expression, bound(key, context), reads);
         }
 
         /** The context of the formula's body: its variables bound to the key, its owner. */
         private Context bound(List<String> key, Context context) {
-            Map<String, String> variableValues = new HashMap<>(context.env);
+            Map<String, String> variableValues = new HashMap<>(context.variableValues);
             for (int i = 0; i < specs.size(); i++) {
                 variableValues.put(specs.get(i).variable, key.get(i));
             }
-            return context.withEnv(variableValues).withOwner(owner);
+            return context.withVariableValues(variableValues).withOwner(owner);
         }
 
         @Override
@@ -217,7 +218,7 @@ public interface ParameterValue {
             for (IndexSpec spec : specs) {
                 String value;
                 if (spec.variable != null) {
-                    value = context.env.get(spec.variable);
+                    value = context.variableValues.get(spec.variable);
                     if (value == null && context.current != null) {
                         value = context.current.get(spec.attribute);
                     }

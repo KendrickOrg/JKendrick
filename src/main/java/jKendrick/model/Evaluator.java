@@ -16,7 +16,7 @@ import java.util.Map;
  *       value for the indices supplied by the reference, or for the current compartment.
  *   <li>{@code N} and a value of an attribute ({@code S}, {@code I_ip_free}) denote cardinalities:
  *       the sum of the compartments selected by the name and its indices. An unindexed name is
- *       localised to the current compartment (all other attributes fixed to its values, except the
+ *       localized to the current compartment (all other attributes fixed to its values, except the
  *       owner's attribute for {@code N}); an indexed name fixes only the attributes its indices
  *       mention and sums over the others.
  *   <li>An index token is an attribute name (value taken from the current compartment), an
@@ -50,7 +50,7 @@ public final class Evaluator {
                     public Double visitBinary(Ast.Binary e) {
                         double left = eval(e.left, context);
                         double right = eval(e.right, context);
-                        switch (e.op) {
+                        switch (e.operator) {
                             case '+':
                                 return left + right;
                             case '-':
@@ -60,7 +60,7 @@ public final class Evaluator {
                             case '/':
                                 return left / right;
                             default:
-                                throw new IllegalStateException("operator " + e.op);
+                                throw new IllegalStateException("operator " + e.operator);
                         }
                     }
 
@@ -96,7 +96,7 @@ public final class Evaluator {
 
                     @Override
                     public Double visitSum(Ast.Sum e) {
-                        Attribute attribute = context.ground.model.attribute(e.attribute);
+                        Attribute attribute = context.groundModel.composed.attribute(e.attribute);
                         if (attribute == null) {
                             throw new IllegalStateException(
                                     "sum over unknown attribute " + e.attribute);
@@ -113,12 +113,12 @@ public final class Evaluator {
     // ------------------------------------------------------------------ names
 
     private static double name(Ast.Indexed name, Context context) {
-        ComposedModel composed = context.ground.model;
+        ComposedModel composed = context.groundModel.composed;
         if (name.base.equals("t") && !name.hasIndices()) {
             return context.t;
         }
         if (composed.isParameter(name.base)) {
-            ParameterValue value = context.ground.parameters.get(name.base);
+            ParameterValue value = context.groundModel.parameters.get(name.base);
             if (value == null) {
                 throw new IllegalStateException(
                         "parameter " + name.base + " has no value in the scenario");
@@ -139,7 +139,7 @@ public final class Evaluator {
 
     /** The attribute values a parameter reference supplies through its indices, in order. */
     static List<String> indexValues(Ast.Indexed name, Context context) {
-        ComposedModel composed = context.ground.model;
+        ComposedModel composed = context.groundModel.composed;
         List<String> values = new ArrayList<>();
         for (String token : name.indices) {
             if (composed.attribute(token) != null) {
@@ -161,14 +161,14 @@ public final class Evaluator {
 
     private static String variableValue(
             String variable, String token, Ast.Indexed name, Context context) {
-        if (context.ground.attributeOfVariable(variable) == null) {
+        if (context.groundModel.attributeOfVariable(variable) == null) {
             throw new IllegalStateException(
                     name
                             + ": '"
                             + token
                             + "' is neither an attribute, a value nor bound variables");
         }
-        String value = context.env.get(variable);
+        String value = context.variableValues.get(variable);
         if (value == null) {
             throw new IllegalStateException(name + ": variable " + variable + " is not bound here");
         }
@@ -178,7 +178,7 @@ public final class Evaluator {
     /** The constraints (attribute -> value) that index tokens add to a cardinality. */
     private static void constrain(
             Map<String, String> constraints, Ast.Indexed name, Context context) {
-        ComposedModel composed = context.ground.model;
+        ComposedModel composed = context.groundModel.composed;
         for (String token : name.indices) {
             Attribute byName = composed.attribute(token);
             Attribute byValue = composed.attributeOfValue(token);
@@ -196,13 +196,13 @@ public final class Evaluator {
         }
     }
 
-    /** {@code "ip"} -> {species=<env(i)>, zone=<env(p)>}. */
+    /** {@code "ip"} -> {species=<variableValues(i)>, zone=<variableValues(p)>}. */
     private static Map<String, String> variables(String token, Ast.Indexed name, Context context) {
         Map<String, String> result = new LinkedHashMap<>();
         for (char letter : token.toCharArray()) {
             String variable = String.valueOf(letter);
             String value = variableValue(variable, token, name, context);
-            String attribute = context.ground.attributeOfVariable(variable);
+            String attribute = context.groundModel.attributeOfVariable(variable);
             if (result.containsKey(attribute)) {
                 throw new IllegalStateException(
                         name + ": two variables of '" + token + "' range over " + attribute);
@@ -214,7 +214,7 @@ public final class Evaluator {
 
     private static double cardinality(
             Map<String, String> constraints, Ast.Indexed name, Context context, boolean isN) {
-        ComposedModel composed = context.ground.model;
+        ComposedModel composed = context.groundModel.composed;
         double total = 0;
         for (Compartment c : composed.matching(constraints(constraints, name, context, isN))) {
             total += context.state[composed.indexOf(c)];
@@ -225,11 +225,11 @@ public final class Evaluator {
     /**
      * The compartments a cardinality name denotes, as constraints attribute -> value, given the
      * initial constraints (the owner attribute's value for an attribute value, none for N). This
-     * depends on the compartment and the environment of the context only, not on its state.
+     * depends on c, J, rho and F of the context (rule B.1), not on n or t.
      */
     static Map<String, String> constraints(
             Map<String, String> constraints, Ast.Indexed name, Context context, boolean isN) {
-        ComposedModel composed = context.ground.model;
+        ComposedModel composed = context.groundModel.composed;
         if (name.hasIndices()) {
             constrain(constraints, name, context);
         } else {
@@ -237,17 +237,17 @@ public final class Evaluator {
                 throw new IllegalStateException(
                         name + " must be indexed outside a compartment's equation or transition");
             }
-            String free = null;
+            String summedByN = null;
             if (isN) {
                 if (context.owner == null || context.owner.attribute == null) {
                     throw new IllegalStateException("N must be indexed in a scenario formula");
                 }
-                free = context.owner.attribute.name;
+                summedByN = context.owner.attribute.name;
             }
             for (Attribute attribute : composed.attributes) {
                 if (!constraints.containsKey(attribute.name)
-                        && !attribute.name.equals(free)
-                        && !context.free.contains(attribute.name)) {
+                        && !attribute.name.equals(summedByN)
+                        && !context.summed.contains(attribute.name)) {
                     constraints.put(attribute.name, context.current.get(attribute.name));
                 }
             }

@@ -13,7 +13,7 @@ import java.util.Set;
  * A concern: a (possibly incomplete) model, i.e. an attribute whose values are the states of an
  * automaton, the parameters the concern introduces, and its dynamics given either as transitions
  * between the attribute's values (the transition rate matrix Q) or as one ODE per value (from which
- * Q is not recovered; the equations are localised and summed at composition).
+ * Q is not recovered; the equations are localized and summed at composition).
  *
  * <p>A concern that only declares an attribute (e.g. {@code MultiSpecies}) has a zero Q: its
  * automaton never changes state on its own.
@@ -86,9 +86,11 @@ public final class Concern {
         for (LocalTransition transition : transitions) {
             renamedTransitions.add(
                     new LocalTransition(
-                            transition.from == null ? null : rename(transition.from, renaming),
+                            transition.source == null ? null : rename(transition.source, renaming),
                             rename(transition.rate, renaming),
-                            transition.to == null ? null : rename(transition.to, renaming)));
+                            transition.target == null
+                                    ? null
+                                    : rename(transition.target, renaming)));
         }
         return new Concern(
                 name,
@@ -129,7 +131,8 @@ public final class Concern {
 
                     @Override
                     public Ast.Expr visitBinary(Ast.Binary e) {
-                        return new Ast.Binary(e.op, e.left.accept(this), e.right.accept(this));
+                        return new Ast.Binary(
+                                e.operator, e.left.accept(this), e.right.accept(this));
                     }
 
                     @Override
@@ -186,36 +189,39 @@ public final class Concern {
     }
 
     /**
-     * A transition {@code from -- rate --> to} between two values of the concern's attribute. A
-     * null {@code from} is a birth from the outside, whose rate is absolute; a null {@code to} is a
-     * death to the outside. Otherwise the rate is per capita of the source compartment.
+     * A transition {@code source -- rate --> target} between two values of the concern's attribute.
+     * A null {@code source} is a birth from the outside, whose rate is absolute; a null {@code
+     * target} is a death to the outside. Otherwise the rate is per capita of the source
+     * compartment.
      */
     public static final class LocalTransition {
         /** Null for a birth (from the outside). */
-        public final String from;
+        public final String source;
 
         /** Null for a death (to the outside). */
-        public final String to;
+        public final String target;
 
         public final Ast.Expr rate;
 
-        public LocalTransition(String from, Ast.Expr rate, String to) {
-            this.from = from;
+        public LocalTransition(String source, Ast.Expr rate, String target) {
+            this.source = source;
             this.rate = rate;
-            this.to = to;
+            this.target = target;
         }
 
         public boolean isBirth() {
-            return from == null;
+            return source == null;
         }
 
         public boolean isDeath() {
-            return to == null;
+            return target == null;
         }
 
         @Override
         public String toString() {
-            return (from == null ? "outside" : from) + " --> " + (to == null ? "outside" : to);
+            return (source == null ? "outside" : source)
+                    + " --> "
+                    + (target == null ? "outside" : target);
         }
     }
 }

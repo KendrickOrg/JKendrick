@@ -44,12 +44,12 @@ class ModelBuilderTest {
 
     @Test
     void stateSpacesAreTheProductsOfTheAttributes() throws IOException {
-        assertEquals(4, model(1).model.compartments.size());
-        assertEquals(8, model(2).model.compartments.size());
-        assertEquals(120, model(3).model.compartments.size());
-        assertEquals(240, model(4).model.compartments.size());
+        assertEquals(4, model(1).composed.compartments.size());
+        assertEquals(8, model(2).composed.compartments.size());
+        assertEquals(120, model(3).composed.compartments.size());
+        assertEquals(240, model(4).composed.compartments.size());
         // lexicographic order, concerns in composition order
-        ComposedModel composed = model(3).model;
+        ComposedModel composed = model(3).composed;
         assertEquals("S_humans_1", composed.compartments.get(0).toString());
         assertEquals("S_humans_2", composed.compartments.get(1).toString());
         assertEquals("S_birds_1", composed.compartments.get(15).toString());
@@ -137,7 +137,9 @@ class ModelBuilderTest {
         for (ComposedModel.Transition transition : model4.transitions()) {
             if (transition.isBirth()) {
                 assertEquals(
-                        "free", transition.to.get("isolation"), "births land on the entry value");
+                        "free",
+                        transition.target.get("isolation"),
+                        "births land on the entry value");
             }
         }
 
@@ -149,27 +151,29 @@ class ModelBuilderTest {
                         "status", "R", "species", "birds", "zone", "1", "isolation", "isolated");
         int seen = 0;
         for (ComposedModel.Transition transition : model4.transitions()) {
-            if (transition.from == null) {
+            if (transition.source == null) {
                 continue; // births
             }
-            if (transition.from.equals(iFree) && transition.concern.name.equals("Isolation")) {
-                assertEquals("I_birds_1_isolated", transition.to.toString());
+            if (transition.source.equals(iFree) && transition.concern.name.equals("Isolation")) {
+                assertEquals("I_birds_1_isolated", transition.target.toString());
                 assertEquals(0.2, model4.rate(transition, 0, state), 1e-12);
                 seen++;
             }
-            if (transition.from.equals(iFree) && transition.concern.name.equals("MetaPopulation")) {
-                assertEquals("I_birds_2_free", transition.to.toString());
+            if (transition.source.equals(iFree)
+                    && transition.concern.name.equals("MetaPopulation")) {
+                assertEquals("I_birds_2_free", transition.target.toString());
                 // rho_species_isolation for birds, free
                 assertEquals(0.1, model4.rate(transition, 0, state), 1e-12);
                 seen++;
             }
-            if (transition.from.equals(rIsolated)
+            if (transition.source.equals(rIsolated)
                     && transition.concern.name.equals("MetaPopulation")) {
                 // no migration while isolated
                 assertEquals(0.0, model4.rate(transition, 0, state), 1e-12);
                 seen++;
             }
-            if (transition.from.equals(rIsolated) && transition.concern.name.equals("Isolation")) {
+            if (transition.source.equals(rIsolated)
+                    && transition.concern.name.equals("Isolation")) {
                 assertEquals(1.0, model4.rate(transition, 0, state), 1e-12); // epsilon_status for R
                 seen++;
             }
@@ -186,7 +190,7 @@ class ModelBuilderTest {
         assertEquals(0.5 * 100 / 50000, groundModel.parameter("lambda", sBirds1, 0, state), 1e-15);
         // move the 100 infectious birds into isolation: lambda drops to 0, N - I_isolated = 49900
         int free =
-                groundModel.model.indexOf(
+                groundModel.composed.indexOf(
                         compartment(
                                 "status",
                                 "I",
@@ -197,7 +201,7 @@ class ModelBuilderTest {
                                 "isolation",
                                 "free"));
         int isolated =
-                groundModel.model.indexOf(
+                groundModel.composed.indexOf(
                         compartment(
                                 "status",
                                 "I",
@@ -231,7 +235,7 @@ class ModelBuilderTest {
 
     @Test
     void equationsInFlowFormAreReadAsTransitions() throws IOException {
-        Concern seirs = model(1).model.concerns.get(0);
+        Concern seirs = model(1).composed.concerns.get(0);
         assertTrue(seirs.hasEquations());
         assertTrue(!seirs.definedByOdesOnly());
         List<String> got = new ArrayList<>();
@@ -262,7 +266,7 @@ class ModelBuilderTest {
         double[] viaTransitions = groundModel.derivatives(0, state);
         // the same model with the SEIRS equations kept as ODEs (no transitions):
         // evaluate them directly
-        Concern seirs = groundModel.model.concerns.get(0);
+        Concern seirs = groundModel.composed.concerns.get(0);
         Concern odeOnly =
                 new Concern(
                         seirs.name,
@@ -272,8 +276,8 @@ class ModelBuilderTest {
                         seirs.equations,
                         List.of());
         double[] viaEquations = new double[state.length];
-        for (Compartment c : groundModel.model.compartments) {
-            viaEquations[groundModel.model.indexOf(c)] +=
+        for (Compartment c : groundModel.composed.compartments) {
+            viaEquations[groundModel.composed.indexOf(c)] +=
                     Evaluator.eval(
                             odeOnly.equations.get(c.get("status")),
                             groundModel.context(0, state, c, odeOnly));
@@ -283,8 +287,8 @@ class ModelBuilderTest {
                 continue; // the ring's flows, added on both sides
             }
             double flow = groundModel.propensity(transition, 0, state);
-            viaEquations[groundModel.model.indexOf(transition.from)] -= flow;
-            viaEquations[groundModel.model.indexOf(transition.to)] += flow;
+            viaEquations[groundModel.composed.indexOf(transition.source)] -= flow;
+            viaEquations[groundModel.composed.indexOf(transition.target)] += flow;
         }
         for (int i = 0; i < state.length; i++) {
             assertEquals(
@@ -302,7 +306,7 @@ class ModelBuilderTest {
                         // not proportional to S
                         + "Composition C model: 'A'.\nScenario Sc on: 'C'; beta: 1; S: 10; I: 1.\n";
         GroundModel groundModel = ModelBuilder.build(KendrickParserFacade.parse(script));
-        assertTrue(groundModel.model.concerns.get(0).definedByOdesOnly());
+        assertTrue(groundModel.composed.concerns.get(0).definedByOdesOnly());
         assertEquals(0, groundModel.transitions().size());
         double[] derivatives = groundModel.derivatives(0, groundModel.initialState());
         assertEquals(-1.0, derivatives[0], 1e-12);
@@ -315,7 +319,7 @@ class ModelBuilderTest {
                         // in I and in R
                         + "Composition C model: 'A'.\nScenario Sc on: 'C'; beta: 1; S: 10; I: 1.\n";
         GroundModel ambiguousModel = ModelBuilder.build(KendrickParserFacade.parse(ambiguous));
-        assertTrue(ambiguousModel.model.concerns.get(0).definedByOdesOnly());
+        assertTrue(ambiguousModel.composed.concerns.get(0).definedByOdesOnly());
         assertEquals(0, ambiguousModel.transitions().size());
         double[] ambiguousDerivatives =
                 ambiguousModel.derivatives(0, ambiguousModel.initialState());
@@ -361,7 +365,7 @@ class ModelBuilderTest {
             if (transition.isBirth()) {
                 births += inherited.propensity(transition, 0, state);
                 assertEquals(
-                        0.01 * (transition.to.get("age").equals("young") ? 65 : 35),
+                        0.01 * (transition.target.get("age").equals("young") ? 65 : 35),
                         inherited.propensity(transition, 0, state),
                         1e-12);
             }
@@ -377,7 +381,7 @@ class ModelBuilderTest {
         for (ComposedModel.Transition transition : acquired.transitions()) {
             if (transition.isBirth()) {
                 count++;
-                assertEquals("S_young", transition.to.toString());
+                assertEquals("S_young", transition.target.toString());
                 assertEquals(
                         0.01 * 100,
                         acquired.propensity(transition, 0, acquired.initialState()),
@@ -422,8 +426,10 @@ class ModelBuilderTest {
     private static double[] plusBirthShift(
             double[] derivatives, GroundModel groundModel, double oldBirths) {
         double[] shifted = derivatives.clone();
-        shifted[groundModel.model.indexOf(compartment("status", "S", "age", "young"))] -= oldBirths;
-        shifted[groundModel.model.indexOf(compartment("status", "S", "age", "old"))] += oldBirths;
+        shifted[groundModel.composed.indexOf(compartment("status", "S", "age", "young"))] -=
+                oldBirths;
+        shifted[groundModel.composed.indexOf(compartment("status", "S", "age", "old"))] +=
+                oldBirths;
         return shifted;
     }
 
@@ -480,8 +486,9 @@ class ModelBuilderTest {
     private static List<String> arcs(String script) throws SemanticException {
         GroundModel groundModel = ModelBuilder.build(KendrickParserFacade.parse(script));
         List<String> arcs = new java.util.ArrayList<>();
-        for (Concern.LocalTransition transition : groundModel.model.concerns.get(0).transitions) {
-            arcs.add(transition.from + ">" + transition.to);
+        for (Concern.LocalTransition transition :
+                groundModel.composed.concerns.get(0).transitions) {
+            arcs.add(transition.source + ">" + transition.target);
         }
         java.util.Collections.sort(arcs);
         return arcs;

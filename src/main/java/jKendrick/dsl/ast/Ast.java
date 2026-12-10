@@ -180,16 +180,16 @@ public final class Ast {
         }
     }
 
-    /** {@code from -- rate --> to}. */
+    /** {@code source -- rate --> target}. */
     public static final class Transition extends Node {
-        public final String from;
+        public final String source;
         public final Expr rate;
-        public final String to;
+        public final String target;
 
-        public Transition(String from, Expr rate, String to) {
-            this.from = from;
+        public Transition(String source, Expr rate, String target) {
+            this.source = source;
             this.rate = rate;
-            this.to = to;
+            this.target = target;
         }
     }
 
@@ -460,12 +460,12 @@ public final class Ast {
     }
 
     public static final class Binary extends Expr {
-        public final char op; // + - * /
+        public final char operator; // + - * /
         public final Expr left;
         public final Expr right;
 
-        public Binary(char op, Expr left, Expr right) {
-            this.op = op;
+        public Binary(char operator, Expr left, Expr right) {
+            this.operator = operator;
             this.left = left;
             this.right = right;
         }
