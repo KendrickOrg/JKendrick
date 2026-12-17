@@ -23,19 +23,19 @@ class VisualizationSpecTest {
         Experiment experiment = SolversTest.experiment(4);
         assertEquals(1, experiment.settings().visualizations().size());
         VisualizationSpec spec = Kendrick.visualizations(experiment).get(0);
-        assertEquals("InfluenzaViz", spec.name);
-        assertEquals("diagram", spec.plot);
-        assertEquals("InfluenzaSim", spec.simulation);
-        assertEquals(List.of("humans", "birds"), spec.legends);
-        assertEquals("Infectious", spec.legendTitle);
-        assertEquals("Time (days)", spec.xLabel);
-        assertEquals(1, spec.data.size());
-        assertEquals("I", spec.data.get(0).base());
-        assertEquals(List.of("species"), spec.data.get(0).indices());
+        assertEquals("InfluenzaViz", spec.name());
+        assertEquals("diagram", spec.plot());
+        assertEquals("InfluenzaSim", spec.simulation());
+        assertEquals(List.of("humans", "birds"), spec.legends());
+        assertEquals("Infectious", spec.legendTitle());
+        assertEquals("Time (days)", spec.xLabel());
+        assertEquals(1, spec.data().size());
+        assertEquals("I", spec.data().get(0).base());
+        assertEquals(List.of("species"), spec.data().get(0).indices());
         // Model 3 plots the infectious birds per zone
         VisualizationSpec perZone = Kendrick.visualizations(SolversTest.experiment(3)).get(0);
-        assertEquals(List.of("birds", "zone"), perZone.data.get(0).indices());
-        assertTrue(perZone.legends.isEmpty());
+        assertEquals(List.of("birds", "zone"), perZone.data().get(0).indices());
+        assertTrue(perZone.legends().isEmpty());
     }
 
     @Test
@@ -97,7 +97,7 @@ class VisualizationSpecTest {
         GroundModel groundModel = experiment.groundModel();
         Trajectory trajectory = new RungeKuttaSolver(1).solve(groundModel, 0, 5, 1).get(0);
         VisualizationSpec spec = Kendrick.visualizations(experiment).get(0);
-        assertTrue(spec.data.isEmpty());
+        assertTrue(spec.data().isEmpty());
         assertEquals(
                 List.of("S", "E", "I", "R"), new ArrayList<>(spec.series(trajectory).keySet()));
         assertArrayEquals(
@@ -109,9 +109,9 @@ class VisualizationSpecTest {
         Trajectory sirTrajectory = new RungeKuttaSolver(1).solve(sir, 0, 5, 1).get(0);
         List<VisualizationSpec> specs = Kendrick.visualizations(sirExperiment);
         assertEquals(1, specs.size());
-        assertEquals("Time (days)", specs.get(0).xLabel);
-        assertEquals("Number of individuals", specs.get(0).yLabel);
-        assertEquals(null, specs.get(0).title);
+        assertEquals("Time (days)", specs.get(0).xLabel());
+        assertEquals("Number of individuals", specs.get(0).yLabel());
+        assertEquals(null, specs.get(0).title());
         assertEquals(
                 List.of("S", "I", "R"),
                 new ArrayList<>(specs.get(0).series(sirTrajectory).keySet()));

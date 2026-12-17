@@ -33,39 +33,27 @@ import java.util.Map;
  * that value, one per combination of the listed attributes' values, summed over the attributes not
  * listed. Without {@code data:}, there is one series per value of the model's first attribute (the
  * statuses of the core concern).
+ *
+ * @param name the name of the Visualization entity
+ * @param simulation the name of the Simulation that it shows, or null
+ * @param legendTitle the title of the legend, or null
+ * @param legends one label per series, in their order, or empty; a label is null when the script
+ *     gives something else than a text or a name
+ * @param title the title of the chart, or null
  */
-public final class VisualizationSpec {
-    /** Name of the Visualization entity. */
-    public final String name;
-
-    public final String plot;
-    public final String simulation;
-    public final List<IndexedName> data;
-    public final String legendTitle;
-    public final List<String> legends;
-    public final String xLabel;
-    public final String yLabel;
-    public final String title;
-
-    private VisualizationSpec(
-            String name,
-            String plot,
-            String simulation,
-            List<IndexedName> data,
-            String legendTitle,
-            List<String> legends,
-            String xLabel,
-            String yLabel,
-            String title) {
-        this.name = name;
-        this.plot = plot;
-        this.simulation = simulation;
-        this.data = Collections.unmodifiableList(data);
-        this.legendTitle = legendTitle;
-        this.legends = Collections.unmodifiableList(legends);
-        this.xLabel = xLabel;
-        this.yLabel = yLabel;
-        this.title = title;
+public record VisualizationSpec(
+        String name,
+        String plot,
+        String simulation,
+        List<IndexedName> data,
+        String legendTitle,
+        List<String> legends,
+        String xLabel,
+        String yLabel,
+        String title) {
+    public VisualizationSpec {
+        data = List.copyOf(data);
+        legends = Collections.unmodifiableList(new ArrayList<>(legends)); // some may be null
     }
 
     public static VisualizationSpec of(String entityName, Map<String, Argument> arguments) {

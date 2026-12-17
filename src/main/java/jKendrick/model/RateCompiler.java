@@ -43,8 +43,8 @@ public final class RateCompiler {
 
     private static Compiled negation(Expression.Negation negation, Context context, Reads reads) {
         Compiled operand = compile(negation.operand(), context, reads);
-        if (operand instanceof Compiled.Constant) {
-            return new Compiled.Constant(-((Compiled.Constant) operand).value());
+        if (operand instanceof Compiled.Constant(double value)) {
+            return new Compiled.Constant(-value);
         }
         return (t, state) -> -operand.eval(t, state);
     }
@@ -52,34 +52,28 @@ public final class RateCompiler {
     private static Compiled binary(Expression.Binary binary, Context context, Reads reads) {
         Compiled left = compile(binary.left(), context, reads);
         Compiled right = compile(binary.right(), context, reads);
-        if (left instanceof Compiled.Constant && right instanceof Compiled.Constant) {
-            double value =
-                    apply(
-                            binary.operator(),
-                            ((Compiled.Constant) left).value(),
-                            ((Compiled.Constant) right).value());
-            return new Compiled.Constant(value);
+        if (left instanceof Compiled.Constant(double leftValue)
+                && right instanceof Compiled.Constant(double rightValue)) {
+            return new Compiled.Constant(apply(binary.operator(), leftValue, rightValue));
         }
-        switch (binary.operator()) {
-            case '+':
-                return (t, state) -> left.eval(t, state) + right.eval(t, state);
-            case '-':
-                return (t, state) -> left.eval(t, state) - right.eval(t, state);
-            case '*':
-                if (left instanceof Compiled.Constant) {
-                    double constant = ((Compiled.Constant) left).value();
-                    return (t, state) -> constant * right.eval(t, state);
-                }
-                if (right instanceof Compiled.Constant) {
-                    double constant = ((Compiled.Constant) right).value();
-                    return (t, state) -> left.eval(t, state) * constant;
-                }
-                return (t, state) -> left.eval(t, state) * right.eval(t, state);
-            case '/':
-                return (t, state) -> left.eval(t, state) / right.eval(t, state);
-            default:
-                throw new IllegalStateException("operator %s".formatted(binary.operator()));
+        return switch (binary.operator()) {
+            case '+' -> (t, state) -> left.eval(t, state) + right.eval(t, state);
+            case '-' -> (t, state) -> left.eval(t, state) - right.eval(t, state);
+            case '*' -> product(left, right);
+            case '/' -> (t, state) -> left.eval(t, state) / right.eval(t, state);
+            default -> throw new IllegalStateException("operator %s".formatted(binary.operator()));
+        };
+    }
+
+    /** A product, which does not evaluate again a factor that is constant. */
+    private static Compiled product(Compiled left, Compiled right) {
+        if (left instanceof Compiled.Constant(double constant)) {
+            return (t, state) -> constant * right.eval(t, state);
         }
+        if (right instanceof Compiled.Constant(double constant)) {
+            return (t, state) -> left.eval(t, state) * constant;
+        }
+        return (t, state) -> left.eval(t, state) * right.eval(t, state);
     }
 
     private static Compiled call(Expression.Call call, Context context, Reads reads) {
@@ -89,28 +83,20 @@ public final class RateCompiler {
         }
         Compiled first = arguments.length > 0 ? arguments[0] : null;
         Compiled second = arguments.length > 1 ? arguments[1] : null;
-        switch (call.function()) {
-            case "sin":
-                return (t, state) -> Math.sin(first.eval(t, state));
-            case "cos":
-                return (t, state) -> Math.cos(first.eval(t, state));
-            case "exp":
-                return (t, state) -> Math.exp(first.eval(t, state));
-            case "log":
-                return (t, state) -> Math.log(first.eval(t, state));
-            case "sqrt":
-                return (t, state) -> Math.sqrt(first.eval(t, state));
-            case "abs":
-                return (t, state) -> Math.abs(first.eval(t, state));
-            case "min":
-                return (t, state) -> Math.min(first.eval(t, state), second.eval(t, state));
-            case "max":
-                return (t, state) -> Math.max(first.eval(t, state), second.eval(t, state));
-            case "pow":
-                return (t, state) -> Math.pow(first.eval(t, state), second.eval(t, state));
-            default:
-                throw new IllegalStateException("unknown function %s".formatted(call.function()));
-        }
+        return switch (call.function()) {
+            case "sin" -> (t, state) -> Math.sin(first.eval(t, state));
+            case "cos" -> (t, state) -> Math.cos(first.eval(t, state));
+            case "exp" -> (t, state) -> Math.exp(first.eval(t, state));
+            case "log" -> (t, state) -> Math.log(first.eval(t, state));
+            case "sqrt" -> (t, state) -> Math.sqrt(first.eval(t, state));
+            case "abs" -> (t, state) -> Math.abs(first.eval(t, state));
+            case "min" -> (t, state) -> Math.min(first.eval(t, state), second.eval(t, state));
+            case "max" -> (t, state) -> Math.max(first.eval(t, state), second.eval(t, state));
+            case "pow" -> (t, state) -> Math.pow(first.eval(t, state), second.eval(t, state));
+            default ->
+                    throw new IllegalStateException(
+                            "unknown function %s".formatted(call.function()));
+        };
     }
 
     private static Compiled sum(Expression.Sum sum, Context context, Reads reads) {
@@ -121,10 +107,11 @@ public final class RateCompiler {
         }
         List<Compiled> terms = new ArrayList<>();
         double constant = 0;
-        for (String value : attribute.values()) {
-            Compiled term = compile(sum.body(), context.bind(sum.variable(), value), reads);
-            if (term instanceof Compiled.Constant) {
-                constant += ((Compiled.Constant) term).value();
+        for (String attributeValue : attribute.values()) {
+            Context bound = context.bind(sum.variable(), attributeValue);
+            Compiled term = compile(sum.body(), bound, reads);
+            if (term instanceof Compiled.Constant(double value)) {
+                constant += value;
             } else {
                 terms.add(term);
             }
@@ -144,18 +131,13 @@ public final class RateCompiler {
     }
 
     private static double apply(char op, double left, double right) {
-        switch (op) {
-            case '+':
-                return left + right;
-            case '-':
-                return left - right;
-            case '*':
-                return left * right;
-            case '/':
-                return left / right;
-            default:
-                throw new IllegalStateException("operator %s".formatted(op));
-        }
+        return switch (op) {
+            case '+' -> left + right;
+            case '-' -> left - right;
+            case '*' -> left * right;
+            case '/' -> left / right;
+            default -> throw new IllegalStateException("operator %s".formatted(op));
+        };
     }
 
     private static Compiled name(IndexedName name, Context context, Reads reads) {

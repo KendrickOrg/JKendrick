@@ -48,16 +48,16 @@ public final class ChartRenderer {
                 new XYChartBuilder()
                         .width(800)
                         .height(500)
-                        .xAxisTitle(spec.xLabel)
-                        .yAxisTitle(spec.yLabel)
+                        .xAxisTitle(spec.xLabel())
+                        .yAxisTitle(spec.yLabel())
                         .build();
-        if (spec.title != null) {
-            chart.setTitle(spec.title);
+        if (spec.title() != null) {
+            chart.setTitle(spec.title());
         }
         // the look of the Pharo implementation's charts (Roassal): white, no grid, thin lines,
         // legend in a box under the plot
         XYStyler styler = chart.getStyler();
-        styler.setChartTitleVisible(spec.title != null);
+        styler.setChartTitleVisible(spec.title() != null);
         styler.setChartBackgroundColor(Color.WHITE);
         styler.setPlotBackgroundColor(Color.WHITE);
         styler.setPlotBorderVisible(false);

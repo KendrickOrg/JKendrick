@@ -39,7 +39,7 @@ class SolverContractTest {
     }
 
     private static Solver solverOf(Experiment experiment) {
-        return SimulationRunner.Settings.of(experiment.settings().simulation()).solver();
+        return SimulationRunner.Settings.of(experiment.settings().simulation()).newSolver();
     }
 
     @ParameterizedTest

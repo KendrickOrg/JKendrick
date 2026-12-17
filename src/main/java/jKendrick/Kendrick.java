@@ -77,16 +77,10 @@ public final class Kendrick {
         boolean show = false;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
-                case "--csv":
-                    csv = args[++i];
-                    break;
-                case "--png":
-                    png = args[++i];
-                    break;
-                case "--show":
-                    show = true;
-                    break;
-                default:
+                case "--csv" -> csv = args[++i];
+                case "--png" -> png = args[++i];
+                case "--show" -> show = true;
+                default -> {
                     if (script == null) {
                         script = args[i];
                     } else if (csv == null) {
@@ -94,6 +88,7 @@ public final class Kendrick {
                     } else {
                         script = null;
                     }
+                }
             }
         }
         if (script == null) {
@@ -140,7 +135,7 @@ public final class Kendrick {
                         String name =
                                 file.getFileName().toString().replaceFirst("\\.png$", "")
                                         + "-"
-                                        + spec.name
+                                        + spec.name()
                                         + ".png";
                         file = file.resolveSibling(name);
                     }

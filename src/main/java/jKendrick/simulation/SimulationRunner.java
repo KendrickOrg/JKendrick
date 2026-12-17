@@ -26,40 +26,19 @@ public final class SimulationRunner {
     private SimulationRunner() {}
 
     /**
-     * The arguments of the Simulation, checked and completed with their defaults. {@link
-     * RunSettings} holds them as written.
+     * The arguments of the Simulation, completed with their defaults. {@link #of} checks them; the
+     * constructor does not. {@link RunSettings} holds them as written.
      */
-    public static final class Settings {
-        public final String solver;
-        public final double from;
-        public final double to;
-        public final double step;
-        public final int runs;
-        public final int substeps;
-        public final int panels;
-        public final double quadratureStep;
-        public final long seed;
-
-        Settings(
-                String solver,
-                double from,
-                double to,
-                double step,
-                int runs,
-                long seed,
-                int substeps,
-                int panels,
-                double quadratureStep) {
-            this.solver = solver;
-            this.from = from;
-            this.to = to;
-            this.step = step;
-            this.runs = runs;
-            this.seed = seed;
-            this.substeps = substeps;
-            this.panels = panels;
-            this.quadratureStep = quadratureStep;
-        }
+    public record Settings(
+            String solver,
+            double from,
+            double to,
+            double step,
+            int runs,
+            long seed,
+            int substeps,
+            int panels,
+            double quadratureStep) {
 
         public static Settings of(Map<String, Argument> arguments) {
             String solver = string(arguments, "solver", "rungeKutta");
@@ -82,24 +61,20 @@ public final class SimulationRunner {
                     solver, from, to, step, runs, seed, substeps, panels, quadratureStep);
         }
 
-        public Solver solver() {
-            switch (solver) {
-                case "rungeKutta":
-                case "rk4":
-                    return new RungeKuttaSolver(substeps);
-                case "gillespie":
-                    return new GillespieSolver(runs, seed);
-                case "nextReaction":
-                case "anderson":
-                    return new NextReactionSolver(runs, seed, panels, quadratureStep);
-                case "tauLeap":
-                    return new TauLeapSolver(runs, seed, substeps);
-                default:
-                    throw new IllegalArgumentException(
-                            ("Simulation: unknown solver '%s' "
-                                            + "(rungeKutta, gillespie, nextReaction, tauLeap)")
-                                    .formatted(solver));
-            }
+        /** The solver that these settings name, with its own settings. */
+        public Solver newSolver() {
+            return switch (solver) {
+                case "rungeKutta", "rk4" -> new RungeKuttaSolver(substeps);
+                case "gillespie" -> new GillespieSolver(runs, seed);
+                case "nextReaction", "anderson" ->
+                        new NextReactionSolver(runs, seed, panels, quadratureStep);
+                case "tauLeap" -> new TauLeapSolver(runs, seed, substeps);
+                default ->
+                        throw new IllegalArgumentException(
+                                ("Simulation: unknown solver '%s' "
+                                                + "(rungeKutta, gillespie, nextReaction, tauLeap)")
+                                        .formatted(solver));
+            };
         }
 
         private static String string(
@@ -134,6 +109,6 @@ public final class SimulationRunner {
     }
 
     public static List<Trajectory> run(GroundModel model, Settings settings) {
-        return settings.solver().solve(model, settings.from, settings.to, settings.step);
+        return settings.newSolver().solve(model, settings.from(), settings.to(), settings.step());
     }
 }

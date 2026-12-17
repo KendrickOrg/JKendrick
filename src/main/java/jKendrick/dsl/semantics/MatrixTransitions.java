@@ -100,18 +100,18 @@ final class MatrixTransitions {
         int size = attribute.values().size();
         double[][] matrix = new double[size][size];
         switch (topology.kind()) {
-            case "ring":
+            case "ring" -> {
                 checkRingHasAtLeastTwoValues(topology);
                 for (int i = 0; i < size; i++) {
                     matrix[i][(i + 1) % size] = 1;
                 }
-                break;
-            case "line":
+            }
+            case "line" -> {
                 for (int i = 0; i + 1 < size; i++) {
                     matrix[i][i + 1] = 1;
                 }
-                break;
-            case "complete":
+            }
+            case "complete" -> {
                 for (int i = 0; i < size; i++) {
                     for (int j = 0; j < size; j++) {
                         if (i != j) {
@@ -119,12 +119,12 @@ final class MatrixTransitions {
                         }
                     }
                 }
-                break;
-            default:
-                throw new SemanticException(
-                                "%s: unknown topology '%s' (ring, line, complete)"
-                                        .formatted(where, topology.kind()))
-                        .at(topology);
+            }
+            default ->
+                    throw new SemanticException(
+                                    "%s: unknown topology '%s' (ring, line, complete)"
+                                            .formatted(where, topology.kind()))
+                            .at(topology);
         }
         return matrix;
     }

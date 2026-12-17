@@ -41,18 +41,13 @@ public final class Evaluator {
     private static double binary(Expression.Binary binary, Context context) {
         double left = eval(binary.left(), context);
         double right = eval(binary.right(), context);
-        switch (binary.operator()) {
-            case '+':
-                return left + right;
-            case '-':
-                return left - right;
-            case '*':
-                return left * right;
-            case '/':
-                return left / right;
-            default:
-                throw new IllegalStateException("operator %s".formatted(binary.operator()));
-        }
+        return switch (binary.operator()) {
+            case '+' -> left + right;
+            case '-' -> left - right;
+            case '*' -> left * right;
+            case '/' -> left / right;
+            default -> throw new IllegalStateException("operator %s".formatted(binary.operator()));
+        };
     }
 
     private static double call(Expression.Call call, Context context) {
@@ -60,28 +55,20 @@ public final class Evaluator {
         for (int i = 0; i < arguments.length; i++) {
             arguments[i] = eval(call.arguments().get(i), context);
         }
-        switch (call.function()) {
-            case "sin":
-                return Math.sin(arguments[0]);
-            case "cos":
-                return Math.cos(arguments[0]);
-            case "exp":
-                return Math.exp(arguments[0]);
-            case "log":
-                return Math.log(arguments[0]);
-            case "sqrt":
-                return Math.sqrt(arguments[0]);
-            case "abs":
-                return Math.abs(arguments[0]);
-            case "min":
-                return Math.min(arguments[0], arguments[1]);
-            case "max":
-                return Math.max(arguments[0], arguments[1]);
-            case "pow":
-                return Math.pow(arguments[0], arguments[1]);
-            default:
-                throw new IllegalStateException("unknown function %s".formatted(call.function()));
-        }
+        return switch (call.function()) {
+            case "sin" -> Math.sin(arguments[0]);
+            case "cos" -> Math.cos(arguments[0]);
+            case "exp" -> Math.exp(arguments[0]);
+            case "log" -> Math.log(arguments[0]);
+            case "sqrt" -> Math.sqrt(arguments[0]);
+            case "abs" -> Math.abs(arguments[0]);
+            case "min" -> Math.min(arguments[0], arguments[1]);
+            case "max" -> Math.max(arguments[0], arguments[1]);
+            case "pow" -> Math.pow(arguments[0], arguments[1]);
+            default ->
+                    throw new IllegalStateException(
+                            "unknown function %s".formatted(call.function()));
+        };
     }
 
     private static double sum(Expression.Sum sum, Context context) {

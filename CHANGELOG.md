@@ -45,6 +45,8 @@ solvers; the command line, the language and the output files are unchanged.
   `IndexSpec`, `Constant`, `Table` and `Formula` of `ParameterValue`, which is sealed. Read
   `attribute.name()` instead of `attribute.name`. Two of them are equal when their components are equal.
   The constructors of `Attribute` with two and three arguments, which nothing used, are removed.
+- `SimulationRunner.Settings` and `VisualizationSpec` are now records. `Settings.solver()` gives the
+  name of the solver, and `Settings.newSolver()` the solver.
 
 ### Other changes
 
