@@ -430,8 +430,11 @@ Model 4 (the first day for Gillespie's and the next reaction methods; 1500 days 
 the first of the ten runs of Section 5.2 of the paper); the order of the 990 transitions of Model 4, which
 decides which transition a draw selects; and a seasonal force of infection, which only the next reaction
 method and the sub-steps of a step exercise (Model 1 over 30 days: next reaction, tau-leaping and Runge-Kutta
-with four sub-steps). A last test checks that the command line writes `Trajectory.toCsv()`, the format the
-artifacts read. After a deliberate change of behavior, regenerate the references with
+with four sub-steps). Two scripts that are not models of the paper cover the constructs that the four models
+leave out: `Constructs.st` (renamed concerns, inflows and outflows, negated factors and terms, nested sums, a
+two-way topology, a weighted connection matrix, entry values) and `OdesOnly.st` (equations that are not in
+flow form). Their translation is pinned as text, and their trajectory as numbers. A last test checks that the
+command line writes `Trajectory.toCsv()`, the format the artifacts read. After a deliberate change of behavior, regenerate the references with
 `mvn test -Dtest=GoldenTrajectoriesTest -Dgolden.update=true` (the run then fails, so that a forgotten switch
 cannot turn the net off), review `git diff`, regenerate `generated/kendrick-trajectories` in the artifacts
 repository, check that the paper's numbers still hold, and say in the commit why the references changed.

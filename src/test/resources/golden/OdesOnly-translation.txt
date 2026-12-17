@@ -1,0 +1,20 @@
+attribute status in [S, ill, R]
+attribute zone in [north, south]
+dS/dt = (((-lambda)*S)+(nu*R))
+dill/dt = ((lambda*S)-((treatment*ill)/(1.0+(ill/capacity))))
+dR/dt = (((treatment*ill)/(1.0+(ill/capacity)))-(nu*R))
+parameter lambda = formula[] ((contagion*ill)/N)
+parameter contagion = table[zone]
+parameter treatment = 0.2
+parameter capacity = 500.0
+parameter nu = 0.01
+parameter rho = 0.02
+initial S_north = 9900.0
+initial S_south = 5000.0
+initial ill_north = 100.0
+S_north --> S_south (Place) : rho
+ill_north --> ill_south (Place) : rho
+R_north --> R_south (Place) : rho
+S_south --> S_north (Place) : rho
+ill_south --> ill_north (Place) : rho
+R_south --> R_north (Place) : rho

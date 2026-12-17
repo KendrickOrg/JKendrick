@@ -4,8 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import jKendrick.dsl.semantics.FlowExtractor;
+import jKendrick.model.Attribute;
+import jKendrick.model.Compartment;
 import jKendrick.model.ComposedModel;
+import jKendrick.model.Concern;
 import jKendrick.model.GroundModel;
+import jKendrick.model.ParameterValue;
 import jKendrick.simulation.Trajectory;
 import java.io.IOException;
 import java.io.InputStream;
@@ -39,7 +44,12 @@ import org.junit.jupiter.params.provider.ValueSource;
  *       Section 5.2 of the paper runs Model 4 by tau-leaping);
  *   <li>that order itself, as text;
  *   <li>a rate that reads the time (a seasonal force of infection), which only the next reaction
- *       method and the sub-steps of a step exercise.
+ *       method and the sub-steps of a step exercise;
+ *   <li>the constructs of the language that the four models leave out, with two scripts that are
+ *       not models of the paper: {@code Constructs.st} (renamed concerns, inflows and outflows, a
+ *       negated factor and a negated term, nested sums, a two-way topology, a weighted connection
+ *       matrix, entry values) and {@code OdesOnly.st} (equations that are not in flow form). Their
+ *       translation is pinned as text, and their trajectory as numbers.
  * </ul>
  *
  * <p>The deterministic values may move by {@link #RELATIVE_TOLERANCE}; the stochastic values are
@@ -151,6 +161,27 @@ class GoldenTrajectoriesTest {
                 deterministic ? RELATIVE_TOLERANCE : 0);
     }
 
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"Constructs", "OdesOnly"})
+    void translationIsPinned(String name) throws IOException {
+        GroundModel groundModel = Kendrick.load(resource(name + ".st")).groundModel();
+        assertMatchesReference(name + "-translation.txt", translation(groundModel));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"Constructs", "OdesOnly"})
+    void otherConstructsGiveThePinnedTrajectory(String name) throws IOException {
+        Trajectory trajectory = Kendrick.run(Kendrick.load(resource(name + ".st"))).get(0);
+        assertMatchesReference(name + ".csv", sampled(trajectory, PAPER_TIMES), RELATIVE_TOLERANCE);
+    }
+
+    @Test
+    void constructsTauLeapRunIsPinned() throws IOException {
+        String script = simulation(resource("Constructs.st"), "tauLeap", 200, 1, SEED, 1);
+        Trajectory run = Kendrick.run(Kendrick.load(script)).get(0);
+        assertMatchesReference("Constructs-tauLeap.csv", sampled(run, everyTenDays(200)), 0);
+    }
+
     /**
      * The command line writes the trajectory that {@link Trajectory#toCsv()} gives, which the
      * artifacts read.
@@ -163,6 +194,49 @@ class GoldenTrajectoriesTest {
         Kendrick.main(new String[] {script.toString(), "--csv", csv.toString()});
         String expected = Kendrick.run(Kendrick.load(script)).get(0).toCsv();
         assertEquals(expected, Files.readString(csv, StandardCharsets.UTF_8));
+    }
+
+    /**
+     * The ground model as text, one line per warning, attribute, equation kept, parameter, nonzero
+     * initial size and transition, in the order of the model. The values of a table are not shown:
+     * the trajectory depends on them.
+     */
+    private static String translation(GroundModel groundModel) {
+        List<String> lines = new ArrayList<>();
+        for (String warning : groundModel.warnings) {
+            lines.add("warning " + warning);
+        }
+        ComposedModel composed = groundModel.composed;
+        for (Attribute attribute : composed.attributes) {
+            String entry = attribute.entry == null ? "" : ", entry " + attribute.entry;
+            String inherited = attribute.inherited ? ", inherited" : "";
+            lines.add("attribute " + attribute + entry + inherited);
+        }
+        for (Concern concern : composed.concerns) {
+            if (concern.definedByOdesOnly()) {
+                concern.equations.forEach(
+                        (value, rhs) ->
+                                lines.add("d" + value + "/dt = " + FlowExtractor.text(rhs)));
+            }
+        }
+        groundModel.parameters.forEach(
+                (name, value) -> {
+                    String body =
+                            value instanceof ParameterValue.Formula formula
+                                    ? " " + FlowExtractor.text(formula.expression)
+                                    : "";
+                    lines.add("parameter " + name + " = " + value + body);
+                });
+        for (Compartment compartment : composed.compartments) {
+            double size = groundModel.initialCardinality(compartment);
+            if (size != 0) {
+                lines.add("initial " + compartment + " = " + size);
+            }
+        }
+        for (ComposedModel.Transition transition : groundModel.transitions()) {
+            lines.add(transition + " : " + FlowExtractor.text(transition.local.rate));
+        }
+        return String.join("\n", lines) + "\n";
     }
 
     private static String paperScript(int number) throws IOException {
