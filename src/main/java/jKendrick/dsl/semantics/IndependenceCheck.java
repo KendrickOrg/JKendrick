@@ -1,7 +1,8 @@
 package jKendrick.dsl.semantics;
 
-import jKendrick.dsl.ast.Ast;
 import jKendrick.model.Concern;
+import jKendrick.model.Expression;
+import jKendrick.model.IndexedName;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -27,13 +28,13 @@ final class IndependenceCheck {
         }
         allowed.add("N");
         allowed.add("t");
-        List<Ast.Expr> expressions = new ArrayList<>(concern.equations.values());
+        List<Expression> expressions = new ArrayList<>(concern.equations.values());
         expressions.addAll(concern.parameterFormulas.values());
         for (Concern.LocalTransition local : concern.transitions) {
             expressions.add(local.rate);
         }
-        for (Ast.Expr e : expressions) {
-            for (String attribute : summedAttributes(e)) {
+        for (Expression expression : expressions) {
+            for (String attribute : expression.summedAttributes()) {
                 if (concern.attribute == null || !concern.attribute.name.equals(attribute)) {
                     throw new SemanticException(
                             ("%s sums over '%s', which is not its attribute: "
@@ -41,12 +42,12 @@ final class IndependenceCheck {
                                     .formatted(where, attribute));
                 }
             }
-            for (Ast.Indexed name : names(e)) {
-                if (!allowed.contains(name.base)) {
+            for (IndexedName name : expression.names()) {
+                if (!allowed.contains(name.base())) {
                     throw new SemanticException(
                             ("%s uses '%s', which it does not declare: "
                                             + "a concern must not depend on another one")
-                                    .formatted(where, name.base));
+                                    .formatted(where, name.base()));
                 }
                 if (name.hasIndices()) {
                     throw new SemanticException(
@@ -55,97 +56,5 @@ final class IndependenceCheck {
                 }
             }
         }
-    }
-
-    /** The attributes that the sums of an expression range over. */
-    private static List<String> summedAttributes(Ast.Expr e) {
-        List<String> out = new ArrayList<>();
-        e.accept(
-                new Ast.ExprVisitor<Void>() {
-                    @Override
-                    public Void visitNumber(Ast.Num number) {
-                        return null;
-                    }
-
-                    @Override
-                    public Void visitName(Ast.Name name) {
-                        return null;
-                    }
-
-                    @Override
-                    public Void visitBinary(Ast.Binary binary) {
-                        binary.left.accept(this);
-                        binary.right.accept(this);
-                        return null;
-                    }
-
-                    @Override
-                    public Void visitNeg(Ast.Neg negation) {
-                        negation.operand.accept(this);
-                        return null;
-                    }
-
-                    @Override
-                    public Void visitCall(Ast.Call call) {
-                        for (Ast.Expr argument : call.arguments) {
-                            argument.accept(this);
-                        }
-                        return null;
-                    }
-
-                    @Override
-                    public Void visitSum(Ast.Sum sum) {
-                        out.add(sum.attribute);
-                        sum.body.accept(this);
-                        return null;
-                    }
-                });
-        return out;
-    }
-
-    /** The names that an expression uses, those in the bodies of its sums included. */
-    static List<Ast.Indexed> names(Ast.Expr e) {
-        List<Ast.Indexed> out = new ArrayList<>();
-        e.accept(
-                new Ast.ExprVisitor<Void>() {
-                    @Override
-                    public Void visitNumber(Ast.Num number) {
-                        return null;
-                    }
-
-                    @Override
-                    public Void visitName(Ast.Name name) {
-                        out.add(name.name);
-                        return null;
-                    }
-
-                    @Override
-                    public Void visitBinary(Ast.Binary binary) {
-                        binary.left.accept(this);
-                        binary.right.accept(this);
-                        return null;
-                    }
-
-                    @Override
-                    public Void visitNeg(Ast.Neg negation) {
-                        negation.operand.accept(this);
-                        return null;
-                    }
-
-                    @Override
-                    public Void visitCall(Ast.Call call) {
-                        for (Ast.Expr argument : call.arguments) {
-                            argument.accept(this);
-                        }
-                        return null;
-                    }
-
-                    @Override
-                    public Void visitSum(Ast.Sum sum) {
-                        sum.body.accept(this);
-                        return null;
-                    }
-                });
-        return out;
     }
 }

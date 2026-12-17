@@ -1,6 +1,5 @@
 package jKendrick.model;
 
-import jKendrick.dsl.ast.Ast;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -30,10 +29,10 @@ public final class Concern {
      * Default formulas given in the concern, e.g. {@code lambda: #(beta*I/N)}; scenarios may
      * override them.
      */
-    public final Map<String, Ast.Expr> parameterFormulas;
+    public final Map<String, Expression> parameterFormulas;
 
     /** One equation per attribute value, when the dynamics is given as ODEs. */
-    public final Map<String, Ast.Expr> equations;
+    public final Map<String, Expression> equations;
 
     /** Transitions between attribute values, when the dynamics is given as a SAN. */
     public final List<LocalTransition> transitions;
@@ -42,8 +41,8 @@ public final class Concern {
             String name,
             Attribute attribute,
             List<String> parameters,
-            Map<String, Ast.Expr> parameterFormulas,
-            Map<String, Ast.Expr> equations,
+            Map<String, Expression> parameterFormulas,
+            Map<String, Expression> equations,
             List<LocalTransition> transitions) {
         this.name = name;
         this.attribute = attribute;
@@ -72,20 +71,20 @@ public final class Concern {
                                 renameAll(attribute.values, renaming),
                                 attribute.entry == null ? null : rename(attribute.entry, renaming),
                                 attribute.inherited);
-        Map<String, Ast.Expr> renamedFormulas = new LinkedHashMap<>();
-        for (Map.Entry<String, Ast.Expr> formula : parameterFormulas.entrySet()) {
+        Map<String, Expression> renamedFormulas = new LinkedHashMap<>();
+        for (Map.Entry<String, Expression> formula : parameterFormulas.entrySet()) {
             renamedFormulas.put(
                     rename(formula.getKey(), renaming), rename(formula.getValue(), renaming));
         }
-        Map<String, Ast.Expr> renamedEquations = new LinkedHashMap<>();
-        for (Map.Entry<String, Ast.Expr> equation : equations.entrySet()) {
+        Map<String, Expression> renamedEquations = new LinkedHashMap<>();
+        for (Map.Entry<String, Expression> equation : equations.entrySet()) {
             renamedEquations.put(
                     rename(equation.getKey(), renaming), rename(equation.getValue(), renaming));
         }
         List<LocalTransition> renamedTransitions = new ArrayList<>();
         for (LocalTransition transition : transitions) {
             String source = transition.source == null ? null : rename(transition.source, renaming);
-            Ast.Expr rate = rename(transition.rate, renaming);
+            Expression rate = rename(transition.rate, renaming);
             String target = transition.target == null ? null : rename(transition.target, renaming);
             renamedTransitions.add(new LocalTransition(source, rate, target));
         }
@@ -111,47 +110,36 @@ public final class Concern {
     }
 
     /** The expression with every name of the map replaced; a concern's names carry no index. */
-    private static Ast.Expr rename(Ast.Expr expr, Map<String, String> renaming) {
-        return expr.accept(
-                new Ast.ExprVisitor<Ast.Expr>() {
-                    @Override
-                    public Ast.Expr visitNumber(Ast.Num e) {
-                        return e;
-                    }
-
-                    @Override
-                    public Ast.Expr visitName(Ast.Name e) {
-                        List<String> indices = renameAll(e.name.indices, renaming);
-                        return new Ast.Name(
-                                new Ast.Indexed(rename(e.name.base, renaming), indices));
-                    }
-
-                    @Override
-                    public Ast.Expr visitBinary(Ast.Binary e) {
-                        return new Ast.Binary(
-                                e.operator, e.left.accept(this), e.right.accept(this));
-                    }
-
-                    @Override
-                    public Ast.Expr visitNeg(Ast.Neg e) {
-                        return new Ast.Neg(e.operand.accept(this));
-                    }
-
-                    @Override
-                    public Ast.Expr visitCall(Ast.Call e) {
-                        List<Ast.Expr> arguments = new ArrayList<>();
-                        for (Ast.Expr argument : e.arguments) {
-                            arguments.add(argument.accept(this));
-                        }
-                        return new Ast.Call(e.function, arguments);
-                    }
-
-                    @Override
-                    public Ast.Expr visitSum(Ast.Sum e) {
-                        return new Ast.Sum(
-                                e.variable, rename(e.attribute, renaming), e.body.accept(this));
-                    }
-                });
+    private static Expression rename(Expression expression, Map<String, String> renaming) {
+        return switch (expression) {
+            case Expression.Number number -> number;
+            case Expression.Name reference -> {
+                IndexedName name = reference.name();
+                yield new Expression.Name(
+                        new IndexedName(
+                                rename(name.base(), renaming),
+                                renameAll(name.indices(), renaming)));
+            }
+            case Expression.Binary binary ->
+                    new Expression.Binary(
+                            binary.operator(),
+                            rename(binary.left(), renaming),
+                            rename(binary.right(), renaming));
+            case Expression.Negation negation ->
+                    new Expression.Negation(rename(negation.operand(), renaming));
+            case Expression.Call call -> {
+                List<Expression> arguments = new ArrayList<>();
+                for (Expression argument : call.arguments()) {
+                    arguments.add(rename(argument, renaming));
+                }
+                yield new Expression.Call(call.function(), arguments);
+            }
+            case Expression.Sum sum ->
+                    new Expression.Sum(
+                            sum.variable(),
+                            rename(sum.attribute(), renaming),
+                            rename(sum.body(), renaming));
+        };
     }
 
     /**
@@ -198,9 +186,9 @@ public final class Concern {
         /** Null for a death (to the outside). */
         public final String target;
 
-        public final Ast.Expr rate;
+        public final Expression rate;
 
-        public LocalTransition(String source, Ast.Expr rate, String target) {
+        public LocalTransition(String source, Expression rate, String target) {
             this.source = source;
             this.rate = rate;
             this.target = target;

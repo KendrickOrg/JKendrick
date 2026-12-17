@@ -1,14 +1,13 @@
 package jKendrick.model;
 
-import jKendrick.dsl.ast.Ast;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Evaluates expressions of the DSL in a {@link Context}: this is where the meaning of names is
- * fixed.
+ * Evaluates an {@link Expression} of the meta-model in a {@link Context} (rule B.1 of the paper):
+ * this is where the meaning of names is fixed.
  *
  * <ul>
  *   <li>{@code t} is the time.
@@ -28,122 +27,108 @@ import java.util.Map;
 public final class Evaluator {
     private Evaluator() {}
 
-    public static double eval(Ast.Expr expr, Context context) {
-        return expr.accept(
-                new Ast.ExprVisitor<Double>() {
-                    @Override
-                    public Double visitNumber(Ast.Num e) {
-                        return e.value;
-                    }
+    public static double eval(Expression expression, Context context) {
+        return switch (expression) {
+            case Expression.Number number -> number.value();
+            case Expression.Name reference -> name(reference.name(), context);
+            case Expression.Binary binary -> binary(binary, context);
+            case Expression.Negation negation -> -eval(negation.operand(), context);
+            case Expression.Call call -> call(call, context);
+            case Expression.Sum sum -> sum(sum, context);
+        };
+    }
 
-                    @Override
-                    public Double visitName(Ast.Name e) {
-                        return name(e.name, context);
-                    }
+    private static double binary(Expression.Binary binary, Context context) {
+        double left = eval(binary.left(), context);
+        double right = eval(binary.right(), context);
+        switch (binary.operator()) {
+            case '+':
+                return left + right;
+            case '-':
+                return left - right;
+            case '*':
+                return left * right;
+            case '/':
+                return left / right;
+            default:
+                throw new IllegalStateException("operator %s".formatted(binary.operator()));
+        }
+    }
 
-                    @Override
-                    public Double visitNeg(Ast.Neg e) {
-                        return -eval(e.operand, context);
-                    }
+    private static double call(Expression.Call call, Context context) {
+        double[] arguments = new double[call.arguments().size()];
+        for (int i = 0; i < arguments.length; i++) {
+            arguments[i] = eval(call.arguments().get(i), context);
+        }
+        switch (call.function()) {
+            case "sin":
+                return Math.sin(arguments[0]);
+            case "cos":
+                return Math.cos(arguments[0]);
+            case "exp":
+                return Math.exp(arguments[0]);
+            case "log":
+                return Math.log(arguments[0]);
+            case "sqrt":
+                return Math.sqrt(arguments[0]);
+            case "abs":
+                return Math.abs(arguments[0]);
+            case "min":
+                return Math.min(arguments[0], arguments[1]);
+            case "max":
+                return Math.max(arguments[0], arguments[1]);
+            case "pow":
+                return Math.pow(arguments[0], arguments[1]);
+            default:
+                throw new IllegalStateException("unknown function %s".formatted(call.function()));
+        }
+    }
 
-                    @Override
-                    public Double visitBinary(Ast.Binary e) {
-                        double left = eval(e.left, context);
-                        double right = eval(e.right, context);
-                        switch (e.operator) {
-                            case '+':
-                                return left + right;
-                            case '-':
-                                return left - right;
-                            case '*':
-                                return left * right;
-                            case '/':
-                                return left / right;
-                            default:
-                                throw new IllegalStateException(
-                                        "operator %s".formatted(e.operator));
-                        }
-                    }
-
-                    @Override
-                    public Double visitCall(Ast.Call e) {
-                        double[] arguments = new double[e.arguments.size()];
-                        for (int i = 0; i < arguments.length; i++) {
-                            arguments[i] = eval(e.arguments.get(i), context);
-                        }
-                        switch (e.function) {
-                            case "sin":
-                                return Math.sin(arguments[0]);
-                            case "cos":
-                                return Math.cos(arguments[0]);
-                            case "exp":
-                                return Math.exp(arguments[0]);
-                            case "log":
-                                return Math.log(arguments[0]);
-                            case "sqrt":
-                                return Math.sqrt(arguments[0]);
-                            case "abs":
-                                return Math.abs(arguments[0]);
-                            case "min":
-                                return Math.min(arguments[0], arguments[1]);
-                            case "max":
-                                return Math.max(arguments[0], arguments[1]);
-                            case "pow":
-                                return Math.pow(arguments[0], arguments[1]);
-                            default:
-                                throw new IllegalStateException(
-                                        "unknown function %s".formatted(e.function));
-                        }
-                    }
-
-                    @Override
-                    public Double visitSum(Ast.Sum e) {
-                        Attribute attribute = context.groundModel.composed.attribute(e.attribute);
-                        if (attribute == null) {
-                            throw new IllegalStateException(
-                                    "sum over unknown attribute %s".formatted(e.attribute));
-                        }
-                        double total = 0;
-                        for (String value : attribute.values) {
-                            total += eval(e.body, context.bind(e.variable, value));
-                        }
-                        return total;
-                    }
-                });
+    private static double sum(Expression.Sum sum, Context context) {
+        Attribute attribute = context.groundModel.composed.attribute(sum.attribute());
+        if (attribute == null) {
+            throw new IllegalStateException(
+                    "sum over unknown attribute %s".formatted(sum.attribute()));
+        }
+        double total = 0;
+        for (String value : attribute.values) {
+            total += eval(sum.body(), context.bind(sum.variable(), value));
+        }
+        return total;
     }
 
     // ------------------------------------------------------------------ names
 
-    private static double name(Ast.Indexed name, Context context) {
+    private static double name(IndexedName name, Context context) {
         ComposedModel composed = context.groundModel.composed;
-        if (name.base.equals("t") && !name.hasIndices()) {
+        if (name.base().equals("t") && !name.hasIndices()) {
             return context.t;
         }
-        if (composed.isParameter(name.base)) {
-            ParameterValue value = context.groundModel.parameters.get(name.base);
+        if (composed.isParameter(name.base())) {
+            ParameterValue value = context.groundModel.parameters.get(name.base());
             if (value == null) {
                 throw new IllegalStateException(
-                        "parameter %s has no value in the scenario".formatted(name.base));
+                        "parameter %s has no value in the scenario".formatted(name.base()));
             }
             return value.at(indexValues(name, context), context);
         }
-        if (name.base.equals("N")) {
+        if (name.base().equals("N")) {
             return cardinality(new LinkedHashMap<>(), name, context, true);
         }
-        Attribute attribute = composed.attributeOfValue(name.base);
+        Attribute attribute = composed.attributeOfValue(name.base());
         if (attribute != null) {
             Map<String, String> constraints = new LinkedHashMap<>();
-            constraints.put(attribute.name, name.base);
+            constraints.put(attribute.name, name.base());
             return cardinality(constraints, name, context, false);
         }
         throw new IllegalStateException("unknown name %s".formatted(name));
     }
 
     /** The attribute values a parameter reference supplies through its indices, in order. */
-    static List<String> indexValues(Ast.Indexed name, Context context) {
+    static List<String> indexValues(IndexedName name, Context context) {
         ComposedModel composed = context.groundModel.composed;
         List<String> values = new ArrayList<>();
-        for (String token : name.indices) {
+        for (String token : name.indices()) {
             if (composed.attribute(token) != null) {
                 if (context.current == null) {
                     throw new IllegalStateException(
@@ -162,7 +147,7 @@ public final class Evaluator {
     }
 
     private static String variableValue(
-            String variable, String token, Ast.Indexed name, Context context) {
+            String variable, String token, IndexedName name, Context context) {
         if (context.groundModel.attributeOfVariable(variable) == null) {
             throw new IllegalStateException(
                     "%s: '%s' is neither an attribute, a value nor bound variables"
@@ -178,9 +163,9 @@ public final class Evaluator {
 
     /** The constraints (attribute -> value) that index tokens add to a cardinality. */
     private static void constrain(
-            Map<String, String> constraints, Ast.Indexed name, Context context) {
+            Map<String, String> constraints, IndexedName name, Context context) {
         ComposedModel composed = context.groundModel.composed;
-        for (String token : name.indices) {
+        for (String token : name.indices()) {
             Attribute byName = composed.attribute(token);
             Attribute byValue = composed.attributeOfValue(token);
             if (byName != null) {
@@ -198,7 +183,7 @@ public final class Evaluator {
     }
 
     /** {@code "ip"} -> {species=<variableValues(i)>, zone=<variableValues(p)>}. */
-    private static Map<String, String> variables(String token, Ast.Indexed name, Context context) {
+    private static Map<String, String> variables(String token, IndexedName name, Context context) {
         Map<String, String> result = new LinkedHashMap<>();
         for (char letter : token.toCharArray()) {
             String variable = String.valueOf(letter);
@@ -215,7 +200,7 @@ public final class Evaluator {
     }
 
     private static double cardinality(
-            Map<String, String> constraints, Ast.Indexed name, Context context, boolean isN) {
+            Map<String, String> constraints, IndexedName name, Context context, boolean isN) {
         ComposedModel composed = context.groundModel.composed;
         double total = 0;
         for (Compartment c : composed.matching(constraints(constraints, name, context, isN))) {
@@ -230,7 +215,7 @@ public final class Evaluator {
      * depends on c, J, rho and F of the context (rule B.1), not on n or t.
      */
     static Map<String, String> constraints(
-            Map<String, String> constraints, Ast.Indexed name, Context context, boolean isN) {
+            Map<String, String> constraints, IndexedName name, Context context, boolean isN) {
         ComposedModel composed = context.groundModel.composed;
         if (name.hasIndices()) {
             constrain(constraints, name, context);

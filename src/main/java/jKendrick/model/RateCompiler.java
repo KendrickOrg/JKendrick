@@ -1,6 +1,5 @@
 package jKendrick.model;
 
-import jKendrick.dsl.ast.Ast;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,140 +25,122 @@ public final class RateCompiler {
         public boolean time;
     }
 
-    public static Compiled compile(Ast.Expr expr, Context context) {
-        return compile(expr, context, new Reads());
+    public static Compiled compile(Expression expression, Context context) {
+        return compile(expression, context, new Reads());
     }
 
     /** Compiles, recording in {@code reads} the state indices and the time the closure reads. */
-    public static Compiled compile(Ast.Expr expr, Context context, Reads reads) {
-        return expr.accept(
-                new Ast.ExprVisitor<Compiled>() {
-                    private Compiled compile(Ast.Expr e, Context subContext) {
-                        return RateCompiler.compile(e, subContext, reads);
-                    }
+    public static Compiled compile(Expression expression, Context context, Reads reads) {
+        return switch (expression) {
+            case Expression.Number number -> new Compiled.Constant(number.value());
+            case Expression.Name reference -> name(reference.name(), context, reads);
+            case Expression.Negation negation -> negation(negation, context, reads);
+            case Expression.Binary binary -> binary(binary, context, reads);
+            case Expression.Call call -> call(call, context, reads);
+            case Expression.Sum sum -> sum(sum, context, reads);
+        };
+    }
 
-                    @Override
-                    public Compiled visitNumber(Ast.Num e) {
-                        return new Compiled.Constant(e.value);
-                    }
+    private static Compiled negation(Expression.Negation negation, Context context, Reads reads) {
+        Compiled operand = compile(negation.operand(), context, reads);
+        if (operand instanceof Compiled.Constant) {
+            return new Compiled.Constant(-((Compiled.Constant) operand).value);
+        }
+        return (t, state) -> -operand.eval(t, state);
+    }
 
-                    @Override
-                    public Compiled visitName(Ast.Name e) {
-                        return name(e.name, context, reads);
-                    }
+    private static Compiled binary(Expression.Binary binary, Context context, Reads reads) {
+        Compiled left = compile(binary.left(), context, reads);
+        Compiled right = compile(binary.right(), context, reads);
+        if (left instanceof Compiled.Constant && right instanceof Compiled.Constant) {
+            double value =
+                    apply(
+                            binary.operator(),
+                            ((Compiled.Constant) left).value,
+                            ((Compiled.Constant) right).value);
+            return new Compiled.Constant(value);
+        }
+        switch (binary.operator()) {
+            case '+':
+                return (t, state) -> left.eval(t, state) + right.eval(t, state);
+            case '-':
+                return (t, state) -> left.eval(t, state) - right.eval(t, state);
+            case '*':
+                if (left instanceof Compiled.Constant) {
+                    double constant = ((Compiled.Constant) left).value;
+                    return (t, state) -> constant * right.eval(t, state);
+                }
+                if (right instanceof Compiled.Constant) {
+                    double constant = ((Compiled.Constant) right).value;
+                    return (t, state) -> left.eval(t, state) * constant;
+                }
+                return (t, state) -> left.eval(t, state) * right.eval(t, state);
+            case '/':
+                return (t, state) -> left.eval(t, state) / right.eval(t, state);
+            default:
+                throw new IllegalStateException("operator %s".formatted(binary.operator()));
+        }
+    }
 
-                    @Override
-                    public Compiled visitNeg(Ast.Neg e) {
-                        Compiled operand = compile(e.operand, context);
-                        if (operand instanceof Compiled.Constant) {
-                            return new Compiled.Constant(-((Compiled.Constant) operand).value);
-                        }
-                        return (t, state) -> -operand.eval(t, state);
-                    }
+    private static Compiled call(Expression.Call call, Context context, Reads reads) {
+        Compiled[] arguments = new Compiled[call.arguments().size()];
+        for (int i = 0; i < arguments.length; i++) {
+            arguments[i] = compile(call.arguments().get(i), context, reads);
+        }
+        Compiled first = arguments.length > 0 ? arguments[0] : null;
+        Compiled second = arguments.length > 1 ? arguments[1] : null;
+        switch (call.function()) {
+            case "sin":
+                return (t, state) -> Math.sin(first.eval(t, state));
+            case "cos":
+                return (t, state) -> Math.cos(first.eval(t, state));
+            case "exp":
+                return (t, state) -> Math.exp(first.eval(t, state));
+            case "log":
+                return (t, state) -> Math.log(first.eval(t, state));
+            case "sqrt":
+                return (t, state) -> Math.sqrt(first.eval(t, state));
+            case "abs":
+                return (t, state) -> Math.abs(first.eval(t, state));
+            case "min":
+                return (t, state) -> Math.min(first.eval(t, state), second.eval(t, state));
+            case "max":
+                return (t, state) -> Math.max(first.eval(t, state), second.eval(t, state));
+            case "pow":
+                return (t, state) -> Math.pow(first.eval(t, state), second.eval(t, state));
+            default:
+                throw new IllegalStateException("unknown function %s".formatted(call.function()));
+        }
+    }
 
-                    @Override
-                    public Compiled visitBinary(Ast.Binary e) {
-                        Compiled left = compile(e.left, context);
-                        Compiled right = compile(e.right, context);
-                        if (left instanceof Compiled.Constant
-                                && right instanceof Compiled.Constant) {
-                            double value =
-                                    apply(
-                                            e.operator,
-                                            ((Compiled.Constant) left).value,
-                                            ((Compiled.Constant) right).value);
-                            return new Compiled.Constant(value);
-                        }
-                        switch (e.operator) {
-                            case '+':
-                                return (t, state) -> left.eval(t, state) + right.eval(t, state);
-                            case '-':
-                                return (t, state) -> left.eval(t, state) - right.eval(t, state);
-                            case '*':
-                                if (left instanceof Compiled.Constant) {
-                                    double constant = ((Compiled.Constant) left).value;
-                                    return (t, state) -> constant * right.eval(t, state);
-                                }
-                                if (right instanceof Compiled.Constant) {
-                                    double constant = ((Compiled.Constant) right).value;
-                                    return (t, state) -> left.eval(t, state) * constant;
-                                }
-                                return (t, state) -> left.eval(t, state) * right.eval(t, state);
-                            case '/':
-                                return (t, state) -> left.eval(t, state) / right.eval(t, state);
-                            default:
-                                throw new IllegalStateException(
-                                        "operator %s".formatted(e.operator));
-                        }
-                    }
-
-                    @Override
-                    public Compiled visitCall(Ast.Call e) {
-                        Compiled[] arguments = new Compiled[e.arguments.size()];
-                        for (int i = 0; i < arguments.length; i++) {
-                            arguments[i] = compile(e.arguments.get(i), context);
-                        }
-                        Compiled first = arguments.length > 0 ? arguments[0] : null;
-                        Compiled second = arguments.length > 1 ? arguments[1] : null;
-                        switch (e.function) {
-                            case "sin":
-                                return (t, state) -> Math.sin(first.eval(t, state));
-                            case "cos":
-                                return (t, state) -> Math.cos(first.eval(t, state));
-                            case "exp":
-                                return (t, state) -> Math.exp(first.eval(t, state));
-                            case "log":
-                                return (t, state) -> Math.log(first.eval(t, state));
-                            case "sqrt":
-                                return (t, state) -> Math.sqrt(first.eval(t, state));
-                            case "abs":
-                                return (t, state) -> Math.abs(first.eval(t, state));
-                            case "min":
-                                return (t, state) ->
-                                        Math.min(first.eval(t, state), second.eval(t, state));
-                            case "max":
-                                return (t, state) ->
-                                        Math.max(first.eval(t, state), second.eval(t, state));
-                            case "pow":
-                                return (t, state) ->
-                                        Math.pow(first.eval(t, state), second.eval(t, state));
-                            default:
-                                throw new IllegalStateException(
-                                        "unknown function %s".formatted(e.function));
-                        }
-                    }
-
-                    @Override
-                    public Compiled visitSum(Ast.Sum e) {
-                        Attribute attribute = context.groundModel.composed.attribute(e.attribute);
-                        if (attribute == null) {
-                            throw new IllegalStateException(
-                                    "sum over unknown attribute %s".formatted(e.attribute));
-                        }
-                        List<Compiled> terms = new ArrayList<>();
-                        double constant = 0;
-                        for (String value : attribute.values) {
-                            Compiled term = compile(e.body, context.bind(e.variable, value));
-                            if (term instanceof Compiled.Constant) {
-                                constant += ((Compiled.Constant) term).value;
-                            } else {
-                                terms.add(term);
-                            }
-                        }
-                        if (terms.isEmpty()) {
-                            return new Compiled.Constant(constant);
-                        }
-                        Compiled[] summands = terms.toArray(new Compiled[0]);
-                        double constantPart = constant;
-                        return (t, state) -> {
-                            double total = constantPart;
-                            for (Compiled summand : summands) {
-                                total += summand.eval(t, state);
-                            }
-                            return total;
-                        };
-                    }
-                });
+    private static Compiled sum(Expression.Sum sum, Context context, Reads reads) {
+        Attribute attribute = context.groundModel.composed.attribute(sum.attribute());
+        if (attribute == null) {
+            throw new IllegalStateException(
+                    "sum over unknown attribute %s".formatted(sum.attribute()));
+        }
+        List<Compiled> terms = new ArrayList<>();
+        double constant = 0;
+        for (String value : attribute.values) {
+            Compiled term = compile(sum.body(), context.bind(sum.variable(), value), reads);
+            if (term instanceof Compiled.Constant) {
+                constant += ((Compiled.Constant) term).value;
+            } else {
+                terms.add(term);
+            }
+        }
+        if (terms.isEmpty()) {
+            return new Compiled.Constant(constant);
+        }
+        Compiled[] summands = terms.toArray(new Compiled[0]);
+        double constantPart = constant;
+        return (t, state) -> {
+            double total = constantPart;
+            for (Compiled summand : summands) {
+                total += summand.eval(t, state);
+            }
+            return total;
+        };
     }
 
     private static double apply(char op, double left, double right) {
@@ -177,30 +158,30 @@ public final class RateCompiler {
         }
     }
 
-    private static Compiled name(Ast.Indexed name, Context context, Reads reads) {
+    private static Compiled name(IndexedName name, Context context, Reads reads) {
         ComposedModel composed = context.groundModel.composed;
-        if (name.base.equals("t") && !name.hasIndices()) {
+        if (name.base().equals("t") && !name.hasIndices()) {
             reads.time = true;
             return (t, state) -> t;
         }
-        if (composed.isParameter(name.base)) {
-            ParameterValue value = context.groundModel.parameters.get(name.base);
+        if (composed.isParameter(name.base())) {
+            ParameterValue value = context.groundModel.parameters.get(name.base());
             if (value == null) {
                 throw new IllegalStateException(
-                        "parameter %s has no value in the scenario".formatted(name.base));
+                        "parameter %s has no value in the scenario".formatted(name.base()));
             }
             return value.compile(Evaluator.indexValues(name, context), context, reads);
         }
-        if (name.base.equals("N")) {
+        if (name.base().equals("N")) {
             return cardinality(
                     Evaluator.constraints(new LinkedHashMap<>(), name, context, true),
                     composed,
                     reads);
         }
-        Attribute attribute = composed.attributeOfValue(name.base);
+        Attribute attribute = composed.attributeOfValue(name.base());
         if (attribute != null) {
             Map<String, String> constraints = new LinkedHashMap<>();
-            constraints.put(attribute.name, name.base);
+            constraints.put(attribute.name, name.base());
             return cardinality(
                     Evaluator.constraints(constraints, name, context, false), composed, reads);
         }

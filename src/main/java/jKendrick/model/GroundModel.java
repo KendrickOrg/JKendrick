@@ -247,7 +247,7 @@ public final class GroundModel {
                 continue;
             }
             for (Compartment c : composed.compartments) {
-                Ast.Expr rhs = concern.equations.get(c.get(concern.attribute.name));
+                Expression rhs = concern.equations.get(c.get(concern.attribute.name));
                 if (rhs == null) {
                     continue; // no equation for this value: the concern leaves it unchanged
                 }

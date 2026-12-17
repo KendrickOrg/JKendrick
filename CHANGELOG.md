@@ -17,6 +17,14 @@ solvers; the command line, the language and the output files are unchanged.
   `withVariableValues`.
 - `Ast.Binary.op` is now `operator`; `ParameterValue.Formula.expr` is now `expression`.
 - The nested class `Compiled.Const` is now `Compiled.Constant`.
+- The meta-model has its own expressions: `jKendrick.model` gains the sealed types `Expression`
+  (`Number`, `Name`, `Binary`, `Negation`, `Call` and `Sum`) and `NumberArray` (`Scalar` and
+  `Nested`), and the record `IndexedName`. `Concern`, `Concern.LocalTransition`,
+  `ParameterValue.Table`, `ParameterValue.Formula`, `Evaluator`, `RateCompiler` and `FlowExtractor`
+  use them instead of `Ast.Expr`, `Ast.NumberArray` and `Ast.Indexed`. The translation converts the
+  expressions of the syntax tree into them.
+- `Ast.Expr` is now sealed. `Ast.ExprVisitor`, `Ast.Expr.accept` and `Ast.Indexed.hasIndices` are
+  removed: code that walks an expression uses a `switch` on its type.
 
 ### Other changes
 

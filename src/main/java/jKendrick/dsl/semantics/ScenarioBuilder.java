@@ -4,7 +4,10 @@ import jKendrick.dsl.ast.Ast;
 import jKendrick.model.Attribute;
 import jKendrick.model.ComposedModel;
 import jKendrick.model.Concern;
+import jKendrick.model.Expression;
 import jKendrick.model.GroundModel;
+import jKendrick.model.IndexedName;
+import jKendrick.model.NumberArray;
 import jKendrick.model.ParameterValue;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -104,7 +107,7 @@ final class ScenarioBuilder {
         }
         // concern defaults first, so that scenario assignments override them
         for (Concern concern : composed.concerns) {
-            for (Map.Entry<String, Ast.Expr> defaultFormula :
+            for (Map.Entry<String, Expression> defaultFormula :
                     concern.parameterFormulas.entrySet()) {
                 parameters.put(
                         defaultFormula.getKey(),
@@ -138,16 +141,14 @@ final class ScenarioBuilder {
     private void checkFormulaCycles() {
         Map<String, List<String>> dependencies = new LinkedHashMap<>();
         for (Map.Entry<String, ParameterValue> parameter : parameters.entrySet()) {
-            if (!(parameter.getValue() instanceof ParameterValue.Formula)) {
+            if (!(parameter.getValue() instanceof ParameterValue.Formula formula)) {
                 continue;
             }
             List<String> dependsOn = new ArrayList<>();
-            for (Ast.Indexed name :
-                    IndependenceCheck.names(
-                            ((ParameterValue.Formula) parameter.getValue()).expression)) {
-                if (parameters.get(name.base) instanceof ParameterValue.Formula
-                        && !dependsOn.contains(name.base)) {
-                    dependsOn.add(name.base);
+            for (IndexedName name : formula.expression.names()) {
+                if (parameters.get(name.base()) instanceof ParameterValue.Formula
+                        && !dependsOn.contains(name.base())) {
+                    dependsOn.add(name.base());
                 }
             }
             dependencies.put(parameter.getKey(), dependsOn);
@@ -241,10 +242,10 @@ final class ScenarioBuilder {
                                     .formatted(where, assignment.target));
                 }
             }
+            Expression formula =
+                    ExpressionBuilder.expression(((Ast.FormulaAssignment) assignment).formula);
             parameters.put(
-                    assignment.target.base,
-                    new ParameterValue.Formula(
-                            specs, ((Ast.FormulaAssignment) assignment).formula, null));
+                    assignment.target.base, new ParameterValue.Formula(specs, formula, null));
             return;
         }
         Ast.NumberArray value = ((Ast.ValueAssignment) assignment).value;
@@ -262,7 +263,8 @@ final class ScenarioBuilder {
             domains.add(composed.attribute(spec.attribute));
         }
         initialState.checkShape(value, domains, 0, assignment.target.toString());
-        parameters.put(assignment.target.base, new ParameterValue.Table(specs, domains, value));
+        NumberArray table = ExpressionBuilder.numberArray(value);
+        parameters.put(assignment.target.base, new ParameterValue.Table(specs, domains, table));
     }
 
     private boolean isVariableRun(String token) {

@@ -3,6 +3,7 @@ package jKendrick.dsl.semantics;
 import jKendrick.dsl.ast.Ast;
 import jKendrick.model.Attribute;
 import jKendrick.model.Concern;
+import jKendrick.model.Expression;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -146,7 +147,7 @@ final class ConcernBuilder {
         Set<String> values =
                 attribute == null ? Collections.emptySet() : new HashSet<>(attribute.values);
 
-        Map<String, Ast.Expr> equations = new LinkedHashMap<>();
+        Map<String, Expression> equations = new LinkedHashMap<>();
         for (Ast.Equation equation : kmodel.equations) {
             if (!values.contains(equation.compartment)) {
                 throw new SemanticException(
@@ -154,7 +155,8 @@ final class ConcernBuilder {
                                         .formatted(where, equation.compartment))
                         .at(equation);
             }
-            if (equations.put(equation.compartment, equation.rhs) != null) {
+            Expression rhs = ExpressionBuilder.expression(equation.rhs);
+            if (equations.put(equation.compartment, rhs) != null) {
                 throw new SemanticException(
                                 "%s: two equations for %s".formatted(where, equation.compartment))
                         .at(equation);
@@ -185,13 +187,14 @@ final class ConcernBuilder {
                                         .formatted(where, transition.source))
                         .at(transition);
             }
+            Expression rate = ExpressionBuilder.expression(transition.rate);
             for (String source : sources) {
                 if (source == null && target == null) {
                     throw new SemanticException(
                                     "%s: transition from Empty to Empty".formatted(where))
                             .at(transition);
                 }
-                transitions.add(new Concern.LocalTransition(source, transition.rate, target));
+                transitions.add(new Concern.LocalTransition(source, rate, target));
             }
         }
         double[][] matrix = kmodel.connectionMatrix;
@@ -216,6 +219,7 @@ final class ConcernBuilder {
                 throw new SemanticException(
                         "%s: %s needs a transitionRate".formatted(where, clause));
             }
+            Expression transitionRate = ExpressionBuilder.expression(kmodel.transitionRate);
             int size = attribute.values.size();
             if (matrix.length != size) {
                 throw new SemanticException(
@@ -233,11 +237,11 @@ final class ConcernBuilder {
                     if (weight == 0) {
                         continue;
                     }
-                    Ast.Expr rate =
+                    Expression rate =
                             weight == 1
-                                    ? kmodel.transitionRate
-                                    : new Ast.Binary(
-                                            '*', new Ast.Num(weight), kmodel.transitionRate);
+                                    ? transitionRate
+                                    : new Expression.Binary(
+                                            '*', new Expression.Number(weight), transitionRate);
                     Concern.LocalTransition matrixTransition =
                             new Concern.LocalTransition(
                                     attribute.values.get(i), rate, attribute.values.get(j));
@@ -263,10 +267,19 @@ final class ConcernBuilder {
                         kmodel.name,
                         attribute,
                         kmodel.parameters,
-                        kmodel.parameterFormulas,
+                        parameterFormulas(kmodel),
                         equations,
                         transitions);
         IndependenceCheck.checkIndependence(concern, where);
         return concern;
+    }
+
+    /** The default formulas of the parameters, in the order of the KModel. */
+    private static Map<String, Expression> parameterFormulas(Ast.KModel kmodel) {
+        Map<String, Expression> formulas = new LinkedHashMap<>();
+        for (Map.Entry<String, Ast.Expr> formula : kmodel.parameterFormulas.entrySet()) {
+            formulas.put(formula.getKey(), ExpressionBuilder.expression(formula.getValue()));
+        }
+        return formulas;
     }
 }

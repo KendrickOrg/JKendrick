@@ -1,6 +1,5 @@
 package jKendrick.model;
 
-import jKendrick.dsl.ast.Ast;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -79,9 +78,9 @@ public interface ParameterValue {
     final class Table implements ParameterValue {
         public final List<IndexSpec> specs;
         public final List<Attribute> domains;
-        private final Ast.NumberArray values;
+        private final NumberArray values;
 
-        public Table(List<IndexSpec> specs, List<Attribute> domains, Ast.NumberArray values) {
+        public Table(List<IndexSpec> specs, List<Attribute> domains, NumberArray values) {
             if (specs.size() != domains.size()) {
                 throw new IllegalArgumentException("specs/domains mismatch");
             }
@@ -101,7 +100,7 @@ public interface ParameterValue {
                         "parameter indexed by %s referenced with %s indices"
                                 .formatted(specs, key.size()));
             }
-            Ast.NumberArray cursor = values;
+            NumberArray cursor = values;
             for (int dimension = 0; dimension < key.size(); dimension++) {
                 int position = domains.get(dimension).indexOf(key.get(dimension));
                 if (position < 0) {
@@ -109,17 +108,18 @@ public interface ParameterValue {
                             "%s is not a value of %s"
                                     .formatted(key.get(dimension), domains.get(dimension).name));
                 }
-                if (cursor.isScalar() || position >= cursor.elements.size()) {
+                if (!(cursor instanceof NumberArray.Nested array)
+                        || position >= array.elements().size()) {
                     throw new IllegalStateException(
                             "table of %s has no entry for %s".formatted(specs, key));
                 }
-                cursor = cursor.elements.get(position);
+                cursor = array.elements().get(position);
             }
-            if (!cursor.isScalar()) {
+            if (!(cursor instanceof NumberArray.Scalar scalar)) {
                 throw new IllegalStateException(
                         "table of %s needs more indices than %s".formatted(specs, key));
             }
-            return cursor.scalar;
+            return scalar.value();
         }
 
         @Override
@@ -141,7 +141,7 @@ public interface ParameterValue {
      */
     final class Formula implements ParameterValue {
         public final List<IndexSpec> specs;
-        public final Ast.Expr expression;
+        public final Expression expression;
 
         /**
          * The concern the formula belongs to (localization of unindexed names), or null for a
@@ -149,7 +149,7 @@ public interface ParameterValue {
          */
         public final Concern owner;
 
-        public Formula(List<IndexSpec> specs, Ast.Expr expression, Concern owner) {
+        public Formula(List<IndexSpec> specs, Expression expression, Concern owner) {
             this.specs = Collections.unmodifiableList(specs);
             this.expression = expression;
             this.owner = owner;

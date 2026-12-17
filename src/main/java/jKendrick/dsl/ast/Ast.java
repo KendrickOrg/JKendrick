@@ -14,9 +14,6 @@ import java.util.Map;
  * identifiers are split into a base name and its indices ({@link Indexed}), but nothing is checked
  * against the meta-model yet (that is the job of a later semantic-analysis pass: attribute
  * existence, bound variables, concern independence...).
- *
- * <p>Plain final classes with public final fields are used (no records) to stay compatible with the
- * Java level configured in pom.xml.
  */
 public final class Ast {
     private Ast() {}
@@ -398,10 +395,6 @@ public final class Ast {
             return new Indexed(parts[0], indices);
         }
 
-        public boolean hasIndices() {
-            return !indices.isEmpty();
-        }
-
         @Override
         public String toString() {
             StringBuilder sb = new StringBuilder(base);
@@ -414,35 +407,17 @@ public final class Ast {
 
     // ------------------------------------------------------------------ expressions
 
-    /** Arithmetic expressions of rates and formulas. */
-    public abstract static class Expr {
-        public abstract <R> R accept(ExprVisitor<R> visitor);
-    }
-
-    public interface ExprVisitor<R> {
-        R visitNumber(Num e);
-
-        R visitName(Name e);
-
-        R visitBinary(Binary e);
-
-        R visitNeg(Neg e);
-
-        R visitCall(Call e);
-
-        R visitSum(Sum e);
-    }
+    /**
+     * Arithmetic expressions of rates and formulas, as written. The translation converts them into
+     * the expressions of the meta-model.
+     */
+    public abstract static sealed class Expr {}
 
     public static final class Num extends Expr {
         public final double value;
 
         public Num(double value) {
             this.value = value;
-        }
-
-        @Override
-        public <R> R accept(ExprVisitor<R> visitor) {
-            return visitor.visitNumber(this);
         }
     }
 
@@ -452,11 +427,6 @@ public final class Ast {
 
         public Name(Indexed name) {
             this.name = name;
-        }
-
-        @Override
-        public <R> R accept(ExprVisitor<R> visitor) {
-            return visitor.visitName(this);
         }
     }
 
@@ -470,11 +440,6 @@ public final class Ast {
             this.left = left;
             this.right = right;
         }
-
-        @Override
-        public <R> R accept(ExprVisitor<R> visitor) {
-            return visitor.visitBinary(this);
-        }
     }
 
     public static final class Neg extends Expr {
@@ -482,11 +447,6 @@ public final class Ast {
 
         public Neg(Expr operand) {
             this.operand = operand;
-        }
-
-        @Override
-        public <R> R accept(ExprVisitor<R> visitor) {
-            return visitor.visitNeg(this);
         }
     }
 
@@ -498,11 +458,6 @@ public final class Ast {
         public Call(String function, List<Expr> arguments) {
             this.function = function;
             this.arguments = Collections.unmodifiableList(arguments);
-        }
-
-        @Override
-        public <R> R accept(ExprVisitor<R> visitor) {
-            return visitor.visitCall(this);
         }
     }
 
@@ -516,11 +471,6 @@ public final class Ast {
             this.variable = variable;
             this.attribute = attribute;
             this.body = body;
-        }
-
-        @Override
-        public <R> R accept(ExprVisitor<R> visitor) {
-            return visitor.visitSum(this);
         }
     }
 }

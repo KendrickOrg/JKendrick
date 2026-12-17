@@ -1,7 +1,7 @@
 package jKendrick.dsl.semantics;
 
-import jKendrick.dsl.ast.Ast;
 import jKendrick.model.Concern;
+import jKendrick.model.Expression;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -34,8 +34,8 @@ public final class FlowExtractor {
     /** A signed product of factors: {@code sign * (numerator factors) / (denominator factors)}. */
     private static final class Term {
         int sign;
-        final List<Ast.Expr> numerator = new ArrayList<>();
-        final List<Ast.Expr> denominator = new ArrayList<>();
+        final List<Expression> numerator = new ArrayList<>();
+        final List<Expression> denominator = new ArrayList<>();
 
         Term(int sign) {
             this.sign = sign;
@@ -44,10 +44,10 @@ public final class FlowExtractor {
         String key() {
             List<String> numeratorTexts = new ArrayList<>();
             List<String> denominatorTexts = new ArrayList<>();
-            for (Ast.Expr e : numerator) {
+            for (Expression e : numerator) {
                 numeratorTexts.add(text(e));
             }
-            for (Ast.Expr e : denominator) {
+            for (Expression e : denominator) {
                 denominatorTexts.add(text(e));
             }
             Collections.sort(numeratorTexts);
@@ -59,12 +59,12 @@ public final class FlowExtractor {
          * The term without one occurrence of the compartment factor, as an expression; null if
          * absent.
          */
-        Ast.Expr rateWithout(String compartment) {
-            List<Ast.Expr> rest = new ArrayList<>(numerator);
+        Expression rateWithout(String compartment) {
+            List<Expression> rest = new ArrayList<>(numerator);
             boolean removed = false;
             for (int i = 0; i < rest.size(); i++) {
-                Ast.Expr e = rest.get(i);
-                if (e instanceof Ast.Name && ((Ast.Name) e).name.toString().equals(compartment)) {
+                if (rest.get(i) instanceof Expression.Name factor
+                        && factor.name().toString().equals(compartment)) {
                     rest.remove(i);
                     removed = true;
                     break;
@@ -73,17 +73,18 @@ public final class FlowExtractor {
             return removed ? product(rest, denominator) : null;
         }
 
-        Ast.Expr asExpr() {
+        Expression asExpr() {
             return product(numerator, denominator);
         }
 
-        private static Ast.Expr product(List<Ast.Expr> numerator, List<Ast.Expr> denominator) {
-            Ast.Expr e = numerator.isEmpty() ? new Ast.Num(1) : numerator.get(0);
+        private static Expression product(
+                List<Expression> numerator, List<Expression> denominator) {
+            Expression e = numerator.isEmpty() ? new Expression.Number(1) : numerator.get(0);
             for (int i = 1; i < numerator.size(); i++) {
-                e = new Ast.Binary('*', e, numerator.get(i));
+                e = new Expression.Binary('*', e, numerator.get(i));
             }
-            for (Ast.Expr factor : denominator) {
-                e = new Ast.Binary('/', e, factor);
+            for (Expression factor : denominator) {
+                e = new Expression.Binary('/', e, factor);
             }
             return e;
         }
@@ -94,10 +95,10 @@ public final class FlowExtractor {
      *
      * @param equations one right-hand side per compartment (attribute value)
      */
-    public static List<Concern.LocalTransition> extract(Map<String, Ast.Expr> equations) {
+    public static List<Concern.LocalTransition> extract(Map<String, Expression> equations) {
         // 1. flatten every right-hand side into signed terms
         Map<String, List<Term>> terms = new LinkedHashMap<>();
-        for (Map.Entry<String, Ast.Expr> equation : equations.entrySet()) {
+        for (Map.Entry<String, Expression> equation : equations.entrySet()) {
             List<Term> equationTerms = new ArrayList<>();
             if (!flatten(equation.getValue(), 1, equationTerms)) {
                 return null;
@@ -131,7 +132,7 @@ public final class FlowExtractor {
                 if (term.sign > 0) {
                     continue;
                 }
-                Ast.Expr rate = term.rateWithout(source);
+                Expression rate = term.rateWithout(source);
                 if (rate == null) {
                     return null; // an outflow not proportional to its source: not a flow
                 }
@@ -158,97 +159,69 @@ public final class FlowExtractor {
     }
 
     /** Splits a sum of products into terms; false when the expression has another shape. */
-    private static boolean flatten(Ast.Expr e, int sign, List<Term> out) {
-        if (e instanceof Ast.Binary) {
-            Ast.Binary binary = (Ast.Binary) e;
-            if (binary.operator == '+') {
-                return flatten(binary.left, sign, out) && flatten(binary.right, sign, out);
+    private static boolean flatten(Expression e, int sign, List<Term> out) {
+        return switch (e) {
+            case Expression.Binary binary when binary.operator() == '+' ->
+                    flatten(binary.left(), sign, out) && flatten(binary.right(), sign, out);
+            case Expression.Binary binary when binary.operator() == '-' ->
+                    flatten(binary.left(), sign, out) && flatten(binary.right(), -sign, out);
+            case Expression.Negation negation -> flatten(negation.operand(), -sign, out);
+            case Expression.Binary _,
+                    Expression.Number _,
+                    Expression.Name _,
+                    Expression.Call _,
+                    Expression.Sum _ -> {
+                // a product, a quotient or a single factor: one term
+                Term term = new Term(sign);
+                if (!factors(e, term, false)) {
+                    yield false;
+                }
+                out.add(term);
+                yield true;
             }
-            if (binary.operator == '-') {
-                return flatten(binary.left, sign, out) && flatten(binary.right, -sign, out);
-            }
-        }
-        if (e instanceof Ast.Neg) {
-            return flatten(((Ast.Neg) e).operand, -sign, out);
-        }
-        Term term = new Term(sign);
-        if (!factors(e, term, false)) {
-            return false;
-        }
-        out.add(term);
-        return true;
+        };
     }
 
     /** Collects the factors of a product/quotient tree; false when a sum is nested inside. */
-    private static boolean factors(Ast.Expr e, Term term, boolean inverted) {
-        if (e instanceof Ast.Binary) {
-            Ast.Binary binary = (Ast.Binary) e;
-            if (binary.operator == '*') {
-                return factors(binary.left, term, inverted)
-                        && factors(binary.right, term, inverted);
+    private static boolean factors(Expression e, Term term, boolean inverted) {
+        return switch (e) {
+            case Expression.Binary binary when binary.operator() == '*' ->
+                    factors(binary.left(), term, inverted)
+                            && factors(binary.right(), term, inverted);
+            case Expression.Binary binary when binary.operator() == '/' ->
+                    factors(binary.left(), term, inverted)
+                            && factors(binary.right(), term, !inverted);
+            // a sum or a difference inside a product: not a product of factors
+            case Expression.Binary _, Expression.Sum _ -> false;
+            case Expression.Negation negation -> {
+                // a negated factor, -beta in -beta*S*I/N, flips the sign of the term
+                term.sign = -term.sign;
+                yield factors(negation.operand(), term, inverted);
             }
-            if (binary.operator == '/') {
-                return factors(binary.left, term, inverted)
-                        && factors(binary.right, term, !inverted);
+            case Expression.Number _, Expression.Name _, Expression.Call _ -> {
+                (inverted ? term.denominator : term.numerator).add(e);
+                yield true;
             }
-            return false;
-        }
-        if (e
-                instanceof
-                Ast.Neg) { // a negated factor, -beta in -beta*S*I/N, flips the sign of the term
-            term.sign = -term.sign;
-            return factors(((Ast.Neg) e).operand, term, inverted);
-        }
-        if (e instanceof Ast.Sum) {
-            return false;
-        }
-        (inverted ? term.denominator : term.numerator).add(e);
-        return true;
+        };
     }
 
     /** Canonical text of a factor, for matching terms across equations. */
-    public static String text(Ast.Expr e) {
-        return e.accept(
-                new Ast.ExprVisitor<String>() {
-                    @Override
-                    public String visitNumber(Ast.Num number) {
-                        return Double.toString(number.value);
-                    }
-
-                    @Override
-                    public String visitName(Ast.Name name) {
-                        return name.name.toString();
-                    }
-
-                    @Override
-                    public String visitBinary(Ast.Binary binary) {
-                        return "(" + text(binary.left) + binary.operator + text(binary.right) + ")";
-                    }
-
-                    @Override
-                    public String visitNeg(Ast.Neg negation) {
-                        return "(-" + text(negation.operand) + ")";
-                    }
-
-                    @Override
-                    public String visitCall(Ast.Call call) {
-                        StringBuilder sb = new StringBuilder(call.function).append('(');
-                        for (Ast.Expr argument : call.arguments) {
-                            sb.append(text(argument)).append(',');
-                        }
-                        return sb.append(')').toString();
-                    }
-
-                    @Override
-                    public String visitSum(Ast.Sum sum) {
-                        return "sum_"
-                                + sum.variable
-                                + "in"
-                                + sum.attribute
-                                + "("
-                                + text(sum.body)
-                                + ")";
-                    }
-                });
+    public static String text(Expression e) {
+        return switch (e) {
+            case Expression.Number number -> Double.toString(number.value());
+            case Expression.Name reference -> reference.name().toString();
+            case Expression.Binary binary ->
+                    "(" + text(binary.left()) + binary.operator() + text(binary.right()) + ")";
+            case Expression.Negation negation -> "(-" + text(negation.operand()) + ")";
+            case Expression.Call call -> {
+                StringBuilder sb = new StringBuilder(call.function()).append('(');
+                for (Expression argument : call.arguments()) {
+                    sb.append(text(argument)).append(',');
+                }
+                yield sb.append(')').toString();
+            }
+            case Expression.Sum sum ->
+                    "sum_" + sum.variable() + "in" + sum.attribute() + "(" + text(sum.body()) + ")";
+        };
     }
 }
