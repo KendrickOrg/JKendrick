@@ -176,7 +176,6 @@ class NextReactionSolverTest {
     @Test
     void gillespieRefusesARateThatReadsTheTime() {
         Experiment experiment = Kendrick.load(decay("0.1*t", "gillespie"));
-        GroundModel groundModel = experiment.groundModel();
         IllegalStateException ex =
                 assertThrows(IllegalStateException.class, () -> Kendrick.run(experiment));
         assertTrue(ex.getMessage().contains("reads the time"), ex.getMessage());

@@ -58,8 +58,8 @@ which GitHub reads; `git config blame.ignoreRevsFile .git-blame-ignore-revs` mak
 skip them too.
 
 The dependencies are [XChart](https://knowm.org/open-source/xchart/) 3.8.8 (charts), the
-[ANTLR 4](https://www.antlr.org/) 4.13.2 runtime (parsing) and JUnit 5 (tests only); Maven downloads
-them.
+[ANTLR 4](https://www.antlr.org/) 4.13.2 runtime (parsing), and JUnit 5 and
+[ArchUnit](https://www.archunit.org/) 1.3.0 (tests only); Maven downloads them.
 
 ## Usage
 
@@ -349,7 +349,8 @@ The pipeline is script -> AST -> meta-model objects -> trajectories, one package
   meta-model (`Expression`, with its `IndexedName`s), and the arrays of numbers into `NumberArray`s;
   `ConcernBuilder` and `IndependenceCheck` (B.2, concerns), `CompositionBuilder` (B.3, composition),
   `ScenarioBuilder` and `InitialStateBuilder` (B.4, scenario) and `RunSettingsBuilder` (B.5, the Simulation
-  and Visualization arguments). The result is an `Experiment`: the ground model and its `RunSettings`. `FlowExtractor` reads equations in flow form as transitions.
+  and Visualization arguments). `FlowExtractor` reads equations in flow form as transitions.
+  The result is an `Experiment`: the ground model and its `RunSettings`.
 - `jKendrick.model.Evaluator` is the interpreter of `Expression`s and fixes the meaning of names as
   described above; `RateCompiler` compiles each rate once into a closure over `(t, state)` that means
   exactly what `Evaluator` computes (tables become constants, cardinalities sums over precomputed
@@ -410,6 +411,10 @@ independently, so that the probability that an SIR epidemic with beta = 2, gamma
 at its first event is 1/2.98 within three standard errors over 2000 runs, which consecutive seeds broke for
 the next reaction method; `S:t = -beta*S*I/N` is read as flows; a concern cannot sum over another concern's
 attribute) and the series extraction of `Visualization` (`VisualizationSpecTest`).
+
+`SolverContractTest` runs the four solvers through what the interface `Solver` promises.
+`DependencyRuleTest` checks, with ArchUnit, that the dependencies between the packages point inward: the
+meta-model uses no other package, the simulation uses only the meta-model, and neither knows the language.
 
 `GoldenTrajectoriesTest` is the safety net of changes that should not change behavior, such as
 refactorings. It runs the four scripts of the paper (`src/test/resources/golden/Model1.st` to `Model4.st`,

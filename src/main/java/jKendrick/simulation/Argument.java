@@ -2,6 +2,7 @@ package jKendrick.simulation;
 
 import jKendrick.model.IndexedName;
 import java.util.List;
+import java.util.Optional;
 
 /** The value of an argument of a {@code Simulation} or {@code Visualization} entity. */
 public sealed interface Argument {
@@ -13,12 +14,13 @@ public sealed interface Argument {
     record Text(String value) implements Argument {}
 
     /**
-     * A name, as in {@code data: #(I_species)}.
+     * A name, as in {@code data: #(I_species)}. Both components are kept because the split drops
+     * the trailing underscores: {@code S_} has the base {@code S} and no index token.
      *
      * @param text the name as written in the script
-     * @param name the same name, split into its base and its index tokens
+     * @param indexedName the name split into its base and its index tokens
      */
-    record Name(String text, IndexedName name) implements Argument {}
+    record Name(String text, IndexedName indexedName) implements Argument {}
 
     /** An array, as in {@code legends: #('humans' 'birds')}. */
     record Array(List<Argument> elements) implements Argument {
@@ -27,12 +29,15 @@ public sealed interface Argument {
         }
     }
 
-    /** The characters of a text or of a name, or null for a number or an array. */
-    default String characters() {
+    /**
+     * The string that the argument gives where one is expected: a text or a name gives one, a
+     * number or an array does not.
+     */
+    default Optional<String> asString() {
         return switch (this) {
-            case Text text -> text.value();
-            case Name name -> name.text();
-            case Number _, Array _ -> null;
+            case Text text -> Optional.of(text.value());
+            case Name name -> Optional.of(name.text());
+            case Number _, Array _ -> Optional.empty();
         };
     }
 }

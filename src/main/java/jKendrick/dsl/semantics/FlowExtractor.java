@@ -73,20 +73,20 @@ public final class FlowExtractor {
             return removed ? product(rest, denominator) : null;
         }
 
-        Expression asExpr() {
+        Expression asExpression() {
             return product(numerator, denominator);
         }
 
         private static Expression product(
                 List<Expression> numerator, List<Expression> denominator) {
-            Expression e = numerator.isEmpty() ? new Expression.Number(1) : numerator.get(0);
+            Expression product = numerator.isEmpty() ? new Expression.Number(1) : numerator.get(0);
             for (int i = 1; i < numerator.size(); i++) {
-                e = new Expression.Binary('*', e, numerator.get(i));
+                product = new Expression.Binary('*', product, numerator.get(i));
             }
             for (Expression factor : denominator) {
-                e = new Expression.Binary('/', e, factor);
+                product = new Expression.Binary('/', product, factor);
             }
-            return e;
+            return product;
         }
     }
 
@@ -152,15 +152,16 @@ public final class FlowExtractor {
         // 4. the positive terms left are inflows from the outside (births), at absolute rate
         for (Map.Entry<String, Map<String, Term>> inflows : positives.entrySet()) {
             for (Term term : inflows.getValue().values()) {
-                result.add(new Concern.LocalTransition(null, term.asExpr(), inflows.getKey()));
+                result.add(
+                        new Concern.LocalTransition(null, term.asExpression(), inflows.getKey()));
             }
         }
         return result;
     }
 
     /** Splits a sum of products into terms; false when the expression has another shape. */
-    private static boolean flatten(Expression e, int sign, List<Term> out) {
-        return switch (e) {
+    private static boolean flatten(Expression expression, int sign, List<Term> out) {
+        return switch (expression) {
             case Expression.Binary binary when binary.operator() == '+' ->
                     flatten(binary.left(), sign, out) && flatten(binary.right(), sign, out);
             case Expression.Binary binary when binary.operator() == '-' ->
@@ -173,7 +174,7 @@ public final class FlowExtractor {
                     Expression.Sum _ -> {
                 // a product, a quotient or a single factor: one term
                 Term term = new Term(sign);
-                if (!factors(e, term, false)) {
+                if (!factors(expression, term, false)) {
                     yield false;
                 }
                 out.add(term);
@@ -183,8 +184,8 @@ public final class FlowExtractor {
     }
 
     /** Collects the factors of a product/quotient tree; false when a sum is nested inside. */
-    private static boolean factors(Expression e, Term term, boolean inverted) {
-        return switch (e) {
+    private static boolean factors(Expression expression, Term term, boolean inverted) {
+        return switch (expression) {
             case Expression.Binary binary when binary.operator() == '*' ->
                     factors(binary.left(), term, inverted)
                             && factors(binary.right(), term, inverted);
@@ -199,15 +200,15 @@ public final class FlowExtractor {
                 yield factors(negation.operand(), term, inverted);
             }
             case Expression.Number _, Expression.Name _, Expression.Call _ -> {
-                (inverted ? term.denominator : term.numerator).add(e);
+                (inverted ? term.denominator : term.numerator).add(expression);
                 yield true;
             }
         };
     }
 
     /** Canonical text of a factor, for matching terms across equations. */
-    public static String text(Expression e) {
-        return switch (e) {
+    public static String text(Expression expression) {
+        return switch (expression) {
             case Expression.Number number -> Double.toString(number.value());
             case Expression.Name reference -> reference.name().toString();
             case Expression.Binary binary ->

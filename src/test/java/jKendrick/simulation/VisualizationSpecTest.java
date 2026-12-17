@@ -103,9 +103,9 @@ class VisualizationSpecTest {
         assertArrayEquals(
                 trajectory.aggregate("status").get("E"), spec.series(trajectory).get("E"), 1e-12);
 
+        // no Visualization entity at all: a default one
         Experiment sirExperiment = Kendrick.load(SolversTest.SIR);
-        GroundModel sir =
-                sirExperiment.groundModel(); // no Visualization entity at all: a default one
+        GroundModel sir = sirExperiment.groundModel();
         Trajectory sirTrajectory = new RungeKuttaSolver(1).solve(sir, 0, 5, 1).get(0);
         List<VisualizationSpec> specs = Kendrick.visualizations(sirExperiment);
         assertEquals(1, specs.size());

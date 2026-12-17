@@ -23,8 +23,9 @@ import org.junit.jupiter.api.Test;
  * models. The translation ({@code dsl.semantics}) reads the syntax tree and builds what it denotes:
  * a ground model and its run settings. The parser, the charts and the user interface are outside.
  *
- * <p>The rules of the inner packages list what each may use, so that a new package is forbidden to
- * them until it is listed.
+ * <p>The rules list what each package may use, so that a new package is forbidden to the others
+ * until it is listed. The entry point ({@code Kendrick}) connects the packages and may use them
+ * all, except the user interface, which uses it.
  */
 class DependencyRuleTest {
     private static final String JAVA = "java..";
@@ -71,6 +72,46 @@ class DependencyRuleTest {
                 TRANSLATION,
                 resideInAnyPackage(TRANSLATION, SYNTAX_TREE, MODEL, JAVA)
                         .or(belongToAnyOf(Experiment.class, RunSettings.class, Argument.class)));
+    }
+
+    @Test
+    void theParserUsesOnlyTheSyntaxTreeAndAntlr() {
+        assertUsesOnly(
+                PARSER, resideInAnyPackage(PARSER, GRAMMAR, SYNTAX_TREE, "org.antlr..", JAVA));
+    }
+
+    @Test
+    void theChartsUseOnlyTheSimulationTheModelAndXChart() {
+        assertUsesOnly(
+                CHART, resideInAnyPackage(CHART, SIMULATION, MODEL, "org.knowm.xchart..", JAVA));
+    }
+
+    @Test
+    void nothingUsesTheUserInterface() {
+        noClasses()
+                .that()
+                .resideOutsideOfPackage(USER_INTERFACE)
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage(USER_INTERFACE)
+                .check(classes);
+    }
+
+    @Test
+    void everyClassIsInAPackageThatTheRulesPlace() {
+        classes()
+                .should()
+                .resideInAnyPackage(
+                        MODEL,
+                        SYNTAX_TREE,
+                        PARSER,
+                        GRAMMAR,
+                        TRANSLATION,
+                        SIMULATION,
+                        CHART,
+                        USER_INTERFACE,
+                        ENTRY_POINT)
+                .check(classes);
     }
 
     private static void assertUsesOnly(

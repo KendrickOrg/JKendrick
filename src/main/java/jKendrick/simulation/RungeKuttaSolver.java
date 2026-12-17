@@ -9,6 +9,11 @@ import java.util.List;
  * model. The integration step is the recording step divided by {@code substeps}. The names follow
  * the classical notation: h is the integration step, k1 to k4 are the four slopes of a step, and
  * stage is the state at which the next slope is evaluated.
+ *
+ * <p>The rates are not checked: rule B.5 of the paper (Appendix B) leaves to the author of the
+ * scenario that they are nonnegative and finite. When the rate of a transition or of an outflow is
+ * negative, or when any rate is undefined, the trajectory has no meaning. A negative inflow rate is
+ * read as zero (rule B.3).
  */
 public final class RungeKuttaSolver implements Solver {
     private final int substeps;

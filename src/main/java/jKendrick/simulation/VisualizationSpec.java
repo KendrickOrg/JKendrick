@@ -86,7 +86,7 @@ public final class VisualizationSpec {
                     throw new IllegalArgumentException(
                             "Visualization: 'data:' expects names such as I_species");
                 }
-                data.add(dataName.name());
+                data.add(dataName.indexedName());
             }
         }
         List<String> legends = new ArrayList<>();
@@ -97,7 +97,8 @@ public final class VisualizationSpec {
                         "Visualization: 'legends:' expects an array of strings");
             }
             for (Argument element : texts.elements()) {
-                legends.add(element.characters());
+                // a number gives no label, and nothing checks it yet
+                legends.add(element.asString().orElse(null));
             }
         }
         String legendTitle = string(arguments, "legendTitle", null);
@@ -118,11 +119,11 @@ public final class VisualizationSpec {
         if (argument == null) {
             return defaultValue;
         }
-        if (argument.characters() == null) {
-            throw new IllegalArgumentException(
-                    "Visualization: '%s:' expects a string".formatted(key));
-        }
-        return argument.characters();
+        return argument.asString()
+                .orElseThrow(
+                        () ->
+                                new IllegalArgumentException(
+                                        "Visualization: '%s:' expects a string".formatted(key)));
     }
 
     /** The series to plot: label -> values at the trajectory's times, in a stable order. */

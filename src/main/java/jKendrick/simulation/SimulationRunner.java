@@ -25,6 +25,10 @@ import java.util.Map;
 public final class SimulationRunner {
     private SimulationRunner() {}
 
+    /**
+     * The arguments of the Simulation, checked and completed with their defaults. {@link
+     * RunSettings} holds them as written.
+     */
     public static final class Settings {
         public final String solver;
         public final double from;
@@ -104,11 +108,11 @@ public final class SimulationRunner {
             if (argument == null) {
                 return defaultValue;
             }
-            if (argument.characters() == null) {
-                throw new IllegalArgumentException(
-                        "Simulation: '%s:' expects a string".formatted(key));
-            }
-            return argument.characters();
+            return argument.asString()
+                    .orElseThrow(
+                            () ->
+                                    new IllegalArgumentException(
+                                            "Simulation: '%s:' expects a string".formatted(key)));
         }
 
         private static double number(

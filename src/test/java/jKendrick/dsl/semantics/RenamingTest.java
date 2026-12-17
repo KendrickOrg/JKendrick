@@ -106,6 +106,7 @@ class RenamingTest {
                                     renaming: #((status state) (S X) (I Y) (beta b) (gamma c)).
                                 Scenario Sc on: 'C'; b: 0.5; c: 0.25; X: 90; Y: 10.
                                 """);
+        // exp(-I/N) with I = 10 and N = 100; the sum counts gamma once for S and once for I
         double outflowOfS = (0.5 * Math.exp(-0.1) + 2 * 0.25) * 90;
         double[] state = {90, 10};
         assertArrayEquals(

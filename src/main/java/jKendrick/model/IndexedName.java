@@ -17,7 +17,7 @@ public record IndexedName(String base, List<String> indices) {
         return !indices.isEmpty();
     }
 
-    /** The name as written in a script, with its underscores. */
+    /** The name with its underscores, except trailing ones, which the split drops. */
     @Override
     public String toString() {
         StringBuilder text = new StringBuilder(base);

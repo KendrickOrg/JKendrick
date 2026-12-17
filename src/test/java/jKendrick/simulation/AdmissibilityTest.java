@@ -34,7 +34,6 @@ class AdmissibilityTest {
                             from: 0; to: 10; step: 1.
                         """;
         Experiment experiment = Kendrick.load(script);
-        GroundModel groundModel = experiment.groundModel();
         IllegalStateException ex =
                 assertThrows(IllegalStateException.class, () -> Kendrick.run(experiment));
         assertTrue(ex.getMessage().contains("I --> R"), ex.getMessage());
@@ -55,7 +54,6 @@ class AdmissibilityTest {
                             from: 0; to: 10; step: 1.
                         """;
         Experiment experiment = Kendrick.load(script);
-        GroundModel groundModel = experiment.groundModel();
         IllegalStateException ex =
                 assertThrows(IllegalStateException.class, () -> Kendrick.run(experiment));
         assertTrue(ex.getMessage().contains("NaN"), ex.getMessage());
@@ -73,7 +71,6 @@ class AdmissibilityTest {
                             from: 0; to: 10; step: 1.
                         """;
         Experiment experiment = Kendrick.load(script);
-        GroundModel groundModel = experiment.groundModel();
         assertThrows(IllegalStateException.class, () -> Kendrick.run(experiment));
     }
 
@@ -110,7 +107,6 @@ class AdmissibilityTest {
                             from: 0; to: 5; step: 1; seed: 7.
                         """;
         Experiment experiment = Kendrick.load(script);
-        GroundModel groundModel = experiment.groundModel();
         List<Trajectory> runs = Kendrick.run(experiment);
         for (double[] state : runs.get(0).states) {
             assertEquals(1000.0, state[0] + state[1] + state[2], 0.0);
