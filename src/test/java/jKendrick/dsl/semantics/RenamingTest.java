@@ -1,5 +1,6 @@
 package jKendrick.dsl.semantics;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -80,6 +81,35 @@ class RenamingTest {
         String parameters = groundModel.parameters.keySet().toString();
         assertTrue(groundModel.parameters.containsKey("birth"), parameters);
         assertTrue(groundModel.parameters.containsKey("mu"), parameters);
+    }
+
+    @Test
+    void aRenamingReachesTheNamesUnderANegationACallAndASum() {
+        String concern =
+                """
+                KModel Infection attribute: #(status in (S I)); parameters: #(beta gamma);
+                    transitions: #(S -- (-(-beta))*exp(-I/N) + (sum_ (i in status) gamma) --> I).
+                """;
+        GroundModel original =
+                built(
+                        concern
+                                + """
+                                Composition C model: 'Infection'.
+                                Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 90; I: 10.
+                                """);
+        GroundModel renamed =
+                built(
+                        concern
+                                + """
+                                Composition C model: 'Infection'
+                                    renaming: #((status state) (S X) (I Y) (beta b) (gamma c)).
+                                Scenario Sc on: 'C'; b: 0.5; c: 0.25; X: 90; Y: 10.
+                                """);
+        double outflowOfS = (0.5 * Math.exp(-0.1) + 2 * 0.25) * 90;
+        double[] state = {90, 10};
+        assertArrayEquals(
+                new double[] {-outflowOfS, outflowOfS}, original.derivatives(0, state), 1e-12);
+        assertArrayEquals(original.derivatives(0, state), renamed.derivatives(0, state));
     }
 
     @Test
