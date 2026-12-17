@@ -12,7 +12,8 @@ import java.util.Map;
 
 /**
  * Interprets the {@code Visualization} entity of a script and extracts the series to plot from a
- * trajectory. It is independent of any charting library (see {@link ChartRenderer}).
+ * trajectory. It is independent of any charting library ({@code jKendrick.chart.ChartRenderer}
+ * draws it).
  *
  * <pre>
  * Visualization InfluenzaViz

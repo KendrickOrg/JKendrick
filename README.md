@@ -159,6 +159,7 @@ moved to the first one. On the chart, drag a rectangle to zoom on a time interva
 ### Using JKendrick from Java
 
     import jKendrick.Kendrick;
+    import jKendrick.chart.ChartRenderer;
     import jKendrick.model.GroundModel;
     import jKendrick.simulation.*;
 
@@ -356,8 +357,9 @@ The pipeline is script -> AST -> meta-model objects -> trajectories, one package
   the right-hand side of the composed ODE system.
 - `jKendrick.simulation` holds the solvers (`RungeKuttaSolver`, `GillespieSolver` with incremental
   propensity updates, `NextReactionSolver` with `Quadrature`, `TauLeapSolver`), `Trajectory` (times x compartments, `aggregate(...)`, `toCsv()`),
-  `SimulationRunner` (reads the `Simulation` entity), `VisualizationSpec` (reads a `Visualization`
-  entity and extracts the series of a trajectory) and `ChartRenderer`, the only class depending on XChart.
+  `SimulationRunner` (reads the `Simulation` entity) and `VisualizationSpec` (reads a `Visualization`
+  entity and extracts the series of a trajectory).
+- `jKendrick.chart.ChartRenderer` draws the series of a `VisualizationSpec` with XChart.
 - `jKendrick.Kendrick` is the command-line entry point and the API (`load`, `build`, `run`,
   `visualizations`); `jKendrick.ui.KendrickStudio` the Swing front end.
 

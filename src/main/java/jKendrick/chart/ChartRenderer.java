@@ -1,5 +1,7 @@
-package jKendrick.simulation;
+package jKendrick.chart;
 
+import jKendrick.simulation.Trajectory;
+import jKendrick.simulation.VisualizationSpec;
 import java.awt.Color;
 import java.io.IOException;
 import java.nio.file.Path;

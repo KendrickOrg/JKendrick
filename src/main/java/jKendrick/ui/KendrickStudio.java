@@ -1,8 +1,8 @@
 package jKendrick.ui;
 
 import jKendrick.Kendrick;
+import jKendrick.chart.ChartRenderer;
 import jKendrick.model.GroundModel;
-import jKendrick.simulation.ChartRenderer;
 import jKendrick.simulation.Trajectory;
 import jKendrick.simulation.VisualizationSpec;
 import java.awt.*;

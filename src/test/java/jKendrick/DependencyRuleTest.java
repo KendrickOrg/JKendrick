@@ -22,6 +22,7 @@ class DependencyRuleTest {
     private static final String GRAMMAR = "jKendrick.dsl.grammar..";
     private static final String TRANSLATION = "jKendrick.dsl.semantics..";
     private static final String SIMULATION = "jKendrick.simulation..";
+    private static final String CHART = "jKendrick.chart..";
     private static final String USER_INTERFACE = "jKendrick.ui..";
     private static final String ENTRY_POINT = "jKendrick";
 
@@ -50,6 +51,7 @@ class DependencyRuleTest {
                         GRAMMAR,
                         TRANSLATION,
                         SIMULATION,
+                        CHART,
                         USER_INTERFACE,
                         ENTRY_POINT,
                         "org.antlr..")
@@ -64,7 +66,13 @@ class DependencyRuleTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAnyPackage(
-                        PARSER, GRAMMAR, TRANSLATION, SIMULATION, USER_INTERFACE, ENTRY_POINT)
+                        PARSER,
+                        GRAMMAR,
+                        TRANSLATION,
+                        SIMULATION,
+                        CHART,
+                        USER_INTERFACE,
+                        ENTRY_POINT)
                 .check(classes);
     }
 
@@ -76,7 +84,13 @@ class DependencyRuleTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAnyPackage(
-                        PARSER, GRAMMAR, SIMULATION, USER_INTERFACE, ENTRY_POINT, "org.antlr..")
+                        PARSER,
+                        GRAMMAR,
+                        SIMULATION,
+                        CHART,
+                        USER_INTERFACE,
+                        ENTRY_POINT,
+                        "org.antlr..")
                 .check(classes);
     }
 
@@ -87,7 +101,8 @@ class DependencyRuleTest {
                 .resideInAPackage(SIMULATION)
                 .should()
                 .dependOnClassesThat()
-                .resideInAnyPackage(PARSER, GRAMMAR, TRANSLATION, USER_INTERFACE, ENTRY_POINT)
+                .resideInAnyPackage(
+                        PARSER, GRAMMAR, TRANSLATION, CHART, USER_INTERFACE, ENTRY_POINT)
                 .check(classes);
     }
 
@@ -99,6 +114,17 @@ class DependencyRuleTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAPackage("org.antlr..")
+                .check(classes);
+    }
+
+    @Test
+    void onlyTheChartsTheUserInterfaceAndTheEntryPointDraw() {
+        noClasses()
+                .that()
+                .resideOutsideOfPackages(CHART, USER_INTERFACE, ENTRY_POINT)
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage("org.knowm.xchart..", "java.awt..", "javax.swing..")
                 .check(classes);
     }
 }

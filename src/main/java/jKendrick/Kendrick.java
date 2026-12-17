@@ -1,10 +1,10 @@
 package jKendrick;
 
+import jKendrick.chart.ChartRenderer;
 import jKendrick.dsl.ast.Ast;
 import jKendrick.dsl.parser.KendrickParserFacade;
 import jKendrick.dsl.semantics.ModelBuilder;
 import jKendrick.model.GroundModel;
-import jKendrick.simulation.ChartRenderer;
 import jKendrick.simulation.SimulationRunner;
 import jKendrick.simulation.Trajectory;
 import jKendrick.simulation.VisualizationSpec;
