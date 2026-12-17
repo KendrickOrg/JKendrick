@@ -32,7 +32,7 @@ final class MatrixTransitions {
      */
     static List<Concern.LocalTransition> transitions(
             Ast.KModel kmodel, Attribute attribute, String where) {
-        if (kmodel.connectionMatrix == null && kmodel.topology == null) {
+        if (kmodel.connectionMatrix() == null && kmodel.topology() == null) {
             return List.of();
         }
         return new MatrixTransitions(kmodel, attribute, where).build();
@@ -48,7 +48,7 @@ final class MatrixTransitions {
         double[][] matrix = matrix();
         checkHasTransitionRate();
         checkHasOneRowAndOneColumnPerValue(matrix);
-        Expression transitionRate = ExpressionBuilder.expression(kmodel.transitionRate);
+        Expression transitionRate = ExpressionBuilder.expression(kmodel.transitionRate());
         List<Concern.LocalTransition> transitions = new ArrayList<>();
         for (int i = 0; i < matrix.length; i++) {
             for (int j = 0; j < matrix.length; j++) {
@@ -70,15 +70,17 @@ final class MatrixTransitions {
 
     /** The connection matrix, or the adjacency matrix of the topology. */
     private double[][] matrix() {
-        if (kmodel.topology == null) {
+        if (kmodel.topology() == null) {
             checkMatrixHasAttribute();
-            return kmodel.connectionMatrix;
+            return kmodel.connectionMatrix().stream()
+                    .map(row -> row.stream().mapToDouble(Double::doubleValue).toArray())
+                    .toArray(double[][]::new);
         }
-        checkHasNoConnectionMatrix(kmodel.topology);
-        checkTopologyHasAttribute(kmodel.topology);
-        checkDirectionIsKnown(kmodel.topology);
-        double[][] matrix = oneWayMatrix(kmodel.topology);
-        if (!kmodel.topology.oneWay()) {
+        checkHasNoConnectionMatrix(kmodel.topology());
+        checkTopologyHasAttribute(kmodel.topology());
+        checkDirectionIsKnown(kmodel.topology());
+        double[][] matrix = oneWayMatrix(kmodel.topology());
+        if (!kmodel.topology().oneWay()) {
             addReverseEdges(matrix);
         }
         return matrix;
@@ -97,7 +99,7 @@ final class MatrixTransitions {
     private double[][] oneWayMatrix(Ast.Topology topology) {
         int size = attribute.values.size();
         double[][] matrix = new double[size][size];
-        switch (topology.kind) {
+        switch (topology.kind()) {
             case "ring":
                 checkRingHasAtLeastTwoValues(topology);
                 for (int i = 0; i < size; i++) {
@@ -121,7 +123,7 @@ final class MatrixTransitions {
             default:
                 throw new SemanticException(
                                 "%s: unknown topology '%s' (ring, line, complete)"
-                                        .formatted(where, topology.kind))
+                                        .formatted(where, topology.kind()))
                         .at(topology);
         }
         return matrix;
@@ -138,7 +140,7 @@ final class MatrixTransitions {
     }
 
     private void checkHasNoConnectionMatrix(Ast.Topology topology) {
-        if (kmodel.connectionMatrix != null) {
+        if (kmodel.connectionMatrix() != null) {
             throw new SemanticException(
                             "%s: connectionMatrix and topology are exclusive".formatted(where))
                     .at(topology);
@@ -153,12 +155,12 @@ final class MatrixTransitions {
     }
 
     private void checkDirectionIsKnown(Ast.Topology topology) {
-        if (topology.direction != null
-                && !topology.direction.equals("oneWay")
-                && !topology.direction.equals("twoWay")) {
+        if (topology.direction() != null
+                && !topology.direction().equals("oneWay")
+                && !topology.direction().equals("twoWay")) {
             throw new SemanticException(
                             "%s: topology direction must be oneWay or twoWay, not %s"
-                                    .formatted(where, topology.direction))
+                                    .formatted(where, topology.direction()))
                     .at(topology);
         }
     }
@@ -177,8 +179,8 @@ final class MatrixTransitions {
     }
 
     private void checkHasTransitionRate() {
-        if (kmodel.transitionRate == null) {
-            String clause = kmodel.topology != null ? "topology" : "connectionMatrix";
+        if (kmodel.transitionRate() == null) {
+            String clause = kmodel.topology() != null ? "topology" : "connectionMatrix";
             throw new SemanticException("%s: %s needs a transitionRate".formatted(where, clause));
         }
     }

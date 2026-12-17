@@ -3,7 +3,6 @@ package jKendrick.dsl.semantics;
 import jKendrick.dsl.ast.Ast;
 import jKendrick.simulation.Argument;
 import jKendrick.simulation.RunSettings;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,22 +24,22 @@ final class RunSettingsBuilder {
     static RunSettings runSettings(Ast.Script script) {
         Map<String, Argument> simulationArguments = new LinkedHashMap<>();
         for (Ast.Simulation simulation : script.entitiesOf(Ast.Simulation.class)) {
-            simulationArguments.putAll(arguments(simulation.arguments));
+            simulationArguments.putAll(arguments(simulation.arguments()));
         }
         Map<String, Map<String, Argument>> visualizations = new LinkedHashMap<>();
         for (Ast.Visualization visualization : script.entitiesOf(Ast.Visualization.class)) {
             checkIsDefinedOnce(visualization, visualizations);
             checkIsForAKnownSimulation(visualization, script);
-            visualizations.put(visualization.name, arguments(visualization.arguments));
+            visualizations.put(visualization.name(), arguments(visualization.arguments()));
         }
         return new RunSettings(simulationArguments, visualizations);
     }
 
     private static void checkIsDefinedOnce(
             Ast.Visualization visualization, Map<String, Map<String, Argument>> visualizations) {
-        if (visualizations.containsKey(visualization.name)) {
+        if (visualizations.containsKey(visualization.name())) {
             throw new SemanticException(
-                            "Visualization %s is defined twice".formatted(visualization.name))
+                            "Visualization %s is defined twice".formatted(visualization.name()))
                     .at(visualization);
         }
     }
@@ -49,14 +48,14 @@ final class RunSettingsBuilder {
     private static void checkIsForAKnownSimulation(
             Ast.Visualization visualization, Ast.Script script) {
         List<Ast.Simulation> simulations = script.entitiesOf(Ast.Simulation.class);
-        Ast.Literal target = visualization.arguments.get("for");
-        if (simulations.isEmpty() || target == null || target.string == null) {
+        if (simulations.isEmpty()
+                || !(visualization.arguments().get("for") instanceof Ast.Literal.Text target)) {
             return;
         }
-        if (simulations.stream().noneMatch(known -> known.name.equals(target.string))) {
+        if (simulations.stream().noneMatch(known -> known.name().equals(target.value()))) {
             throw new SemanticException(
                             "Visualization %s is for unknown Simulation '%s'"
-                                    .formatted(visualization.name, target.string))
+                                    .formatted(visualization.name(), target.value()))
                     .at(visualization);
         }
     }
@@ -68,21 +67,16 @@ final class RunSettingsBuilder {
     }
 
     private static Argument argument(Ast.Literal literal) {
-        if (literal.number != null) {
-            return new Argument.Number(literal.number);
-        }
-        if (literal.string != null) {
-            return new Argument.Text(literal.string);
-        }
-        if (literal.identifier != null) {
-            return new Argument.Name(
-                    literal.identifier,
-                    ExpressionBuilder.indexedName(Ast.Indexed.parse(literal.identifier)));
-        }
-        List<Argument> elements = new ArrayList<>();
-        for (Ast.Literal element : literal.elements) {
-            elements.add(argument(element));
-        }
-        return new Argument.Array(elements);
+        return switch (literal) {
+            case Ast.Literal.Number number -> new Argument.Number(number.value());
+            case Ast.Literal.Text text -> new Argument.Text(text.value());
+            case Ast.Literal.Identifier identifier ->
+                    new Argument.Name(
+                            identifier.name(),
+                            ExpressionBuilder.indexedName(Ast.Indexed.parse(identifier.name())));
+            case Ast.Literal.Array array ->
+                    new Argument.Array(
+                            array.elements().stream().map(RunSettingsBuilder::argument).toList());
+        };
     }
 }

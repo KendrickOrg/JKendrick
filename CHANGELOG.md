@@ -35,6 +35,11 @@ solvers; the command line, the language and the output files are unchanged.
   expressions of the syntax tree into them.
 - `Ast.Expr` is now sealed. `Ast.ExprVisitor`, `Ast.Expr.accept` and `Ast.Indexed.hasIndices` are
   removed: code that walks an expression uses a `switch` on its type.
+- The nodes of the syntax tree are now records: read `kmodel.name()` instead of `kmodel.name`. A node
+  receives its `Position` when it is built, instead of `line`, `column` and `at(line, column)`.
+  `Ast.NumberArray` (`Scalar`, `Nested`) and `Ast.Literal` (`Number`, `Text`, `Identifier`, `Array`)
+  are sealed, without `isScalar` and `rank`. The models of a `Composition` and their renamings are one
+  list of `Ast.ModelRef`s. `KModel.connectionMatrix` is a list of rows.
 
 ### Other changes
 

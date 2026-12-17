@@ -48,7 +48,7 @@ final class ConcernBuilder {
         for (Ast.KModel kmodel : script.entitiesOf(Ast.KModel.class)) {
             checkIsDefinedOnce(kmodel, concerns);
             try {
-                concerns.put(kmodel.name, new ConcernBuilder(kmodel).build());
+                concerns.put(kmodel.name(), new ConcernBuilder(kmodel).build());
             } catch (SemanticException e) {
                 throw e.at(kmodel);
             }
@@ -57,23 +57,23 @@ final class ConcernBuilder {
     }
 
     private static void checkIsDefinedOnce(Ast.KModel kmodel, Map<String, Concern> concerns) {
-        if (concerns.containsKey(kmodel.name)) {
-            throw new SemanticException("KModel %s is defined twice".formatted(kmodel.name))
+        if (concerns.containsKey(kmodel.name())) {
+            throw new SemanticException("KModel %s is defined twice".formatted(kmodel.name()))
                     .at(kmodel);
         }
     }
 
     private ConcernBuilder(Ast.KModel kmodel) {
         this.kmodel = kmodel;
-        this.where = "KModel " + kmodel.name;
+        this.where = "KModel " + kmodel.name();
         this.attribute =
-                kmodel.attribute == null
+                kmodel.attribute() == null
                         ? null
                         : new Attribute(
-                                kmodel.attribute.name,
-                                kmodel.attribute.values,
-                                kmodel.entry,
-                                kmodel.inherited);
+                                kmodel.attribute().name(),
+                                kmodel.attribute().values(),
+                                kmodel.entry(),
+                                kmodel.inherited());
         this.values = attribute == null ? Collections.emptySet() : new HashSet<>(attribute.values);
     }
 
@@ -95,9 +95,9 @@ final class ConcernBuilder {
         }
         Concern concern =
                 new Concern(
-                        kmodel.name,
+                        kmodel.name(),
                         attribute,
-                        kmodel.parameters,
+                        kmodel.parameters(),
                         parameterFormulas(),
                         equations,
                         transitions);
@@ -108,7 +108,7 @@ final class ConcernBuilder {
     /** The default formulas of the parameters, in the order of the KModel. */
     private Map<String, Expression> parameterFormulas() {
         Map<String, Expression> formulas = new LinkedHashMap<>();
-        for (Map.Entry<String, Ast.Expr> formula : kmodel.parameterFormulas.entrySet()) {
+        for (Map.Entry<String, Ast.Expr> formula : kmodel.parameterFormulas().entrySet()) {
             formulas.put(formula.getKey(), ExpressionBuilder.expression(formula.getValue()));
         }
         return formulas;
@@ -117,19 +117,19 @@ final class ConcernBuilder {
     // ------------------------------------------------------------------ entry: and inherited
 
     private void checkEntryHasAttribute() {
-        if (kmodel.entry != null && attribute == null) {
+        if (kmodel.entry() != null && attribute == null) {
             throw new SemanticException("%s: entry without attribute".formatted(where));
         }
     }
 
     private void checkInheritedHasAttribute() {
-        if (kmodel.inherited && attribute == null) {
+        if (kmodel.inherited() && attribute == null) {
             throw new SemanticException("%s: inherited without attribute".formatted(where));
         }
     }
 
     private void checkHasNotBothInheritedAndEntry() {
-        if (kmodel.inherited && kmodel.entry != null) {
+        if (kmodel.inherited() && kmodel.entry() != null) {
             throw new SemanticException(
                     "%s: an attribute is either inherited or has an entry value, not both"
                             .formatted(where));
@@ -137,10 +137,10 @@ final class ConcernBuilder {
     }
 
     private void checkEntryIsAValue() {
-        if (kmodel.entry != null && !values.contains(kmodel.entry)) {
+        if (kmodel.entry() != null && !values.contains(kmodel.entry())) {
             throw new SemanticException(
                     "%s: entry value %s is not a value of %s"
-                            .formatted(where, kmodel.entry, attribute.name));
+                            .formatted(where, kmodel.entry(), attribute.name));
         }
     }
 
@@ -149,28 +149,28 @@ final class ConcernBuilder {
     /** The right-hand side of each equation, by the value it is for. */
     private Map<String, Expression> equations() {
         Map<String, Expression> equations = new LinkedHashMap<>();
-        for (Ast.Equation equation : kmodel.equations) {
+        for (Ast.Equation equation : kmodel.equations()) {
             checkEquationIsForAValue(equation);
             checkIsTheOnlyEquationOfItsValue(equation, equations);
-            equations.put(equation.compartment, ExpressionBuilder.expression(equation.rhs));
+            equations.put(equation.compartment(), ExpressionBuilder.expression(equation.rhs()));
         }
         return equations;
     }
 
     private void checkEquationIsForAValue(Ast.Equation equation) {
-        if (!values.contains(equation.compartment)) {
+        if (!values.contains(equation.compartment())) {
             throw new SemanticException(
                             "%s: equation for %s, which is not a value of its attribute"
-                                    .formatted(where, equation.compartment))
+                                    .formatted(where, equation.compartment()))
                     .at(equation);
         }
     }
 
     private void checkIsTheOnlyEquationOfItsValue(
             Ast.Equation equation, Map<String, Expression> equations) {
-        if (equations.containsKey(equation.compartment)) {
+        if (equations.containsKey(equation.compartment())) {
             throw new SemanticException(
-                            "%s: two equations for %s".formatted(where, equation.compartment))
+                            "%s: two equations for %s".formatted(where, equation.compartment()))
                     .at(equation);
         }
     }
@@ -190,12 +190,12 @@ final class ConcernBuilder {
     /** The transitions of the clause {@code transitions:}, in its order. */
     private List<Concern.LocalTransition> declaredTransitions() {
         List<Concern.LocalTransition> transitions = new ArrayList<>();
-        for (Ast.Transition transition : kmodel.transitions) {
+        for (Ast.Transition transition : kmodel.transitions()) {
             checkTargetIsAValueOrEmpty(transition);
             checkSourceIsAValueOrTheAttributeOrEmpty(transition);
             checkIsNotFromEmptyToEmpty(transition);
-            Expression rate = ExpressionBuilder.expression(transition.rate);
-            String target = isOutside(transition.target) ? null : transition.target;
+            Expression rate = ExpressionBuilder.expression(transition.rate());
+            String target = isOutside(transition.target()) ? null : transition.target();
             for (String source : sources(transition)) {
                 transitions.add(new Concern.LocalTransition(source, rate, target));
             }
@@ -208,10 +208,12 @@ final class ConcernBuilder {
      * name of the attribute.
      */
     private List<String> sources(Ast.Transition transition) {
-        if (isOutside(transition.source)) {
+        if (isOutside(transition.source())) {
             return Collections.singletonList(null);
         }
-        return isAttributeName(transition.source) ? attribute.values : List.of(transition.source);
+        return isAttributeName(transition.source())
+                ? attribute.values
+                : List.of(transition.source());
     }
 
     private static boolean isOutside(String name) {
@@ -223,27 +225,27 @@ final class ConcernBuilder {
     }
 
     private void checkTargetIsAValueOrEmpty(Ast.Transition transition) {
-        if (!isOutside(transition.target) && !values.contains(transition.target)) {
+        if (!isOutside(transition.target()) && !values.contains(transition.target())) {
             throw new SemanticException(
                             "%s: transition to %s, which is not a value of its attribute"
-                                    .formatted(where, transition.target))
+                                    .formatted(where, transition.target()))
                     .at(transition);
         }
     }
 
     private void checkSourceIsAValueOrTheAttributeOrEmpty(Ast.Transition transition) {
-        if (!isOutside(transition.source)
-                && !isAttributeName(transition.source)
-                && !values.contains(transition.source)) {
+        if (!isOutside(transition.source())
+                && !isAttributeName(transition.source())
+                && !values.contains(transition.source())) {
             throw new SemanticException(
                             "%s: transition from %s, which is not a value of its attribute"
-                                    .formatted(where, transition.source))
+                                    .formatted(where, transition.source()))
                     .at(transition);
         }
     }
 
     private void checkIsNotFromEmptyToEmpty(Ast.Transition transition) {
-        if (isOutside(transition.source) && isOutside(transition.target)) {
+        if (isOutside(transition.source()) && isOutside(transition.target())) {
             throw new SemanticException("%s: transition from Empty to Empty".formatted(where))
                     .at(transition);
         }

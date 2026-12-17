@@ -51,11 +51,11 @@ final class InitialStateBuilder {
 
     /** Applies one assignment to a value: its sizes replace those of the compartments it covers. */
     void assignCompartment(Ast.ValueAssignment assignment) {
-        Attribute own = composed.attributeOfValue(assignment.target.base);
+        Attribute own = composed.attributeOfValue(assignment.target().base());
         Map<String, String> fixed = new LinkedHashMap<>();
-        fixed.put(own.name, assignment.target.base);
+        fixed.put(own.name, assignment.target().base());
         List<Attribute> dimensions = new ArrayList<>();
-        for (String token : assignment.target.indices) {
+        for (String token : assignment.target().indices()) {
             Attribute mentioned = mentionedAttribute(token, assignment);
             checkIsMentionedOnce(mentioned, fixed, dimensions, assignment);
             if (token.equals(mentioned.name)) {
@@ -64,9 +64,9 @@ final class InitialStateBuilder {
                 fixed.put(mentioned.name, token);
             }
         }
-        checkShape(assignment.value, dimensions, 0, assignment.target.toString());
+        checkShape(assignment.value(), dimensions, 0, assignment.target().toString());
         warnIfSpreadOverAcquiredStates(assignment, fixed, dimensions);
-        spread(assignment.value, dimensions, 0, fixed, assignment.target.toString());
+        spread(assignment.value(), dimensions, 0, fixed, assignment.target().toString());
     }
 
     /** The attribute that a token names or whose value it is. */
@@ -78,7 +78,7 @@ final class InitialStateBuilder {
                     ("%s: %s: '%s' is neither an attribute nor a value "
                                     + "(variables are not allowed "
                                     + "in compartment assignments)")
-                            .formatted(where, assignment.target, token));
+                            .formatted(where, assignment.target(), token));
         }
         return mentioned;
     }
@@ -91,7 +91,8 @@ final class InitialStateBuilder {
             Ast.ValueAssignment assignment) {
         if (fixed.containsKey(mentioned.name) || dimensions.contains(mentioned)) {
             throw new SemanticException(
-                    "%s: %s mentions %s twice".formatted(where, assignment.target, mentioned.name));
+                    "%s: %s mentions %s twice"
+                            .formatted(where, assignment.target(), mentioned.name));
         }
     }
 
@@ -106,7 +107,7 @@ final class InitialStateBuilder {
             if (attribute.entry != null
                     && !fixed.containsKey(attribute.name)
                     && !dimensions.contains(attribute)
-                    && nonzero(assignment.value)) {
+                    && nonzero(assignment.value())) {
                 warnings.add(
                         ("%s: %s is spread evenly over the values of %s, "
                                         + "whose states are acquired (entry value %s): "
@@ -114,7 +115,7 @@ final class InitialStateBuilder {
                                         + "to say where the initial population is")
                                 .formatted(
                                         where,
-                                        assignment.target,
+                                        assignment.target(),
                                         attribute.name,
                                         attribute.entry,
                                         attribute.entry,
@@ -124,37 +125,39 @@ final class InitialStateBuilder {
     }
 
     private static boolean nonzero(Ast.NumberArray value) {
-        if (value.isScalar()) {
-            return value.scalar != 0;
-        }
-        for (Ast.NumberArray element : value.elements) {
-            if (nonzero(element)) {
-                return true;
-            }
-        }
-        return false;
+        return switch (value) {
+            case Ast.NumberArray.Scalar size -> size.value() != 0;
+            case Ast.NumberArray.Nested array ->
+                    array.elements().stream().anyMatch(InitialStateBuilder::nonzero);
+        };
     }
 
+    /**
+     * Spreads sizes whose shape is checked: an array has one element per value of its dimension.
+     */
     private void spread(
             Ast.NumberArray value,
             List<Attribute> dimensions,
             int depth,
             Map<String, String> constraints,
             String target) {
-        if (depth < dimensions.size()) {
-            Attribute dimension = dimensions.get(depth);
-            for (int i = 0; i < dimension.values.size(); i++) {
-                Map<String, String> narrowed = new LinkedHashMap<>(constraints);
-                narrowed.put(dimension.name, dimension.values.get(i));
-                spread(value.elements.get(i), dimensions, depth + 1, narrowed, target);
+        switch (value) {
+            case Ast.NumberArray.Nested array -> {
+                Attribute dimension = dimensions.get(depth);
+                for (int i = 0; i < dimension.values.size(); i++) {
+                    Map<String, String> narrowed = new LinkedHashMap<>(constraints);
+                    narrowed.put(dimension.name, dimension.values.get(i));
+                    spread(array.elements().get(i), dimensions, depth + 1, narrowed, target);
+                }
             }
-            return;
-        }
-        List<Compartment> designated = composed.matching(constraints);
-        checkDesignatesACompartment(designated, target);
-        double each = value.scalar / designated.size();
-        for (Compartment compartment : designated) {
-            state[composed.indexOf(compartment)] = each;
+            case Ast.NumberArray.Scalar size -> {
+                List<Compartment> designated = composed.matching(constraints);
+                checkDesignatesACompartment(designated, target);
+                double each = size.value() / designated.size();
+                for (Compartment compartment : designated) {
+                    state[composed.indexOf(compartment)] = each;
+                }
+            }
         }
     }
 
@@ -172,29 +175,29 @@ final class InitialStateBuilder {
      */
     void checkShape(Ast.NumberArray value, List<Attribute> domains, int depth, String target) {
         if (depth == domains.size()) {
-            if (!value.isScalar()) {
+            if (value instanceof Ast.NumberArray.Nested) {
                 throw new SemanticException(
                         "%s: %s: too many nesting levels for its indices".formatted(where, target));
             }
             return;
         }
         Attribute domain = domains.get(depth);
-        if (value.isScalar()) {
+        if (!(value instanceof Ast.NumberArray.Nested array)) {
             throw new SemanticException(
                     "%s: %s: expected %s values for %s"
                             .formatted(where, target, domain.values.size(), domain.name));
         }
-        if (value.elements.size() != domain.values.size()) {
+        if (array.elements().size() != domain.values.size()) {
             throw new SemanticException(
                     "%s: %s: %s values given for the %s values of %s"
                             .formatted(
                                     where,
                                     target,
-                                    value.elements.size(),
+                                    array.elements().size(),
                                     domain.values.size(),
                                     domain.name));
         }
-        for (Ast.NumberArray element : value.elements) {
+        for (Ast.NumberArray element : array.elements()) {
             checkShape(element, domains, depth + 1, target);
         }
     }

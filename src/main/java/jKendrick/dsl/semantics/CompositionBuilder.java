@@ -43,24 +43,23 @@ final class CompositionBuilder {
     static ComposedModel compose(Ast.Composition composition, Map<String, Concern> concerns) {
         List<Concern> members = new ArrayList<>();
         Set<String> composedNames = new HashSet<>();
-        for (int i = 0; i < composition.models.size(); i++) {
-            String name = composition.models.get(i);
+        for (Ast.ModelRef modelRef : composition.models()) {
+            String name = modelRef.model();
             checkIsAKnownConcern(name, concerns, composition);
             checkIsComposedOnce(name, composedNames, composition);
             composedNames.add(name);
             Concern concern = concerns.get(name);
-            Map<String, String> renaming = composition.renamings.get(i);
-            for (Map.Entry<String, String> pair : renaming.entrySet()) {
+            for (Map.Entry<String, String> pair : modelRef.renaming().entrySet()) {
                 checkIsADeclaredName(pair.getKey(), concern, composition);
                 checkIsNotAReservedName(pair.getValue(), pair.getKey(), composition);
             }
-            members.add(concern.renamed(renaming));
+            members.add(concern.renamed(modelRef.renaming()));
         }
         try {
-            return new ComposedModel(composition.name, members);
+            return new ComposedModel(composition.name(), members);
         } catch (IllegalArgumentException e) {
             throw new SemanticException(
-                            "Composition %s: %s".formatted(composition.name, e.getMessage()))
+                            "Composition %s: %s".formatted(composition.name(), e.getMessage()))
                     .at(composition);
         }
     }
@@ -69,7 +68,8 @@ final class CompositionBuilder {
             String name, Map<String, Concern> concerns, Ast.Composition composition) {
         if (!concerns.containsKey(name)) {
             throw new SemanticException(
-                            "Composition %s: unknown KModel '%s'".formatted(composition.name, name))
+                            "Composition %s: unknown KModel '%s'"
+                                    .formatted(composition.name(), name))
                     .at(composition);
         }
     }
@@ -79,7 +79,7 @@ final class CompositionBuilder {
         if (composedNames.contains(name)) {
             throw new SemanticException(
                             "Composition %s: %s is composed twice"
-                                    .formatted(composition.name, name))
+                                    .formatted(composition.name(), name))
                     .at(composition);
         }
     }
@@ -91,7 +91,7 @@ final class CompositionBuilder {
             throw new SemanticException(
                             ("Composition %s: %s declares no '%s' to rename "
                                             + "(its names are %s)")
-                                    .formatted(composition.name, concern.name, renamed, declared))
+                                    .formatted(composition.name(), concern.name, renamed, declared))
                     .at(composition);
         }
     }
@@ -101,7 +101,7 @@ final class CompositionBuilder {
         if (newName.equals("N") || newName.equals("t")) {
             throw new SemanticException(
                             "Composition %s: '%s' cannot be renamed to the reserved name %s"
-                                    .formatted(composition.name, renamed, newName))
+                                    .formatted(composition.name(), renamed, newName))
                     .at(composition);
         }
     }

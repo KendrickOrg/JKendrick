@@ -61,11 +61,13 @@ final class ScenarioBuilder {
 
     private static void checkIsOnTheComposition(
             Ast.Scenario scenario, Ast.Composition composition) {
-        if (!scenario.composition.equals(composition.name)) {
+        if (!scenario.composition().equals(composition.name())) {
             throw new SemanticException(
                             "Scenario %s is on '%s' but the Composition is %s"
                                     .formatted(
-                                            scenario.name, scenario.composition, composition.name))
+                                            scenario.name(),
+                                            scenario.composition(),
+                                            composition.name()))
                     .at(scenario);
         }
     }
@@ -85,14 +87,14 @@ final class ScenarioBuilder {
     private ScenarioBuilder(ComposedModel composed, Ast.Scenario scenario) {
         this.composed = composed;
         this.scenario = scenario;
-        this.where = "Scenario " + scenario.name;
+        this.where = "Scenario " + scenario.name();
         this.initialState = new InitialStateBuilder(composed, where);
     }
 
     private GroundModel build() {
         bindVariables();
         installDefaultFormulas();
-        for (Ast.Assignment assignment : scenario.assignments) {
+        for (Ast.Assignment assignment : scenario.assignments()) {
             try {
                 assign(assignment);
             } catch (SemanticException e) {
@@ -101,7 +103,7 @@ final class ScenarioBuilder {
         }
         FormulaCycleCheck.checkNoCycle(parameters, where);
         return new GroundModel(
-                scenario.name,
+                scenario.name(),
                 composed,
                 parameters,
                 variables,
@@ -125,48 +127,48 @@ final class ScenarioBuilder {
     // ------------------------------------------------------------------ the variables
 
     private void bindVariables() {
-        for (Ast.Binding binding : scenario.bindings) {
+        for (Ast.Binding binding : scenario.bindings()) {
             checkIsASingleLetter(binding);
             checkRangesOverAnAttribute(binding);
             checkIsBoundOnce(binding);
-            variables.put(binding.variable, binding.attribute);
+            variables.put(binding.variable(), binding.attribute());
         }
     }
 
     private void checkIsASingleLetter(Ast.Binding binding) {
-        if (binding.variable.length() != 1) {
+        if (binding.variable().length() != 1) {
             throw new SemanticException(
-                    "%s: variable '%s' must be a single letter".formatted(where, binding.variable));
+                    "%s: variable '%s' must be a single letter"
+                            .formatted(where, binding.variable()));
         }
     }
 
     private void checkRangesOverAnAttribute(Ast.Binding binding) {
-        if (composed.attribute(binding.attribute) == null) {
+        if (composed.attribute(binding.attribute()) == null) {
             throw new SemanticException(
                     "%s: variable %s ranges over unknown attribute %s"
-                            .formatted(where, binding.variable, binding.attribute));
+                            .formatted(where, binding.variable(), binding.attribute()));
         }
     }
 
     private void checkIsBoundOnce(Ast.Binding binding) {
-        if (variables.containsKey(binding.variable)) {
+        if (variables.containsKey(binding.variable())) {
             throw new SemanticException(
-                    "%s: variable %s is bound twice".formatted(where, binding.variable));
+                    "%s: variable %s is bound twice".formatted(where, binding.variable()));
         }
     }
 
     // ------------------------------------------------------------------ the assignments
 
     private void assign(Ast.Assignment assignment) {
-        String base = assignment.target.base;
+        String base = assignment.target().base();
         if (composed.isParameter(base)) {
             parameters.put(base, parameterValue(assignment));
             return;
         }
         checkIsNotN(base);
         checkIsAValue(base);
-        checkIsNotAFormula(assignment);
-        initialState.assignCompartment((Ast.ValueAssignment) assignment);
+        initialState.assignCompartment(sizes(assignment));
     }
 
     private void checkIsNotN(String base) {
@@ -185,33 +187,39 @@ final class ScenarioBuilder {
         }
     }
 
-    private void checkIsNotAFormula(Ast.Assignment assignment) {
-        if (assignment instanceof Ast.FormulaAssignment) {
-            throw new SemanticException(
-                    "%s: compartment %s cannot be given a formula"
-                            .formatted(where, assignment.target));
-        }
+    /** The assignment of initial sizes: they are numbers, not a formula. */
+    private Ast.ValueAssignment sizes(Ast.Assignment assignment) {
+        return switch (assignment) {
+            case Ast.ValueAssignment given -> given;
+            case Ast.FormulaAssignment given ->
+                    throw new SemanticException(
+                            "%s: compartment %s cannot be given a formula"
+                                    .formatted(where, given.target()));
+        };
     }
 
     /** The constant, the table or the formula that an assignment gives to a parameter. */
     private ParameterValue parameterValue(Ast.Assignment assignment) {
-        List<ParameterValue.IndexSpec> specs = indexSpecs(assignment.target);
-        if (assignment instanceof Ast.FormulaAssignment given) {
-            checkIsIndexedByVariables(specs, assignment.target);
-            Expression formula = ExpressionBuilder.expression(given.formula);
-            return new ParameterValue.Formula(specs, formula, null);
-        }
-        Ast.NumberArray value = ((Ast.ValueAssignment) assignment).value;
-        if (specs.isEmpty()) {
-            checkIsANumber(value, assignment.target);
-            return new ParameterValue.Constant(value.scalar);
-        }
-        List<Attribute> domains = new ArrayList<>();
-        for (ParameterValue.IndexSpec spec : specs) {
-            domains.add(composed.attribute(spec.attribute));
-        }
-        initialState.checkShape(value, domains, 0, assignment.target.toString());
-        return new ParameterValue.Table(specs, domains, ExpressionBuilder.numberArray(value));
+        Ast.Indexed target = assignment.target();
+        List<ParameterValue.IndexSpec> specs = indexSpecs(target);
+        return switch (assignment) {
+            case Ast.FormulaAssignment given -> {
+                checkIsIndexedByVariables(specs, target);
+                Expression formula = ExpressionBuilder.expression(given.formula());
+                yield new ParameterValue.Formula(specs, formula, null);
+            }
+            case Ast.ValueAssignment given when specs.isEmpty() ->
+                    new ParameterValue.Constant(number(given.value(), target));
+            case Ast.ValueAssignment given -> {
+                List<Attribute> domains = new ArrayList<>();
+                for (ParameterValue.IndexSpec spec : specs) {
+                    domains.add(composed.attribute(spec.attribute));
+                }
+                initialState.checkShape(given.value(), domains, 0, target.toString());
+                yield new ParameterValue.Table(
+                        specs, domains, ExpressionBuilder.numberArray(given.value()));
+            }
+        };
     }
 
     /**
@@ -220,7 +228,7 @@ final class ScenarioBuilder {
      */
     private List<ParameterValue.IndexSpec> indexSpecs(Ast.Indexed target) {
         List<ParameterValue.IndexSpec> specs = new ArrayList<>();
-        for (String token : target.indices) {
+        for (String token : target.indices()) {
             if (composed.attribute(token) != null) {
                 specs.add(new ParameterValue.IndexSpec(token, null));
                 continue;
@@ -275,10 +283,13 @@ final class ScenarioBuilder {
         }
     }
 
-    private void checkIsANumber(Ast.NumberArray value, Ast.Indexed target) {
-        if (!value.isScalar()) {
-            throw new SemanticException(
-                    "%s: %s is not indexed but is given an array".formatted(where, target));
-        }
+    /** The value of a parameter without indices: a number, not an array. */
+    private double number(Ast.NumberArray value, Ast.Indexed target) {
+        return switch (value) {
+            case Ast.NumberArray.Scalar number -> number.value();
+            case Ast.NumberArray.Nested _ ->
+                    throw new SemanticException(
+                            "%s: %s is not indexed but is given an array".formatted(where, target));
+        };
     }
 }
