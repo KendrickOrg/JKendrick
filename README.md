@@ -347,9 +347,12 @@ The pipeline is script -> AST -> meta-model objects -> trajectories, one package
   `ModelBuilder.build` applies the rules of Appendix B of the paper, each in its own class:
   `ExpressionBuilder` (B.1, expressions) converts the expressions of the AST into those of the
   meta-model (`Expression`, with its `IndexedName`s), and the arrays of numbers into `NumberArray`s;
-  `ConcernBuilder` and `IndependenceCheck` (B.2, concerns), `CompositionBuilder` (B.3, composition),
-  `ScenarioBuilder` and `InitialStateBuilder` (B.4, scenario) and `RunSettingsBuilder` (B.5, the Simulation
-  and Visualization arguments). `FlowExtractor` reads equations in flow form as transitions.
+  `ConcernBuilder`, `MatrixTransitions` and `IndependenceCheck` (B.2, concerns), `CompositionBuilder` (B.3,
+  composition), `ScenarioBuilder`, `InitialStateBuilder` and `FormulaCycleCheck` (B.4, scenario) and
+  `RunSettingsBuilder` (B.5, the Simulation and Visualization arguments). `FlowExtractor` reads equations in
+  flow form as transitions. Most conditions that these classes check are methods whose names state them,
+  such as `checkRingHasAtLeastTwoValues`, and which raise the error when the condition fails. The
+  namespace rule (B.3) is checked by `ComposedModel`, and most conditions of B.5 when the script is run.
   The result is an `Experiment`: the ground model and its `RunSettings`.
 - `jKendrick.model.Evaluator` is the interpreter of `Expression`s and fixes the meaning of names as
   described above; `RateCompiler` compiles each rate once into a closure over `(t, state)` that means

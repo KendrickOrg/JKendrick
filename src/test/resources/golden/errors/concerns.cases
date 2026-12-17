@@ -1,4 +1,4 @@
-The errors of the KModels (ConcernBuilder, IndependenceCheck), of the Composition
+The errors of the KModels (ConcernBuilder, MatrixTransitions, IndependenceCheck), of the Composition
 (CompositionBuilder), of the Scenario entity (ScenarioBuilder.scenario) and of the Visualizations
 (RunSettingsBuilder): each KModel denotes a concern, the script has one Composition of known concerns and
 one Scenario on it, and the Visualizations are named once and for a known Simulation. The position

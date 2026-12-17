@@ -24,12 +24,16 @@ final class CompositionBuilder {
     /** The Composition of a script, which must have exactly one. */
     static Ast.Composition composition(Ast.Script script) {
         List<Ast.Composition> compositions = script.entitiesOf(Ast.Composition.class);
+        checkHasOneComposition(compositions);
+        return compositions.get(0);
+    }
+
+    private static void checkHasOneComposition(List<Ast.Composition> compositions) {
         if (compositions.size() != 1) {
             throw new SemanticException(
                     "a script must contain exactly one Composition, found %s"
                             .formatted(compositions.size()));
         }
-        return compositions.get(0);
     }
 
     /**
@@ -41,54 +45,64 @@ final class CompositionBuilder {
         Set<String> composedNames = new HashSet<>();
         for (int i = 0; i < composition.models.size(); i++) {
             String name = composition.models.get(i);
+            checkIsAKnownConcern(name, concerns, composition);
+            checkIsComposedOnce(name, composedNames, composition);
+            composedNames.add(name);
             Concern concern = concerns.get(name);
-            if (concern == null) {
-                throw new SemanticException(
-                                "Composition %s: unknown KModel '%s'"
-                                        .formatted(composition.name, name))
-                        .at(composition);
-            }
-            if (!composedNames.add(name)) {
-                throw new SemanticException(
-                                "Composition %s: %s is composed twice"
-                                        .formatted(composition.name, name))
-                        .at(composition);
-            }
-            // renaming: the concern is composed under other names for some of the names it declares
             Map<String, String> renaming = composition.renamings.get(i);
-            Set<String> declared = concern.declaredNames();
             for (Map.Entry<String, String> pair : renaming.entrySet()) {
-                if (!declared.contains(pair.getKey())) {
-                    throw new SemanticException(
-                                    ("Composition %s: %s declares no '%s' to rename "
-                                                    + "(its names are %s)")
-                                            .formatted(
-                                                    composition.name,
-                                                    name,
-                                                    pair.getKey(),
-                                                    declared))
-                            .at(composition);
-                }
-                if (pair.getValue().equals("N") || pair.getValue().equals("t")) {
-                    throw new SemanticException(
-                                    "Composition %s: '%s' cannot be renamed to the reserved name %s"
-                                            .formatted(
-                                                    composition.name,
-                                                    pair.getKey(),
-                                                    pair.getValue()))
-                            .at(composition);
-                }
+                checkIsADeclaredName(pair.getKey(), concern, composition);
+                checkIsNotAReservedName(pair.getValue(), pair.getKey(), composition);
             }
             members.add(concern.renamed(renaming));
         }
-        ComposedModel composed;
         try {
-            composed = new ComposedModel(composition.name, members);
+            return new ComposedModel(composition.name, members);
         } catch (IllegalArgumentException e) {
             throw new SemanticException(
                             "Composition %s: %s".formatted(composition.name, e.getMessage()))
                     .at(composition);
         }
-        return composed;
+    }
+
+    private static void checkIsAKnownConcern(
+            String name, Map<String, Concern> concerns, Ast.Composition composition) {
+        if (!concerns.containsKey(name)) {
+            throw new SemanticException(
+                            "Composition %s: unknown KModel '%s'".formatted(composition.name, name))
+                    .at(composition);
+        }
+    }
+
+    private static void checkIsComposedOnce(
+            String name, Set<String> composedNames, Ast.Composition composition) {
+        if (composedNames.contains(name)) {
+            throw new SemanticException(
+                            "Composition %s: %s is composed twice"
+                                    .formatted(composition.name, name))
+                    .at(composition);
+        }
+    }
+
+    private static void checkIsADeclaredName(
+            String renamed, Concern concern, Ast.Composition composition) {
+        Set<String> declared = concern.declaredNames();
+        if (!declared.contains(renamed)) {
+            throw new SemanticException(
+                            ("Composition %s: %s declares no '%s' to rename "
+                                            + "(its names are %s)")
+                                    .formatted(composition.name, concern.name, renamed, declared))
+                    .at(composition);
+        }
+    }
+
+    private static void checkIsNotAReservedName(
+            String newName, String renamed, Ast.Composition composition) {
+        if (newName.equals("N") || newName.equals("t")) {
+            throw new SemanticException(
+                            "Composition %s: '%s' cannot be renamed to the reserved name %s"
+                                    .formatted(composition.name, renamed, newName))
+                    .at(composition);
+        }
     }
 }

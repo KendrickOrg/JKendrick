@@ -10,7 +10,7 @@
 # (GroundModel.propensity(int, ...) and derivatives, through RateCompiler).
 #
 # Every context built on the script path has a compartment: GroundModel.compile builds the context
-# of a transition at its source, or at its target for an inflow (ConcernBuilder.concern rejects
+# of a transition at its source, or at its target for an inflow (ConcernBuilder rejects
 # Empty to Empty), and the context of an equation at a compartment; Context.bind and
 # ParameterValue.Formula.bound keep it.
 #
@@ -22,7 +22,7 @@
 # reserved name t (the time)" as the earlier name. t is a keyword of the grammar (Kendrick.g4,
 # timeExpr), so parameters: #(t) and attribute: #(flag in (t)) are syntax errors, and
 # CompositionBuilder.compose rejects a renaming to t.
-ComposedModel.java "unknown compartment " indexOf is only given compartments of the product: those of compartments and matching, and c.with(attribute, target), where ConcernBuilder.concern checks that the target is a value of the attribute and a renaming changes the values consistently
+ComposedModel.java "unknown compartment " indexOf is only given compartments of the product: those of compartments and matching, and c.with(attribute, target), where ConcernBuilder checks that the target is a value of the attribute and a renaming changes the values consistently
 Evaluator.java "operator " Evaluator.eval is not on the script path (see above); and the parser builds Ast.Binary only from the operators * / + - (Kendrick.g4, mulExpr and addExpr)
 Evaluator.java "unknown function " Evaluator.eval is not on the script path (see above); the same name in a script reaches RateCompiler, with the same message
 Evaluator.java "sum over unknown attribute " Evaluator.eval is not on the script path (see above); the same sum in a script reaches RateCompiler, with the same message
@@ -31,10 +31,10 @@ Evaluator.java "unknown name " Evaluator.eval is not on the script path (see abo
 Evaluator.java " needs a compartment" x2 the context always has a compartment (see above)
 Evaluator.java " must be indexed outside a compartment's equation or transition" the context always has a compartment (see above)
 GroundModel.java " has no value" GroundModel.parameter is called by no class of src/main
-ParameterValue.java "specs/domains mismatch" ScenarioBuilder.assignParameter builds the domains one per index spec
-ParameterValue.java " has no entry for " InitialStateBuilder.checkShape, called by ScenarioBuilder.assignParameter, gives a table one nesting level per index, with one entry per value of its attribute; Table.at checks the number of indices and their values first
-ParameterValue.java " needs more indices than " InitialStateBuilder.checkShape, called by ScenarioBuilder.assignParameter, rejects a table with more nesting levels than indices; Table.at checks the number of indices first
-ParameterValue.java " is not bound" the context always has a compartment (see above), and a variable of an index spec ranges over an attribute of the composition (ScenarioBuilder.build binds each variable to an attribute of the composition, and isVariableRun accepts only bound variables)
+ParameterValue.java "specs/domains mismatch" ScenarioBuilder.parameterValue builds the domains one per index spec
+ParameterValue.java " has no entry for " InitialStateBuilder.checkShape, called by ScenarioBuilder.parameterValue, gives a table one nesting level per index, with one entry per value of its attribute; Table.at checks the number of indices and their values first
+ParameterValue.java " needs more indices than " InitialStateBuilder.checkShape, called by ScenarioBuilder.parameterValue, rejects a table with more nesting levels than indices; Table.at checks the number of indices first
+ParameterValue.java " is not bound" the context always has a compartment (see above), and a variable of an index spec ranges over an attribute of the composition (ScenarioBuilder.bindVariables binds each variable to an attribute of the composition, and isVariableRun accepts only bound variables)
 ParameterValue.java " needs a compartment to be resolved" the context always has a compartment (see above)
-ParameterValue.java "the model has no attribute " an index spec without a variable is an attribute of the composition (ScenarioBuilder.assignParameter), which every compartment has
+ParameterValue.java "the model has no attribute " an index spec without a variable is an attribute of the composition (ScenarioBuilder.parameterValue), which every compartment has
 RateCompiler.java "operator " x2 the parser builds Ast.Binary only from the operators * / + - (Kendrick.g4, mulExpr and addExpr)

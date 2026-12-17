@@ -28,7 +28,7 @@ final class InitialStateBuilder {
 
     /**
      * Initial sizes spread over the values of an attribute that has an entry value (see
-     * assignCompartment).
+     * warnIfSpreadOverAcquiredStates).
      */
     private final List<String> warnings = new ArrayList<>();
 
@@ -56,33 +56,52 @@ final class InitialStateBuilder {
         fixed.put(own.name, assignment.target.base);
         List<Attribute> dimensions = new ArrayList<>();
         for (String token : assignment.target.indices) {
-            Attribute byName = composed.attribute(token);
-            Attribute byValue = composed.attributeOfValue(token);
-            if (byName != null) {
-                if (fixed.containsKey(token) || dimensions.contains(byName)) {
-                    throw new SemanticException(
-                            "%s: %s mentions %s twice".formatted(where, assignment.target, token));
-                }
-                dimensions.add(byName);
-            } else if (byValue != null) {
-                if (fixed.containsKey(byValue.name) || dimensions.contains(byValue)) {
-                    throw new SemanticException(
-                            "%s: %s mentions %s twice"
-                                    .formatted(where, assignment.target, byValue.name));
-                }
-                fixed.put(byValue.name, token);
+            Attribute mentioned = mentionedAttribute(token, assignment);
+            checkIsMentionedOnce(mentioned, fixed, dimensions, assignment);
+            if (token.equals(mentioned.name)) {
+                dimensions.add(mentioned);
             } else {
-                throw new SemanticException(
-                        ("%s: %s: '%s' is neither an attribute nor a value "
-                                        + "(variables are not allowed "
-                                        + "in compartment assignments)")
-                                .formatted(where, assignment.target, token));
+                fixed.put(mentioned.name, token);
             }
         }
         checkShape(assignment.value, dimensions, 0, assignment.target.toString());
-        // an initial size that neither fixes nor indexes an attribute with an entry value is
-        // spread over all its values, newcomers' value included or not: the concern says its
-        // states are acquired, so warn
+        warnIfSpreadOverAcquiredStates(assignment, fixed, dimensions);
+        spread(assignment.value, dimensions, 0, fixed, assignment.target.toString());
+    }
+
+    /** The attribute that a token names or whose value it is. */
+    private Attribute mentionedAttribute(String token, Ast.ValueAssignment assignment) {
+        Attribute named = composed.attribute(token);
+        Attribute mentioned = named != null ? named : composed.attributeOfValue(token);
+        if (mentioned == null) {
+            throw new SemanticException(
+                    ("%s: %s: '%s' is neither an attribute nor a value "
+                                    + "(variables are not allowed "
+                                    + "in compartment assignments)")
+                            .formatted(where, assignment.target, token));
+        }
+        return mentioned;
+    }
+
+    /** An attribute is mentioned once: fixed by one of its values, or a dimension of the array. */
+    private void checkIsMentionedOnce(
+            Attribute mentioned,
+            Map<String, String> fixed,
+            List<Attribute> dimensions,
+            Ast.ValueAssignment assignment) {
+        if (fixed.containsKey(mentioned.name) || dimensions.contains(mentioned)) {
+            throw new SemanticException(
+                    "%s: %s mentions %s twice".formatted(where, assignment.target, mentioned.name));
+        }
+    }
+
+    /**
+     * An initial size that neither fixes nor indexes an attribute with an entry value is spread
+     * over all its values, newcomers' value included or not: the concern says its states are
+     * acquired, so warn.
+     */
+    private void warnIfSpreadOverAcquiredStates(
+            Ast.ValueAssignment assignment, Map<String, String> fixed, List<Attribute> dimensions) {
         for (Attribute attribute : composed.attributes) {
             if (attribute.entry != null
                     && !fixed.containsKey(attribute.name)
@@ -102,7 +121,6 @@ final class InitialStateBuilder {
                                         attribute.name));
             }
         }
-        spread(assignment.value, dimensions, 0, fixed, assignment.target.toString());
     }
 
     private static boolean nonzero(Ast.NumberArray value) {
@@ -133,13 +151,17 @@ final class InitialStateBuilder {
             return;
         }
         List<Compartment> designated = composed.matching(constraints);
-        if (designated.isEmpty()) {
-            throw new SemanticException(
-                    "%s: %s designates no compartment".formatted(where, target));
-        }
+        checkDesignatesACompartment(designated, target);
         double each = value.scalar / designated.size();
         for (Compartment compartment : designated) {
             state[composed.indexOf(compartment)] = each;
+        }
+    }
+
+    private void checkDesignatesACompartment(List<Compartment> designated, String target) {
+        if (designated.isEmpty()) {
+            throw new SemanticException(
+                    "%s: %s designates no compartment".formatted(where, target));
         }
     }
 

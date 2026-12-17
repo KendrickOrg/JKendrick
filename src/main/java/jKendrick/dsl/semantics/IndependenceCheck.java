@@ -20,41 +20,64 @@ final class IndependenceCheck {
 
     private IndependenceCheck() {}
 
-    /** A concern's expressions may only name its own parameters and values, N and t. */
     static void checkIndependence(Concern concern, String where) {
-        Set<String> allowed = new HashSet<>(concern.parameters);
-        if (concern.attribute != null) {
-            allowed.addAll(concern.attribute.values);
+        Set<String> allowedNames = allowedNames(concern);
+        for (Expression expression : expressions(concern)) {
+            for (String attribute : expression.summedAttributes()) {
+                checkIsOwnAttribute(attribute, concern, where);
+            }
+            for (IndexedName name : expression.names()) {
+                checkIsAnAllowedName(name, allowedNames, where);
+                checkHasNoIndexToken(name, where);
+            }
         }
-        allowed.add("N");
-        allowed.add("t");
+    }
+
+    /** The names that the expressions of a concern may use. */
+    private static Set<String> allowedNames(Concern concern) {
+        Set<String> names = new HashSet<>(concern.parameters);
+        if (concern.attribute != null) {
+            names.addAll(concern.attribute.values);
+        }
+        names.add("N");
+        names.add("t");
+        return names;
+    }
+
+    /** The equations, the default formulas and the transition rates of a concern. */
+    private static List<Expression> expressions(Concern concern) {
         List<Expression> expressions = new ArrayList<>(concern.equations.values());
         expressions.addAll(concern.parameterFormulas.values());
         for (Concern.LocalTransition local : concern.transitions) {
             expressions.add(local.rate);
         }
-        for (Expression expression : expressions) {
-            for (String attribute : expression.summedAttributes()) {
-                if (concern.attribute == null || !concern.attribute.name.equals(attribute)) {
-                    throw new SemanticException(
-                            ("%s sums over '%s', which is not its attribute: "
-                                            + "a concern must not depend on another one")
-                                    .formatted(where, attribute));
-                }
-            }
-            for (IndexedName name : expression.names()) {
-                if (!allowed.contains(name.base())) {
-                    throw new SemanticException(
-                            ("%s uses '%s', which it does not declare: "
-                                            + "a concern must not depend on another one")
-                                    .formatted(where, name.base()));
-                }
-                if (name.hasIndices()) {
-                    throw new SemanticException(
-                            "%s uses the indexed name '%s': heterogeneities belong to scenarios"
-                                    .formatted(where, name));
-                }
-            }
+        return expressions;
+    }
+
+    private static void checkIsOwnAttribute(String summed, Concern concern, String where) {
+        if (concern.attribute == null || !concern.attribute.name.equals(summed)) {
+            throw new SemanticException(
+                    ("%s sums over '%s', which is not its attribute: "
+                                    + "a concern must not depend on another one")
+                            .formatted(where, summed));
+        }
+    }
+
+    private static void checkIsAnAllowedName(
+            IndexedName name, Set<String> allowedNames, String where) {
+        if (!allowedNames.contains(name.base())) {
+            throw new SemanticException(
+                    ("%s uses '%s', which it does not declare: "
+                                    + "a concern must not depend on another one")
+                            .formatted(where, name.base()));
+        }
+    }
+
+    private static void checkHasNoIndexToken(IndexedName name, String where) {
+        if (name.hasIndices()) {
+            throw new SemanticException(
+                    "%s uses the indexed name '%s': heterogeneities belong to scenarios"
+                            .formatted(where, name));
         }
     }
 }

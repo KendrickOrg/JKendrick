@@ -29,29 +29,36 @@ final class RunSettingsBuilder {
         }
         Map<String, Map<String, Argument>> visualizations = new LinkedHashMap<>();
         for (Ast.Visualization visualization : script.entitiesOf(Ast.Visualization.class)) {
-            if (visualizations.put(visualization.name, arguments(visualization.arguments))
-                    != null) {
-                throw new SemanticException(
-                                "Visualization %s is defined twice".formatted(visualization.name))
-                        .at(visualization);
-            }
-            Ast.Literal target = visualization.arguments.get("for");
-            if (target != null
-                    && target.string != null
-                    && !script.entitiesOf(Ast.Simulation.class).isEmpty()) {
-                boolean found = false;
-                for (Ast.Simulation simulation : script.entitiesOf(Ast.Simulation.class)) {
-                    found |= simulation.name.equals(target.string);
-                }
-                if (!found) {
-                    throw new SemanticException(
-                                    "Visualization %s is for unknown Simulation '%s'"
-                                            .formatted(visualization.name, target.string))
-                            .at(visualization);
-                }
-            }
+            checkIsDefinedOnce(visualization, visualizations);
+            checkIsForAKnownSimulation(visualization, script);
+            visualizations.put(visualization.name, arguments(visualization.arguments));
         }
         return new RunSettings(simulationArguments, visualizations);
+    }
+
+    private static void checkIsDefinedOnce(
+            Ast.Visualization visualization, Map<String, Map<String, Argument>> visualizations) {
+        if (visualizations.containsKey(visualization.name)) {
+            throw new SemanticException(
+                            "Visualization %s is defined twice".formatted(visualization.name))
+                    .at(visualization);
+        }
+    }
+
+    /** Checked only when the script has a Simulation and the {@code for:} argument is a text. */
+    private static void checkIsForAKnownSimulation(
+            Ast.Visualization visualization, Ast.Script script) {
+        List<Ast.Simulation> simulations = script.entitiesOf(Ast.Simulation.class);
+        Ast.Literal target = visualization.arguments.get("for");
+        if (simulations.isEmpty() || target == null || target.string == null) {
+            return;
+        }
+        if (simulations.stream().noneMatch(known -> known.name.equals(target.string))) {
+            throw new SemanticException(
+                            "Visualization %s is for unknown Simulation '%s'"
+                                    .formatted(visualization.name, target.string))
+                    .at(visualization);
+        }
     }
 
     private static Map<String, Argument> arguments(Map<String, Ast.Literal> literals) {

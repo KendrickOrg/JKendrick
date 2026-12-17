@@ -29,9 +29,10 @@ import java.util.Map;
  * </ol>
  *
  * <p>Each rule of Appendix B of the paper is translated by its own class: {@link ConcernBuilder}
- * the concerns (rule B.2), with {@link IndependenceCheck}; {@link CompositionBuilder} the
- * composition (B.3); {@link ScenarioBuilder} the scenario (B.4), with {@link InitialStateBuilder};
- * {@link RunSettingsBuilder} the arguments of the Simulations and Visualizations (B.5).
+ * the concerns (rule B.2), with {@link MatrixTransitions} and {@link IndependenceCheck}; {@link
+ * CompositionBuilder} the composition (B.3); {@link ScenarioBuilder} the scenario (B.4), with
+ * {@link InitialStateBuilder} and {@link FormulaCycleCheck}; {@link RunSettingsBuilder} the
+ * arguments of the Simulations and Visualizations (B.5).
  */
 public final class ModelBuilder {
 
