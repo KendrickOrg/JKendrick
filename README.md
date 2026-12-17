@@ -361,7 +361,8 @@ The pipeline is script -> AST -> meta-model objects -> trajectories, one package
   reads. `GroundModel` exposes the compiled propensities, the dependency lists and `derivatives(t, state)`,
   the right-hand side of the composed ODE system.
 - `jKendrick.simulation` holds the solvers (`RungeKuttaSolver`, `GillespieSolver` with incremental
-  propensity updates, `NextReactionSolver` with `Quadrature`, `TauLeapSolver`), `Trajectory` (times x compartments, `aggregate(...)`, `toCsv()`),
+  propensity updates, `NextReactionSolver` with one `TransitionClock` per transition and
+  `Quadrature`, `TauLeapSolver`), `Trajectory` (times x compartments, `aggregate(...)`, `toCsv()`),
   `SimulationRunner` (reads the `Simulation` entity) and `VisualizationSpec` (reads a `Visualization`
   entity and extracts the series of a trajectory).
 - `jKendrick.chart.ChartRenderer` draws the series of a `VisualizationSpec` with XChart.
@@ -398,7 +399,8 @@ and were run with Octave), the solvers (`SolversTest`: Gillespie runs are intege
 close to the ODE on average, tau-leap close to Gillespie, flow-form equations run stochastically;
 `NextReactionSolverTest`: the next reaction solver on pure death processes with a constant, a linear,
 an oscillating and a delayed hazard, whose survival is known exactly, the ensemble mean of 200 runs
-within three standard errors of it and the variance too, and against Gillespie on a constant rate;
+within three standard errors of it and the variance too, against Gillespie on a constant rate, and on
+arrivals at a constant rate, a Poisson process;
 `AdmissibilityTest`: a negative or undefined rate stops the run, a fractional initial state is
 refused, tau-leaping conserves the population when a leap overshoots; `ValidationSetTest`: the semantic
 cases of the translation on derivatives and event systems at chosen states against hand-computed values:

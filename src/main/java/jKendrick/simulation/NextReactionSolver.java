@@ -1,7 +1,12 @@
 package jKendrick.simulation;
 
 import jKendrick.model.GroundModel;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * Anderson's modified next reaction method on the composed CTMC, for models in which some rates
@@ -18,7 +23,7 @@ import java.util.Random;
  * the resolution does not depend on the recording step alone. The firing time of a transition is
  * recomputed only when the event changes a compartment its propensity reads, or fires it; its
  * internal time is brought up to date at that moment, with the propensity the transition had
- * meanwhile.
+ * meanwhile. Each transition has its {@link TransitionClock}, which keeps these times.
  *
  * <p>A transition whose integrated propensity stays below P_k - T_k up to the end of the simulation
  * does not fire before it; when no transition fires before the end, the run is over.
@@ -60,103 +65,31 @@ public final class NextReactionSolver extends StochasticSolver {
         double[] state = model.initialState();
         double[][] states = new double[times.length][];
         states[0] = state.clone();
-        int transitionCount = model.transitions().size();
-        double panelWidth = Math.min(step / panels, quadratureStep);
-        boolean[] timed = new boolean[transitionCount];
-        for (int i : model.timeDependent()) {
-            timed[i] = true;
-        }
-        // Anderson's P_k (internal time of the next firing) and T_k (internal time reached so far),
-        // and the real time t + dt_k of the next firing
-        double[] internalFiringTimes = new double[transitionCount];
-        double[] internalTimes = new double[transitionCount];
-        double[] realFiringTimes = new double[transitionCount];
-        double[] lastUpdate = new double[transitionCount];
-        for (int k = 0; k < transitionCount; k++) {
-            internalFiringTimes[k] = exponential(random);
-            lastUpdate[k] = from;
-            realFiringTimes[k] =
-                    from
-                            + timeToFire(
-                                    model,
-                                    k,
-                                    timed[k],
-                                    from,
-                                    state,
-                                    internalFiringTimes[k],
-                                    to,
-                                    panelWidth);
-        }
-        boolean[] marked = new boolean[transitionCount];
-        int[] affected = new int[transitionCount];
         int nextRecord = 1;
+        List<TransitionClock> clocks = startedClocks(model, from, to, step, state, random);
+        List<Set<TransitionClock>> affectedByFiring = affectedByFiring(clocks, model);
         while (true) {
-            int chosen = -1;
-            double t = Double.POSITIVE_INFINITY;
-            for (int k = 0; k < transitionCount; k++) {
-                if (realFiringTimes[k] < t) {
-                    t = realFiringTimes[k];
-                    chosen = k;
-                }
-            }
-            if (chosen < 0) {
+            TransitionClock fired = earliest(clocks);
+            if (fired == null) {
                 break; // nothing fires before the end of the simulation
             }
+            double t = fired.firingTime();
             while (nextRecord < times.length && times[nextRecord] <= t) {
                 states[nextRecord++] = state.clone();
             }
             if (nextRecord >= times.length) {
                 break;
             }
-            // the transitions whose propensity the event may change, and the fired one
-            int affectedCount = 0;
-            marked[chosen] = true;
-            affected[affectedCount++] = chosen;
-            int source = model.source(chosen);
-            int target = model.target(chosen);
-            if (source >= 0) {
-                for (int k : model.dependents(source)) {
-                    if (!marked[k]) {
-                        marked[k] = true;
-                        affected[affectedCount++] = k;
-                    }
+            Set<TransitionClock> affected = affectedByFiring.get(fired.transition());
+            for (TransitionClock clock : affected) {
+                if (clock != fired) {
+                    clock.advanceTo(t, state); // with the propensity it had before the event
                 }
             }
-            if (target >= 0) {
-                for (int k : model.dependents(target)) {
-                    if (!marked[k]) {
-                        marked[k] = true;
-                        affected[affectedCount++] = k;
-                    }
-                }
-            }
-            // their internal times, with the propensities they had before the event
-            for (int i = 0; i < affectedCount; i++) {
-                int k = affected[i];
-                if (k != chosen) {
-                    internalTimes[k] +=
-                            integrated(model, k, timed[k], lastUpdate[k], t, state, panelWidth);
-                }
-                lastUpdate[k] = t;
-            }
-            internalTimes[chosen] = internalFiringTimes[chosen];
-            internalFiringTimes[chosen] += exponential(random);
-            fire(model, chosen, state, 1);
-            // their firing times, with the propensities they have after it
-            for (int i = 0; i < affectedCount; i++) {
-                int k = affected[i];
-                realFiringTimes[k] =
-                        t
-                                + timeToFire(
-                                        model,
-                                        k,
-                                        timed[k],
-                                        t,
-                                        state,
-                                        internalFiringTimes[k] - internalTimes[k],
-                                        to,
-                                        panelWidth);
-                marked[k] = false;
+            fired.passFiring(exponential(random));
+            fire(model, fired.transition(), state, 1);
+            for (TransitionClock clock : affected) {
+                clock.schedule(t, state); // with the propensity it has after the event
             }
         }
         while (nextRecord < times.length) {
@@ -165,46 +98,58 @@ public final class NextReactionSolver extends StochasticSolver {
         return new Trajectory(model, times, states);
     }
 
-    /** The integral of the propensity of k over [t0, t1], the state being fixed. */
-    private static double integrated(
-            GroundModel model,
-            int k,
-            boolean timed,
-            double t0,
-            double t1,
-            double[] state,
-            double panelWidth) {
-        if (!timed) {
-            return propensity(model, k, t0, state) * (t1 - t0);
+    /** One clock per transition, in the order of the model, which is that of the random draws. */
+    private List<TransitionClock> startedClocks(
+            GroundModel model, double from, double to, double step, double[] state, Random random) {
+        double panelWidth = Math.min(step / panels, quadratureStep);
+        TransitionClock.Setting setting = new TransitionClock.Setting(model, to, panelWidth);
+        Set<Integer> timeDependent = new HashSet<>();
+        for (int k : model.timeDependent()) {
+            timeDependent.add(k);
         }
-        return Quadrature.integral(time -> propensity(model, k, time, state), t0, t1, panelWidth);
+        List<TransitionClock> clocks = new ArrayList<>();
+        for (int k = 0; k < model.transitions().size(); k++) {
+            boolean readsTime = timeDependent.contains(k);
+            clocks.add(
+                    new TransitionClock(setting, k, readsTime, exponential(random), from, state));
+        }
+        return clocks;
+    }
+
+    /** The clock that fires first, the first of them in a tie, or null when none does. */
+    private static TransitionClock earliest(List<TransitionClock> clocks) {
+        TransitionClock earliest = null;
+        double t = Double.POSITIVE_INFINITY;
+        for (TransitionClock clock : clocks) {
+            if (clock.firingTime() < t) {
+                t = clock.firingTime();
+                earliest = clock;
+            }
+        }
+        return earliest;
     }
 
     /**
-     * The delay after t at which the integrated propensity of k covers remainingInternalTime (the
-     * internal time P_k - T_k still to cover), or +infinity if not before to.
+     * For each transition, the clocks that its firing affects: its own, and those of the
+     * transitions whose propensity reads a compartment that the firing changes. Their order is
+     * fixed, so that the same one is reported when several propensities are invalid.
      */
-    private static double timeToFire(
-            GroundModel model,
-            int k,
-            boolean timed,
-            double t,
-            double[] state,
-            double remainingInternalTime,
-            double to,
-            double panelWidth) {
-        if (!timed) {
-            double propensity = propensity(model, k, t, state);
-            return propensity > 0 ? remainingInternalTime / propensity : Double.POSITIVE_INFINITY;
+    private static List<Set<TransitionClock>> affectedByFiring(
+            List<TransitionClock> clocks, GroundModel model) {
+        List<Set<TransitionClock>> affectedByFiring = new ArrayList<>();
+        for (int fired = 0; fired < clocks.size(); fired++) {
+            Set<TransitionClock> affected = new LinkedHashSet<>();
+            affected.add(clocks.get(fired));
+            for (int compartment : new int[] {model.source(fired), model.target(fired)}) {
+                if (compartment >= 0) { // an inflow has no source, an outflow has no target
+                    for (int k : model.dependents(compartment)) {
+                        affected.add(clocks.get(k));
+                    }
+                }
+            }
+            affectedByFiring.add(affected);
         }
-        double firingTime =
-                Quadrature.timeToReach(
-                        time -> propensity(model, k, time, state),
-                        t,
-                        remainingInternalTime,
-                        to,
-                        panelWidth);
-        return firingTime - t;
+        return affectedByFiring;
     }
 
     private static double exponential(Random random) {

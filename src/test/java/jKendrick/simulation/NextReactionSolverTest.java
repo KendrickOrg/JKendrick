@@ -2,10 +2,12 @@ package jKendrick.simulation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jKendrick.Kendrick;
 import jKendrick.model.GroundModel;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -96,6 +98,38 @@ class NextReactionSolverTest {
         assertSurvival(gillespie, 10, Math.exp(-1));
     }
 
+    /**
+     * An inflow whose rate does not read its target. Its own firing changes nothing that its
+     * propensity reads, so only the rule that the fired clock is always scheduled again sets its
+     * next firing. A solver that forgets this rule never ends.
+     */
+    @Test
+    void inflowAtAConstantRateIsAPoissonProcess() {
+        String arrivals =
+                """
+                KModel Arrivals
+                    attribute: #(status in (A B));
+                    parameters: #(r);
+                    transitions: #(Empty -- r --> A).
+                Composition C model: 'Arrivals'.
+                Scenario Sc on: 'C'; r: 5; A: 0; B: 0.
+                Simulation Sim solver: 'nextReaction'; scenario: 'Sc';
+                    from: 0; to: 10; step: 1; runs: %s; seed: 11.
+                """
+                        .formatted(RUNS);
+        List<Trajectory> runs =
+                assertTimeoutPreemptively(
+                        Duration.ofMinutes(1), () -> Kendrick.run(Kendrick.load(arrivals)));
+        for (int day : new int[] {5, 10}) {
+            double expected = 5 * day; // the mean of a Poisson variable, and its variance
+            double mean = meanA(runs, day);
+            assertEquals(expected, mean, 3 * Math.sqrt(expected / RUNS));
+            double standardErrorOfVariance =
+                    Math.sqrt(expected / RUNS + 2 * expected * expected / (RUNS - 1));
+            assertEquals(expected, varianceA(runs, day, mean), 3 * standardErrorOfVariance);
+        }
+    }
+
     @Test
     void linearHazardFromZeroAgreesWithTheExactLaw() {
         // r = 0.1 t: H(t) = 0.05 t^2; the rate is zero at the start, where the direct method would
@@ -125,6 +159,20 @@ class NextReactionSolverTest {
                 decay("1-cos(100.53096491487338*t)", "nextReaction").replace("to: 10;", "to: 1;");
         List<Trajectory> runs = Kendrick.run(Kendrick.load(script));
         assertSurvival(runs, 1, Math.exp(-1));
+    }
+
+    @Test
+    void thePanelsAndTheQuadratureStepBothBoundTheWidthOfThePanels() {
+        // r = 1 - cos(64 pi t) is zero at every multiple of 1/32. With panels of one day, the
+        // quadrature samples these points only and misses the hazard; eighths of a day find it.
+        GroundModel groundModel =
+                Kendrick.load(decay("1-cos(201.06192982974676*t)", "nextReaction")).groundModel();
+        Solver onePanelOfOneDay = new NextReactionSolver(RUNS, 11, 1, 1);
+        Solver eightPanelsPerDay = new NextReactionSolver(RUNS, 11, 8, 1);
+        Solver panelsOfAnEighth = new NextReactionSolver(RUNS, 11, 1, 0.125);
+        assertEquals(N, meanA(onePanelOfOneDay.solve(groundModel, 0, 1, 1), 1));
+        assertSurvival(eightPanelsPerDay.solve(groundModel, 0, 1, 1), 1, Math.exp(-1));
+        assertSurvival(panelsOfAnEighth.solve(groundModel, 0, 1, 1), 1, Math.exp(-1));
     }
 
     @Test
