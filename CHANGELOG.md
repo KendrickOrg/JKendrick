@@ -18,6 +18,7 @@ solvers; the command line, the language and the output files are unchanged.
 - `Ast.Binary.op` is now `operator`; `ParameterValue.Formula.expr` is now `expression`.
 - The nested class `Compiled.Const` is now `Compiled.Constant`.
 - `ChartRenderer` is now in the package `jKendrick.chart` (it was in `jKendrick.simulation`).
+- `Solver.isStochastic()`, which nothing used, is removed.
 - The meta-model has its own expressions: `jKendrick.model` gains the sealed types `Expression`
   (`Number`, `Name`, `Binary`, `Negation`, `Call` and `Sum`) and `NumberArray` (`Scalar` and
   `Nested`), and the record `IndexedName`. `Concern`, `Concern.LocalTransition`,

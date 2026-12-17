@@ -34,11 +34,6 @@ public abstract class StochasticSolver implements Solver {
     }
 
     @Override
-    public boolean isStochastic() {
-        return true;
-    }
-
-    @Override
     public List<Trajectory> solve(GroundModel groundModel, double from, double to, double step) {
         for (Concern concern : groundModel.composed.concerns) {
             if (concern.definedByOdesOnly()) {

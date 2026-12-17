@@ -9,14 +9,15 @@ import java.util.List;
  * <p>Deterministic solvers integrate {@link GroundModel#derivatives(double, double[])} and return
  * one trajectory. Stochastic solvers simulate the composed CTMC, whose transitions are given by
  * {@link GroundModel#transitions()}, and return one trajectory per run.
+ *
+ * <p>Every trajectory is recorded at the times of {@link #grid} and starts at the initial state of
+ * the ground model, which is not modified. A solver refuses a model that it cannot simulate, with
+ * an {@link IllegalStateException} that says why: {@link StochasticSolver} and {@link
+ * GillespieSolver} state what they refuse.
  */
 public interface Solver {
 
     List<Trajectory> solve(GroundModel model, double from, double to, double step);
-
-    default boolean isStochastic() {
-        return false;
-    }
 
     /** The recording grid from..to by step, including both ends. */
     static double[] grid(double from, double to, double step) {
