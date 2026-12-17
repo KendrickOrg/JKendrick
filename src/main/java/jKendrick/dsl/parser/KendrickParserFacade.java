@@ -27,8 +27,8 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 /**
  * Entry point of the Kendrick DSL front end: text in, {@link Ast.Script} out.
  *
- * <p>Syntax errors are collected and reported together in a {@link KendrickSyntaxException};
- * nothing is checked beyond the grammar here.
+ * <p>Syntax errors are collected and reported together in a {@link KendrickSyntaxException}. Beyond
+ * the grammar, only a name that a {@code renaming:} clause renames twice is rejected here.
  */
 public final class KendrickParserFacade {
 

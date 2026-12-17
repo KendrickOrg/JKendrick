@@ -25,6 +25,7 @@ time, tau-leap, on the composed continuous-time Markov chain).
   - [Simulation and Visualization](#simulation-and-visualization)
   - [Errors](#errors)
 - [How it works](#how-it-works)
+  - [Reading the code](#reading-the-code)
   - [Relation to stochastic automata networks](#relation-to-stochastic-automata-networks)
 - [Tests](#tests)
 - [Publications](#publications)
@@ -184,21 +185,21 @@ repository as `fr.lip6:JKendrick:0.2-SNAPSHOT`.
 
 ### Key concepts
 
-An epidemic ***model*** is a continuous-time Markov chain (CTMC), although it is typically described
-as a set of ordinary differential equations (ODEs). A full epidemic model is a composition of
-***concerns***: aspects of the model that are themselves CTMCs and may be seen as incomplete models,
-such as the disease dynamics (SIR, SEIRS...), a spatial or age structure, the host species or a
-control policy. A concern only makes sense if it captures some heterogeneity in the propagation of
-the disease; the *core* concern (SIR, SIS, SEIR...) is the one every model needs. Mathematically the
-concerns are the automata of a stochastic automata network and the model is their tensor sum: its
-compartments are the Cartesian product of the concerns' states, its transitions are those of the
-concerns replicated over the other concerns' states, and its rates may depend on the whole state.
+An epidemic ***model*** is a continuous-time Markov chain (CTMC), although it is typically described as
+a set of ordinary differential equations (ODEs). A full epidemic model is a composition of
+***concerns***: aspects of the model, each with its own states and transitions, such as the disease
+dynamics (SIR, SEIRS...), a spatial or age structure, the host species or a control policy. The *core*
+concern (SIR, SIS, SEIR...) introduces the epidemic status, and every epidemic model has one.
+Mathematically, the concerns are the automata of a stochastic automata network, and the automaton of one
+individual is their tensor sum: its compartments are the Cartesian product of the concerns' states, its
+transitions are those of the concerns replicated over the other concerns' states, and its rates may
+depend on the whole state.
 
-A ***scenario*** is a ground model: a model whose parameters and initial cardinalities have all
-been given a value, so that it can be run by a ***solver*** in a ***simulation*** for a given
-duration and time step. Since the models are CTMCs they can be run with Gillespie's algorithm (or
-Anderson's next reaction method when a rate reads the time) or the faster tau-leap; their ODEs (the
-mean-field limit) can also be solved numerically, with RK4.
+A ***scenario*** gives a value to the parameters and an initial size to the compartments. The result is
+a ***ground model***, which can be run by a ***solver*** in a ***simulation*** for a given duration and
+time step. Since the models are CTMCs they can be run with Gillespie's algorithm (or Anderson's next
+reaction method when a rate reads the time) or the faster tau-leap; their ODEs (the mean-field
+equations) can also be solved numerically, with RK4.
 
 ### Grammar
 
@@ -344,15 +345,10 @@ The pipeline is script -> AST -> meta-model objects -> trajectories, one package
   Cartesian product of the attributes' values, in lexicographic order, `transitions()` = every local
   transition replicated over the other concerns' states); a `Scenario` denotes a `GroundModel`, with
   a `ParameterValue` (`Constant`, `Table` or `Formula`) per parameter and an initial state.
-  `ModelBuilder.build` applies the rules of Appendix B of the paper, each in its own class:
-  `ExpressionBuilder` (B.1, expressions) converts the expressions of the AST into those of the
-  meta-model (`Expression`, with its `IndexedName`s), and the arrays of numbers into `NumberArray`s;
-  `ConcernBuilder`, `MatrixTransitions` and `IndependenceCheck` (B.2, concerns), `CompositionBuilder` (B.3,
-  composition), `ScenarioBuilder`, `InitialStateBuilder` and `FormulaCycleCheck` (B.4, scenario) and
-  `RunSettingsBuilder` (B.5, the Simulation and Visualization arguments). `FlowExtractor` reads equations in
-  flow form as transitions. Most conditions that these classes check are methods whose names state them,
-  such as `checkRingHasAtLeastTwoValues`, and which raise the error when the condition fails. The
-  namespace rule (B.3) is checked by `ComposedModel`, and most conditions of B.5 when the script is run.
+  `ModelBuilder.build` applies the rules of Appendix B of the paper, each in its own classes (see
+  [Reading the code](#reading-the-code)). Most conditions that these classes check are methods whose
+  names state them, such as `checkRingHasAtLeastTwoValues`, and which raise the error when the condition
+  fails.
   The result is an `Experiment`: the ground model and its `RunSettings`.
 - `jKendrick.model.Evaluator` is the interpreter of `Expression`s and fixes the meaning of names as
   described above; `RateCompiler` compiles each rate once into a closure over `(t, state)` that means
@@ -373,20 +369,59 @@ Model 3 of the paper (3 concerns, 120 compartments, 390 transitions, 825 000 ind
 days of Gillespie or of the next reaction method in about a minute (61 and 67 s on a laptop) and of RK4 in a
 few tenths of a second.
 
+### Reading the code
+
+Each package starts with a page that says what it contains (`package-info.java`). To follow a script from
+its text to its trajectories, read these three classes:
+
+1. [`Kendrick`](src/main/java/jKendrick/Kendrick.java): `load`, then `run`;
+2. [`ModelBuilder`](src/main/java/jKendrick/dsl/semantics/ModelBuilder.java): from the syntax tree to the mathematical objects;
+3. [`Solver`](src/main/java/jKendrick/simulation/Solver.java) and the classes that implement it.
+
+The definitions and propositions of Section 3 of the paper are in the package `jKendrick.model`:
+
+| In the paper | In the code |
+|---|---|
+| Definition 1, model | [`Concern`](src/main/java/jKendrick/model/Concern.java): the values of its [`Attribute`](src/main/java/jKendrick/model/Attribute.java) are the compartments, its `parameters` the parameters, and its `transitions` the matrix Q, whose rates are [`Expression`](src/main/java/jKendrick/model/Expression.java)s. Two transitions between the same compartments stay two events; their rates add up. [`IndependenceCheck`](src/main/java/jKendrick/dsl/semantics/IndependenceCheck.java) verifies that the expressions name only the concern's own compartments and parameters, N and t. |
+| Definition 1, binding and ground model | [`GroundModel`](src/main/java/jKendrick/model/GroundModel.java). The binding is the map `parameters` from names to [`ParameterValue`](src/main/java/jKendrick/model/ParameterValue.java)s (a constant, a table or a formula), and `parameter(name, c, t, state)` gives the value of a parameter at a compartment. The state n is an array, in the order of `ComposedModel.compartments`. |
+| Definition 2, combination | [`ComposedModel`](src/main/java/jKendrick/model/ComposedModel.java): `compartments` is the product, and `transitions()` copies each transition of a concern over the states of the others. A `ComposedModel.Transition` records its owner, `concern`. |
+| Definition 2, localization | [`Context`](src/main/java/jKendrick/model/Context.java) (the compartment `current` and the concern `owner`), read by [`Evaluator.constraints`](src/main/java/jKendrick/model/Evaluator.java). |
+| Lemmas 1 and 2 | There is no binary operator: [`ComposedModel`](src/main/java/jKendrick/model/ComposedModel.java) takes the whole family of concerns, as rule B.3 does. A test of `ValidationSetTest` checks that another order only permutes the compartments. |
+| Definition 3, open model | In [`Concern`](src/main/java/jKendrick/model/Concern.java), a `LocalTransition` without a source is an inflow, and one without a target an outflow. The entry set and the source map follow from `Attribute.entry`. When it is a value, the states are acquired: the entry set is this value, and its source is all the values. When it is null, the states are inherited: the entry set is all the values, and each is its own source. |
+| Definition 4, combination of open models | [`ComposedModel.transitions`](src/main/java/jKendrick/model/ComposedModel.java) copies the outflows like any transition and places the newcomers (`isEntry`). The sub-population in which an inflow is read is given by `Context.summed`, the attributes summed out, which [`GroundModel.context`](src/main/java/jKendrick/model/GroundModel.java) fills. |
+| Proposition 3 and Corollary 4, independence is preserved | Every `ComposedModel.Transition`, outflows and inflows included, refers to the `LocalTransition` of its concern, with its expression unchanged. |
+| Proposition 5, the combined dynamics is derived | [`GroundModel.derivatives`](src/main/java/jKendrick/model/GroundModel.java) gives the mean-field equations, and `GroundModel.propensity` the total rate of an event, called its propensity in the code. Both are computed from the transitions and the bindings. |
+
+The translation rules of Appendix B are in the package `jKendrick.dsl.semantics`. What they say about the
+run is in the packages `jKendrick.model` and `jKendrick.simulation`:
+
+| Rule | Translation | At run time |
+|---|---|---|
+| B.1, expressions | [`Kendrick.g4`](src/main/antlr4/jKendrick/dsl/grammar/Kendrick.g4) (syntax and precedence), `Ast.Indexed` (base and index tokens), [`ExpressionBuilder`](src/main/java/jKendrick/dsl/semantics/ExpressionBuilder.java) | [`Evaluator`](src/main/java/jKendrick/model/Evaluator.java) says what a name denotes and is the rule written plainly; [`RateCompiler`](src/main/java/jKendrick/model/RateCompiler.java) computes the rates for the solvers, and rejects an unknown function or name |
+| B.2, concerns | [`ConcernBuilder`](src/main/java/jKendrick/dsl/semantics/ConcernBuilder.java), [`MatrixTransitions`](src/main/java/jKendrick/dsl/semantics/MatrixTransitions.java) (`connectionMatrix:`, `topology:`), [`FlowExtractor`](src/main/java/jKendrick/dsl/semantics/FlowExtractor.java) (equations in flow form), [`IndependenceCheck`](src/main/java/jKendrick/dsl/semantics/IndependenceCheck.java) | |
+| B.3, composition | [`CompositionBuilder`](src/main/java/jKendrick/dsl/semantics/CompositionBuilder.java) (with `Concern.renamed` for `renaming:`), [`ComposedModel`](src/main/java/jKendrick/model/ComposedModel.java) (the namespace rule, the compartments, the transitions) | [`GroundModel`](src/main/java/jKendrick/model/GroundModel.java) (the equations and the total rates; a negative inflow rate is read as zero) |
+| B.4, scenario | [`ScenarioBuilder`](src/main/java/jKendrick/dsl/semantics/ScenarioBuilder.java) (which also installs the default bindings, `Concern.parameterFormulas`), [`InitialStateBuilder`](src/main/java/jKendrick/dsl/semantics/InitialStateBuilder.java), [`FormulaCycleCheck`](src/main/java/jKendrick/dsl/semantics/FormulaCycleCheck.java) | [`ParameterValue`](src/main/java/jKendrick/model/ParameterValue.java) |
+| B.5, simulation and visualization | [`RunSettingsBuilder`](src/main/java/jKendrick/dsl/semantics/RunSettingsBuilder.java) | [`SimulationRunner`](src/main/java/jKendrick/simulation/SimulationRunner.java), [`RungeKuttaSolver`](src/main/java/jKendrick/simulation/RungeKuttaSolver.java), [`StochasticSolver`](src/main/java/jKendrick/simulation/StochasticSolver.java) (admissibility), [`GillespieSolver`](src/main/java/jKendrick/simulation/GillespieSolver.java), [`NextReactionSolver`](src/main/java/jKendrick/simulation/NextReactionSolver.java) with [`Quadrature`](src/main/java/jKendrick/simulation/Quadrature.java), [`TauLeapSolver`](src/main/java/jKendrick/simulation/TauLeapSolver.java), [`VisualizationSpec`](src/main/java/jKendrick/simulation/VisualizationSpec.java) |
+
+A concern whose equations are not in flow form is outside these definitions, as rule B.2 says. It keeps its
+equations (`Concern.definedByOdesOnly`), only the Runge-Kutta solver accepts it, and
+`GroundModel.derivatives` adds them to the others.
+
 ### Relation to stochastic automata networks
 
 In the terms of Plateau's stochastic automata networks (SANs), a `Concern.LocalTransition` is a *local
-event descriptor*: a transition of one automaton whose rate may be a function of the state of the
-others (a functional rate), and `ComposedModel` is the *local part* of the SAN descriptor, the tensor
-sum of the concerns' generators. The automata are the individuals, whose state is their tuple of
-attribute values; the state JKendrick integrates is the vector of counts, i.e. the lumped chain of N
-identical individuals, which is what makes populations of 10^5 tractable. What the language does not
-have yet are *synchronizing events*, by which one event changes two attributes of an individual at once
-(hospitalisation at symptom onset: status and location; isolation on a positive test; a birth directly
-into the infectious state). Such an event belongs to two concerns, so it cannot be written in either
-without coupling them; the planned place for it is the `Composition`, next to the functional rates of
-the `Scenario`, the only other place where concerns meet, and the composed generator then becomes the
-full SAN descriptor (tensor sum plus Plateau's synchronizing terms).
+event descriptor*: a transition of one automaton whose rate may be a function of the state of the others
+(a functional rate), and `ComposedModel` is the *local part* of the SAN descriptor, the tensor sum of
+the concerns' generators. One individual is the network of the concerns' automata: its state is its
+tuple of attribute values. The population is many such individuals, and the state JKendrick simulates is
+the vector of counts, i.e. the lumped chain of identical individuals, which is what makes populations of
+10^5 tractable. What the language does not have yet are *synchronizing events*, by which one event
+changes two attributes of an individual at once (hospitalisation at symptom onset: status and location;
+isolation on a positive test; a birth directly into the infectious state). Such an event belongs to two
+concerns, so it cannot be written in either without coupling them; the planned place for it is the
+`Composition`, next to the functional rates of the `Scenario`, the only other place where concerns meet,
+and the composed generator then becomes the full SAN descriptor (tensor sum plus Plateau's synchronizing
+terms).
 
 ## Tests
 

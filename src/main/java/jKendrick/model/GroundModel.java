@@ -7,14 +7,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A ground model: a composed model whose parameters all have a value and whose compartments all
- * have an initial cardinality, i.e. a scenario, ready to be simulated.
+ * A ground model: a composed model with the values that a scenario gives to its parameters, and an
+ * initial state. A parameter without a value is an error only when a rate reads it.
  *
  * <p>{@link #derivatives(double, double[])} computes the right-hand side of the ODEs of the
  * composed model, which is what the tensor sum produces automatically from the concerns: the
  * inflows and outflows of every transition of the composed automaton (including births and deaths),
  * plus, for a concern whose equations could not be read as flows, its localized equation at each
- * compartment.
+ * compartment. When every concern is given by transitions, that these equations follow from the
+ * concerns and their bindings is Proposition 5 of the paper. The proposition does not cover a
+ * concern that keeps its equations (rule B.2).
  */
 public final class GroundModel {
     public final String name;

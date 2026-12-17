@@ -13,26 +13,20 @@ import java.util.Map;
  * translation into the mathematical meta-model.
  *
  * <ol>
- *   <li>Each {@code KModel} denotes a {@link Concern}: its attribute is an equivalence relation
- *       whose classes are the attribute's values; its transitions (or its equations, or its
- *       connection matrix) give the transition rates between those classes; its parameters are the
- *       names it introduces. A concern may only mention its own parameters and values (structural
- *       independence of concerns).
+ *   <li>Each {@code KModel} denotes a {@link Concern}: the values of its attribute are its
+ *       compartments; its transitions (or its equations, or its connection matrix) give the rates
+ *       between them; its parameters are the names it introduces. A concern may only mention its
+ *       own parameters and values (structural independence of concerns).
  *   <li>The {@code Composition} denotes the tensor sum of the concerns: a {@link ComposedModel}
  *       whose compartments are the product of the attributes' values.
  *   <li>The {@code Scenario} denotes a {@link GroundModel}: it binds index variables to attributes,
- *       gives parameters constant, tabulated or functional values (the heterogeneities, which are
- *       the only place where concerns interact), and gives the compartments their initial
- *       cardinalities.
+ *       gives parameters constant, tabulated or functional values (with the heterogeneities,
+ *       through which concerns interact), and gives the compartments their initial cardinalities.
  *   <li>The {@code Simulation} and {@code Visualization} entities give the {@link RunSettings} of
  *       the ground model. The two together are an {@link Experiment}.
  * </ol>
  *
- * <p>Each rule of Appendix B of the paper is translated by its own class: {@link ConcernBuilder}
- * the concerns (rule B.2), with {@link MatrixTransitions} and {@link IndependenceCheck}; {@link
- * CompositionBuilder} the composition (B.3); {@link ScenarioBuilder} the scenario (B.4), with
- * {@link InitialStateBuilder} and {@link FormulaCycleCheck}; {@link RunSettingsBuilder} the
- * arguments of the Simulations and Visualizations (B.5).
+ * <p>The page of this package gives the classes of each rule of Appendix B of the paper.
  */
 public final class ModelBuilder {
 

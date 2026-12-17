@@ -6,10 +6,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The value of a parameter in a ground model: a function of the compartment and of the bound
- * variables (a functional rate in the sense of stochastic automata networks), given either as a
- * constant, as a table indexed by attributes ({@code mu_species: #(...)}) or by bound variables
- * ({@code beta_ki: #(...)}), or as a formula ({@code lambda_pk: #(sum_ ...)}).
+ * The value of a parameter in a ground model: a function of the compartment, of the state, of the
+ * time and of the bound variables. It makes a rate functional, in the sense of stochastic automata
+ * networks, when it depends on the state of another concern. It is given either as a constant, as a
+ * table indexed by attributes ({@code mu_species: #(...)}) or by bound variables ({@code beta_ki:
+ * #(...)}), or as a formula ({@code lambda_pk: #(sum_ ...)}).
  */
 public sealed interface ParameterValue {
 

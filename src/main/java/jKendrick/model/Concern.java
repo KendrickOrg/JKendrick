@@ -9,10 +9,14 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A concern: a (possibly incomplete) model, i.e. an attribute whose values are the states of an
- * automaton, the parameters the concern introduces, and its dynamics given either as transitions
- * between the attribute's values (the transition rate matrix Q) or as one ODE per value (from which
- * Q is not recovered; the equations are localized and summed at composition).
+ * A concern: a (possibly incomplete) model. It has an attribute, whose values are the states of an
+ * automaton, the parameters that it introduces, and its dynamics: transitions between the values
+ * (the matrix Q, the outflows and the inflows of Definition 3 of the paper), or one equation per
+ * value.
+ *
+ * <p>Equations in flow form are read as transitions. A concern with other equations keeps them and
+ * has no Q: it is outside Definition 3 (rule B.2 of Appendix B), and its equations are localized
+ * and added to the others in the composition.
  *
  * <p>A concern that only declares an attribute (e.g. {@code MultiSpecies}) has a zero Q: its
  * automaton never changes state on its own.

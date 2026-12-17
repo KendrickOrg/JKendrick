@@ -18,8 +18,7 @@ import org.knowm.xchart.style.XYStyler;
 import org.knowm.xchart.style.markers.SeriesMarkers;
 
 /**
- * Draws the series selected by a {@link VisualizationSpec} with XChart. This is the only class of
- * the DSL pipeline that depends on the charting library.
+ * Draws the series selected by a {@link VisualizationSpec} with XChart.
  *
  * <p>With a single run (deterministic solver) each series is one curve. With several runs
  * (stochastic solvers) every run of a series is drawn as a thin curve of the series' colour, so

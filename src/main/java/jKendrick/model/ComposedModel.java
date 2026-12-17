@@ -10,14 +10,17 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The composition of concerns by the tensor sum.
+ * The combination of concerns, by the tensor sum of their automata (Definitions 2 and 4 of the
+ * paper, rule B.3 of its Appendix B).
  *
  * <p>The state space is the Cartesian product of the concerns' attribute values (the compartments),
  * ordered lexicographically with the concerns in composition order, as in the pseudo-commutativity
  * proof of the tensor sum. The transitions of the composed automaton are those of each concern,
  * replicated for every combination of the other concerns' states ({@link #transitions()}); their
  * rates keep the concern's expression, which becomes a functional rate once the scenario gives it
- * heterogeneous values.
+ * heterogeneous values. Every transition, outflow and inflow keeps the expression of its concern
+ * unchanged, and the concern that owns it ({@link Transition#concern()}): this is Proposition 3 of
+ * the paper and its Corollary 4.
  */
 public final class ComposedModel {
     public final String name;
