@@ -98,7 +98,7 @@ class SecondReviewTest {
         GroundModelHolder holder = new GroundModelHolder(script);
         Concern sir = holder.concern();
         assertFalse(sir.definedByOdesOnly(), "the equations should be read as flows");
-        assertEquals(2, sir.transitions.size(), sir.transitions.toString());
+        assertEquals(2, sir.transitions().size(), sir.transitions().toString());
         assertEquals(
                 2, Kendrick.run(Kendrick.load(script)).size()); // a stochastic solver accepts it
     }

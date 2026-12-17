@@ -91,7 +91,8 @@ final class CompositionBuilder {
             throw new SemanticException(
                             ("Composition %s: %s declares no '%s' to rename "
                                             + "(its names are %s)")
-                                    .formatted(composition.name(), concern.name, renamed, declared))
+                                    .formatted(
+                                            composition.name(), concern.name(), renamed, declared))
                     .at(composition);
         }
     }

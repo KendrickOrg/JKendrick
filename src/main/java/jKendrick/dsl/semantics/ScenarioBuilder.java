@@ -115,7 +115,7 @@ final class ScenarioBuilder {
     private void installDefaultFormulas() {
         for (Concern concern : composed.concerns) {
             for (Map.Entry<String, Expression> defaultFormula :
-                    concern.parameterFormulas.entrySet()) {
+                    concern.parameterFormulas().entrySet()) {
                 parameters.put(
                         defaultFormula.getKey(),
                         new ParameterValue.Formula(
@@ -213,7 +213,7 @@ final class ScenarioBuilder {
             case Ast.ValueAssignment given -> {
                 List<Attribute> domains = new ArrayList<>();
                 for (ParameterValue.IndexSpec spec : specs) {
-                    domains.add(composed.attribute(spec.attribute));
+                    domains.add(composed.attribute(spec.attribute()));
                 }
                 initialState.checkShape(given.value(), domains, 0, target.toString());
                 yield new ParameterValue.Table(
@@ -253,7 +253,7 @@ final class ScenarioBuilder {
                     ("%s: %s: a parameter cannot be indexed by the value '%s'; "
                                     + "index it by the attribute %s "
                                     + "and give one value per attribute value")
-                            .formatted(where, target, token, attribute.name));
+                            .formatted(where, target, token, attribute.name()));
         }
         throw new SemanticException(
                 "%s: %s: '%s' is neither an attribute nor bound variables"
@@ -275,7 +275,7 @@ final class ScenarioBuilder {
     private void checkIsIndexedByVariables(
             List<ParameterValue.IndexSpec> specs, Ast.Indexed target) {
         for (ParameterValue.IndexSpec spec : specs) {
-            if (spec.variable == null) {
+            if (spec.variable() == null) {
                 throw new SemanticException(
                         "%s: %s: a formula is indexed by variables, not by attribute names"
                                 .formatted(where, target));

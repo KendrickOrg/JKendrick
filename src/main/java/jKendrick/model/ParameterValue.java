@@ -1,7 +1,6 @@
 package jKendrick.model;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,7 +11,7 @@ import java.util.Map;
  * constant, as a table indexed by attributes ({@code mu_species: #(...)}) or by bound variables
  * ({@code beta_ki: #(...)}), or as a formula ({@code lambda_pk: #(sum_ ...)}).
  */
-public interface ParameterValue {
+public sealed interface ParameterValue {
 
     /**
      * The value for the given reference indices.
@@ -30,18 +29,12 @@ public interface ParameterValue {
      */
     Compiled compile(List<String> referenceValues, Context context, RateCompiler.Reads reads);
 
-    /** How one declared index is resolved: by an attribute of the compartment or by a variable. */
-    final class IndexSpec {
-        public final String attribute;
-
-        /** Null when the index is the attribute itself, e.g. {@code mu_species}. */
-        public final String variable;
-
-        public IndexSpec(String attribute, String variable) {
-            this.attribute = attribute;
-            this.variable = variable;
-        }
-
+    /**
+     * How one declared index is resolved: by an attribute of the compartment or by a variable.
+     *
+     * @param variable null when the index is the attribute itself, e.g. {@code mu_species}
+     */
+    record IndexSpec(String attribute, String variable) {
         @Override
         public String toString() {
             return variable == null ? attribute : variable + " in " + attribute;
@@ -50,13 +43,7 @@ public interface ParameterValue {
 
     // ------------------------------------------------------------------ implementations
 
-    final class Constant implements ParameterValue {
-        public final double value;
-
-        public Constant(double value) {
-            this.value = value;
-        }
-
+    record Constant(double value) implements ParameterValue {
         @Override
         public double at(List<String> referenceValues, Context context) {
             return value;
@@ -75,26 +62,20 @@ public interface ParameterValue {
     }
 
     /** A (nested) array of values indexed by the declared attributes or variables. */
-    final class Table implements ParameterValue {
-        public final List<IndexSpec> specs;
-        public final List<Attribute> domains;
-        private final NumberArray values;
-
-        public Table(List<IndexSpec> specs, List<Attribute> domains, NumberArray values) {
+    record Table(List<IndexSpec> specs, List<Attribute> domains, NumberArray values)
+            implements ParameterValue {
+        public Table {
             if (specs.size() != domains.size()) {
                 throw new IllegalArgumentException("specs/domains mismatch");
             }
-            this.specs = Collections.unmodifiableList(specs);
-            this.domains = Collections.unmodifiableList(domains);
-            this.values = values;
+            specs = List.copyOf(specs);
+            domains = List.copyOf(domains);
         }
 
         @Override
         public double at(List<String> referenceValues, Context context) {
             List<String> key =
-                    referenceValues.isEmpty()
-                            ? Resolution.declaredValues(specs, context)
-                            : referenceValues;
+                    referenceValues.isEmpty() ? declaredValues(specs, context) : referenceValues;
             if (key.size() != specs.size()) {
                 throw new IllegalStateException(
                         "parameter indexed by %s referenced with %s indices"
@@ -106,7 +87,7 @@ public interface ParameterValue {
                 if (position < 0) {
                     throw new IllegalStateException(
                             "%s is not a value of %s"
-                                    .formatted(key.get(dimension), domains.get(dimension).name));
+                                    .formatted(key.get(dimension), domains.get(dimension).name()));
                 }
                 if (!(cursor instanceof NumberArray.Nested array)
                         || position >= array.elements().size()) {
@@ -138,29 +119,20 @@ public interface ParameterValue {
      * A formula over zero or more bound variables. A concern's default formula has none, as in
      * {@code lambda: #(beta*I/N)}. A scenario formula may have several: Model 3 binds k and p in
      * {@code lambda_pk: #(sum_ (i in species) beta_ki*I_ip/N_ip)}.
+     *
+     * @param owner the concern the formula belongs to (localization of unindexed names), or null
+     *     for a scenario formula
      */
-    final class Formula implements ParameterValue {
-        public final List<IndexSpec> specs;
-        public final Expression expression;
-
-        /**
-         * The concern the formula belongs to (localization of unindexed names), or null for a
-         * scenario formula.
-         */
-        public final Concern owner;
-
-        public Formula(List<IndexSpec> specs, Expression expression, Concern owner) {
-            this.specs = Collections.unmodifiableList(specs);
-            this.expression = expression;
-            this.owner = owner;
+    record Formula(List<IndexSpec> specs, Expression expression, Concern owner)
+            implements ParameterValue {
+        public Formula {
+            specs = List.copyOf(specs);
         }
 
         @Override
         public double at(List<String> referenceValues, Context context) {
             List<String> key =
-                    referenceValues.isEmpty()
-                            ? Resolution.declaredValues(specs, context)
-                            : referenceValues;
+                    referenceValues.isEmpty() ? declaredValues(specs, context) : referenceValues;
             if (key.size() != specs.size()) {
                 throw new IllegalStateException(
                         "formula indexed by %s referenced with %s indices"
@@ -173,9 +145,7 @@ public interface ParameterValue {
         public Compiled compile(
                 List<String> referenceValues, Context context, RateCompiler.Reads reads) {
             List<String> key =
-                    referenceValues.isEmpty()
-                            ? Resolution.declaredValues(specs, context)
-                            : referenceValues;
+                    referenceValues.isEmpty() ? declaredValues(specs, context) : referenceValues;
             if (key.size() != specs.size()) {
                 throw new IllegalStateException(
                         "formula indexed by %s referenced with %s indices"
@@ -186,9 +156,9 @@ public interface ParameterValue {
 
         /** The context of the formula's body: its variables bound to the key, its owner. */
         private Context bound(List<String> key, Context context) {
-            Map<String, String> variableValues = new HashMap<>(context.variableValues);
+            Map<String, String> variableValues = new HashMap<>(context.variableValues());
             for (int i = 0; i < specs.size(); i++) {
-                variableValues.put(specs.get(i).variable, key.get(i));
+                variableValues.put(specs.get(i).variable(), key.get(i));
             }
             return context.withVariableValues(variableValues).withOwner(owner);
         }
@@ -199,38 +169,34 @@ public interface ParameterValue {
         }
     }
 
-    /** Shared helper: the values of declared indices taken from the context. */
-    final class Resolution {
-        private Resolution() {}
-
-        static List<String> declaredValues(List<IndexSpec> specs, Context context) {
-            List<String> key = new ArrayList<>();
-            for (IndexSpec spec : specs) {
-                String value;
-                if (spec.variable != null) {
-                    value = context.variableValues.get(spec.variable);
-                    if (value == null && context.current != null) {
-                        value = context.current.get(spec.attribute);
-                    }
-                    if (value == null) {
-                        throw new IllegalStateException(
-                                "variable %s is not bound".formatted(spec.variable));
-                    }
-                } else {
-                    if (context.current == null) {
-                        throw new IllegalStateException(
-                                "index %s needs a compartment to be resolved"
-                                        .formatted(spec.attribute));
-                    }
-                    value = context.current.get(spec.attribute);
-                    if (value == null) {
-                        throw new IllegalStateException(
-                                "the model has no attribute %s".formatted(spec.attribute));
-                    }
+    /** The values of declared indices taken from the context. */
+    private static List<String> declaredValues(List<IndexSpec> specs, Context context) {
+        List<String> key = new ArrayList<>();
+        for (IndexSpec spec : specs) {
+            String value;
+            if (spec.variable() != null) {
+                value = context.variableValues().get(spec.variable());
+                if (value == null && context.current() != null) {
+                    value = context.current().get(spec.attribute());
                 }
-                key.add(value);
+                if (value == null) {
+                    throw new IllegalStateException(
+                            "variable %s is not bound".formatted(spec.variable()));
+                }
+            } else {
+                if (context.current() == null) {
+                    throw new IllegalStateException(
+                            "index %s needs a compartment to be resolved"
+                                    .formatted(spec.attribute()));
+                }
+                value = context.current().get(spec.attribute());
+                if (value == null) {
+                    throw new IllegalStateException(
+                            "the model has no attribute %s".formatted(spec.attribute()));
+                }
             }
-            return key;
+            key.add(value);
         }
+        return key;
     }
 }

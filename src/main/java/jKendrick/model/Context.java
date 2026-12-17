@@ -1,8 +1,6 @@
 package jKendrick.model;
 
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -21,7 +19,10 @@ import java.util.Set;
  *       owner and must index their names.
  *   <li>{@code variableValues} is rho: it maps single-letter variables ({@code (k in species)}) to
  *       attribute values.
- *   <li>{@code summed} is F, the attributes summed out (empty except for an inflow).
+ *   <li>{@code summed} is F, the attributes summed out when an unindexed cardinality name is
+ *       localized to {@code current}. It is empty except for an inflow, where it has the attributes
+ *       with an entry value, so that {@code N} in a birth rate is the whole population the
+ *       newcomers are born from, whatever their entry value.
  *   <li>{@code state} is n, the cardinalities of the compartments, and {@code t} is t, the time;
  *       the state is null (and t is 0) in a context passed to {@link RateCompiler}, whose compiled
  *       expressions receive them at each evaluation.
@@ -29,21 +30,20 @@ import java.util.Set;
  *       expression names.
  * </ul>
  */
-public final class Context {
-    public final GroundModel groundModel;
-    public final double t;
-    public final double[] state;
-    public final Compartment current;
-    public final Concern owner;
-    public final Map<String, String> variableValues;
+public record Context(
+        GroundModel groundModel,
+        double t,
+        double[] state,
+        Compartment current,
+        Concern owner,
+        Map<String, String> variableValues,
+        Set<String> summed) {
+    public Context {
+        variableValues = Map.copyOf(variableValues);
+        summed = Set.copyOf(summed);
+    }
 
-    /**
-     * Attributes summed out (F in rule B.1) when an unindexed cardinality name is localized to
-     * {@code current}: for an inflow, the attributes with an entry value, so that {@code N} in a
-     * birth rate is the whole population the newcomers are born from, whatever their entry value.
-     */
-    public final Set<String> summed;
-
+    /** A context that sums out no attribute. */
     public Context(
             GroundModel groundModel,
             double t,
@@ -51,24 +51,7 @@ public final class Context {
             Compartment current,
             Concern owner,
             Map<String, String> variableValues) {
-        this(groundModel, t, state, current, owner, variableValues, Collections.emptySet());
-    }
-
-    public Context(
-            GroundModel groundModel,
-            double t,
-            double[] state,
-            Compartment current,
-            Concern owner,
-            Map<String, String> variableValues,
-            Set<String> summed) {
-        this.groundModel = groundModel;
-        this.t = t;
-        this.state = state;
-        this.current = current;
-        this.owner = owner;
-        this.variableValues = Collections.unmodifiableMap(new HashMap<>(variableValues));
-        this.summed = Collections.unmodifiableSet(new HashSet<>(summed));
+        this(groundModel, t, state, current, owner, variableValues, Set.of());
     }
 
     public Context bind(String variable, String value) {

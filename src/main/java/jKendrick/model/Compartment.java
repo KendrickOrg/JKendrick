@@ -12,12 +12,12 @@ import java.util.Map;
  * relations, and the states of the composed stochastic automaton. Two compartments are equal when
  * they have the same values; the attribute order (that of the composition) is kept for printing as
  * {@code I_birds_1_free}.
+ *
+ * @param values the value of each attribute, by attribute name
  */
-public final class Compartment {
-    private final Map<String, String> values;
-
-    public Compartment(Map<String, String> values) {
-        this.values = Collections.unmodifiableMap(new LinkedHashMap<>(values));
+public record Compartment(Map<String, String> values) {
+    public Compartment {
+        values = Collections.unmodifiableMap(new LinkedHashMap<>(values));
     }
 
     /** The value of an attribute, or null when the model has no such attribute. */
@@ -25,25 +25,11 @@ public final class Compartment {
         return values.get(attribute);
     }
 
-    public Map<String, String> values() {
-        return values;
-    }
-
     /** This compartment with one attribute changed, e.g. the sibling with status R. */
     public Compartment with(String attribute, String value) {
         Map<String, String> copy = new LinkedHashMap<>(values);
         copy.put(attribute, value);
         return new Compartment(copy);
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof Compartment && ((Compartment) o).values.equals(values);
-    }
-
-    @Override
-    public int hashCode() {
-        return values.hashCode();
     }
 
     @Override

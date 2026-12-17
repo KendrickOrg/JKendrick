@@ -40,6 +40,11 @@ solvers; the command line, the language and the output files are unchanged.
   `Ast.NumberArray` (`Scalar`, `Nested`) and `Ast.Literal` (`Number`, `Text`, `Identifier`, `Array`)
   are sealed, without `isScalar` and `rank`. The models of a `Composition` and their renamings are one
   list of `Ast.ModelRef`s. `KModel.connectionMatrix` is a list of rows.
+- The values of the meta-model are now records too: `Attribute`, `Compartment`, `Concern`,
+  `Concern.LocalTransition`, `ComposedModel.Transition`, `Context`, `Compiled.Constant`, and the
+  `IndexSpec`, `Constant`, `Table` and `Formula` of `ParameterValue`, which is sealed. Read
+  `attribute.name()` instead of `attribute.name`. Two of them are equal when their components are equal.
+  The constructors of `Attribute` with two and three arguments, which nothing used, are removed.
 
 ### Other changes
 

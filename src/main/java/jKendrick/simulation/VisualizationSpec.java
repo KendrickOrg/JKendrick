@@ -132,7 +132,8 @@ public final class VisualizationSpec {
         Map<String, double[]> all = new LinkedHashMap<>();
         if (data.isEmpty()) {
             Attribute first = composed.attributes.get(0);
-            for (Map.Entry<String, double[]> entry : trajectory.aggregate(first.name).entrySet()) {
+            for (Map.Entry<String, double[]> entry :
+                    trajectory.aggregate(first.name()).entrySet()) {
                 all.put(entry.getKey(), entry.getValue());
             }
         } else {
@@ -171,12 +172,12 @@ public final class VisualizationSpec {
         }
         List<String> groupBy = new ArrayList<>();
         Map<String, String> fixed = new LinkedHashMap<>(); // attribute -> value
-        fixed.put(own.name, name.base());
+        fixed.put(own.name(), name.base());
         for (String token : name.indices()) {
             if (composed.attribute(token) != null) {
                 groupBy.add(token);
             } else if (composed.attributeOfValue(token) != null) {
-                fixed.put(composed.attributeOfValue(token).name, token);
+                fixed.put(composed.attributeOfValue(token).name(), token);
             } else {
                 throw new IllegalArgumentException(
                         "Visualization: '%s': %s is neither an attribute nor a value"
@@ -190,7 +191,7 @@ public final class VisualizationSpec {
         for (String attribute : groupBy) {
             List<String> next = new ArrayList<>();
             for (String key : keys) {
-                for (String value : composed.attribute(attribute).values) {
+                for (String value : composed.attribute(attribute).values()) {
                     next.add(key.isEmpty() ? value : key + "_" + value);
                 }
             }

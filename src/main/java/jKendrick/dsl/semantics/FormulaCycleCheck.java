@@ -47,7 +47,7 @@ final class FormulaCycleCheck {
                 continue;
             }
             List<String> dependsOn = new ArrayList<>();
-            for (IndexedName name : formula.expression.names()) {
+            for (IndexedName name : formula.expression().names()) {
                 if (parameters.get(name.base()) instanceof ParameterValue.Formula
                         && !dependsOn.contains(name.base())) {
                     dependsOn.add(name.base());

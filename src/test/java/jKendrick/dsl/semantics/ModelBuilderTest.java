@@ -137,7 +137,7 @@ class ModelBuilderTest {
             if (transition.isBirth()) {
                 assertEquals(
                         "free",
-                        transition.target.get("isolation"),
+                        transition.target().get("isolation"),
                         "births land on the entry value");
             }
         }
@@ -150,30 +150,30 @@ class ModelBuilderTest {
                         "status", "R", "species", "birds", "zone", "1", "isolation", "isolated");
         int seen = 0;
         for (ComposedModel.Transition transition : model4.transitions()) {
-            if (transition.source == null) {
+            if (transition.source() == null) {
                 continue; // births
             }
-            if (transition.source.equals(infectiousFree)
-                    && transition.concern.name.equals("Isolation")) {
-                assertEquals("I_birds_1_isolated", transition.target.toString());
+            if (transition.source().equals(infectiousFree)
+                    && transition.concern().name().equals("Isolation")) {
+                assertEquals("I_birds_1_isolated", transition.target().toString());
                 assertEquals(0.2, model4.rate(transition, 0, state), 1e-12);
                 seen++;
             }
-            if (transition.source.equals(infectiousFree)
-                    && transition.concern.name.equals("MetaPopulation")) {
-                assertEquals("I_birds_2_free", transition.target.toString());
+            if (transition.source().equals(infectiousFree)
+                    && transition.concern().name().equals("MetaPopulation")) {
+                assertEquals("I_birds_2_free", transition.target().toString());
                 // rho_species_isolation for birds, free
                 assertEquals(0.1, model4.rate(transition, 0, state), 1e-12);
                 seen++;
             }
-            if (transition.source.equals(recoveredIsolated)
-                    && transition.concern.name.equals("MetaPopulation")) {
+            if (transition.source().equals(recoveredIsolated)
+                    && transition.concern().name().equals("MetaPopulation")) {
                 // no migration while isolated
                 assertEquals(0.0, model4.rate(transition, 0, state), 1e-12);
                 seen++;
             }
-            if (transition.source.equals(recoveredIsolated)
-                    && transition.concern.name.equals("Isolation")) {
+            if (transition.source().equals(recoveredIsolated)
+                    && transition.concern().name().equals("Isolation")) {
                 assertEquals(1.0, model4.rate(transition, 0, state), 1e-12); // epsilon_status for R
                 seen++;
             }
@@ -225,8 +225,8 @@ class ModelBuilderTest {
         assertTrue(seirs.hasEquations());
         assertTrue(!seirs.definedByOdesOnly());
         List<String> got = new ArrayList<>();
-        for (Concern.LocalTransition transition : seirs.transitions) {
-            got.add(transition + " @ " + FlowExtractor.text(transition.rate));
+        for (Concern.LocalTransition transition : seirs.transitions()) {
+            got.add(transition + " @ " + FlowExtractor.text(transition.rate()));
         }
         List<String> expected =
                 List.of(
@@ -255,26 +255,26 @@ class ModelBuilderTest {
         Concern seirs = groundModel.composed.concerns.get(0);
         Concern odeOnly =
                 new Concern(
-                        seirs.name,
-                        seirs.attribute,
-                        seirs.parameters,
-                        seirs.parameterFormulas,
-                        seirs.equations,
+                        seirs.name(),
+                        seirs.attribute(),
+                        seirs.parameters(),
+                        seirs.parameterFormulas(),
+                        seirs.equations(),
                         List.of());
         double[] viaEquations = new double[state.length];
         for (Compartment c : groundModel.composed.compartments) {
             viaEquations[groundModel.composed.indexOf(c)] +=
                     Evaluator.eval(
-                            odeOnly.equations.get(c.get("status")),
+                            odeOnly.equations().get(c.get("status")),
                             groundModel.context(0, state, c, odeOnly));
         }
         for (ComposedModel.Transition transition : groundModel.transitions()) {
-            if (transition.concern == seirs) {
+            if (transition.concern() == seirs) {
                 continue; // the ring's flows, added on both sides
             }
             double flow = groundModel.propensity(transition, 0, state);
-            viaEquations[groundModel.composed.indexOf(transition.source)] -= flow;
-            viaEquations[groundModel.composed.indexOf(transition.target)] += flow;
+            viaEquations[groundModel.composed.indexOf(transition.source())] -= flow;
+            viaEquations[groundModel.composed.indexOf(transition.target())] += flow;
         }
         for (int i = 0; i < state.length; i++) {
             assertEquals(
@@ -367,7 +367,7 @@ class ModelBuilderTest {
             if (transition.isBirth()) {
                 births += inherited.propensity(transition, 0, state);
                 assertEquals(
-                        0.01 * (transition.target.get("age").equals("young") ? 65 : 35),
+                        0.01 * (transition.target().get("age").equals("young") ? 65 : 35),
                         inherited.propensity(transition, 0, state),
                         1e-12);
             }
@@ -382,7 +382,7 @@ class ModelBuilderTest {
         for (ComposedModel.Transition transition : acquired.transitions()) {
             if (transition.isBirth()) {
                 count++;
-                assertEquals("S_young", transition.target.toString());
+                assertEquals("S_young", transition.target().toString());
                 assertEquals(
                         0.01 * 100,
                         acquired.propensity(transition, 0, acquired.initialState()),
@@ -454,7 +454,7 @@ class ModelBuilderTest {
         assertEquals(
                 15 * 8,
                 model(3).transitions().stream()
-                        .filter(transition -> transition.concern.name.equals("MetaPopulation"))
+                        .filter(transition -> transition.concern().name().equals("MetaPopulation"))
                         .count());
         String torus = String.format(head, "torus");
         SemanticException e =
@@ -485,8 +485,8 @@ class ModelBuilderTest {
                 ModelBuilder.build(KendrickParserFacade.parse(script)).groundModel();
         List<String> arcs = new java.util.ArrayList<>();
         for (Concern.LocalTransition transition :
-                groundModel.composed.concerns.get(0).transitions) {
-            arcs.add(transition.source + ">" + transition.target);
+                groundModel.composed.concerns.get(0).transitions()) {
+            arcs.add(transition.source() + ">" + transition.target());
         }
         java.util.Collections.sort(arcs);
         return arcs;

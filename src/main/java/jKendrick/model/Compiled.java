@@ -10,13 +10,7 @@ public interface Compiled {
     double eval(double t, double[] state);
 
     /** A constant, so that the compiler can fold products of constants. */
-    final class Constant implements Compiled {
-        public final double value;
-
-        public Constant(double value) {
-            this.value = value;
-        }
-
+    record Constant(double value) implements Compiled {
         @Override
         public double eval(double t, double[] state) {
             return value;

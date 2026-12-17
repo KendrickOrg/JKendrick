@@ -85,16 +85,16 @@ public final class GroundModel {
      */
     public Context context(double t, double[] state, ComposedModel.Transition transition) {
         if (!transition.isBirth()) {
-            return context(t, state, transition.source, transition.concern);
+            return context(t, state, transition.source(), transition.concern());
         }
         return new Context(
                 this,
                 t,
                 state,
-                transition.target,
-                transition.concern,
+                transition.target(),
+                transition.concern(),
                 new HashMap<>(),
-                composed.entryAttributes(transition.concern.attribute.name));
+                composed.entryAttributes(transition.concern().attribute().name()));
     }
 
     /** Value of a parameter at a compartment (declared indices resolved from the compartment). */
@@ -113,7 +113,7 @@ public final class GroundModel {
      * compiled rates ({@link #propensity(int, double, double[])}).
      */
     public double rate(ComposedModel.Transition transition, double t, double[] state) {
-        return Evaluator.eval(transition.local.rate, context(t, state, transition));
+        return Evaluator.eval(transition.local().rate(), context(t, state, transition));
     }
 
     /**
@@ -128,7 +128,7 @@ public final class GroundModel {
         if (transition.isBirth()) {
             return Math.max(0, rate);
         }
-        double n = state[composed.indexOf(transition.source)];
+        double n = state[composed.indexOf(transition.source())];
         return n > 0 ? rate * n : 0;
     }
 
@@ -167,9 +167,9 @@ public final class GroundModel {
             RateCompiler.Reads reads = new RateCompiler.Reads();
             rates[i] =
                     RateCompiler.compile(
-                            transition.local.rate, context(0, null, transition), reads);
-            sourceOf[i] = transition.source == null ? -1 : composed.indexOf(transition.source);
-            targetOf[i] = transition.target == null ? -1 : composed.indexOf(transition.target);
+                            transition.local().rate(), context(0, null, transition), reads);
+            sourceOf[i] = transition.source() == null ? -1 : composed.indexOf(transition.source());
+            targetOf[i] = transition.target() == null ? -1 : composed.indexOf(transition.target());
             if (sourceOf[i] >= 0) {
                 reads.state.add(sourceOf[i]); // the propensity is rate x source cardinality
             }
@@ -192,7 +192,7 @@ public final class GroundModel {
                 continue;
             }
             for (Compartment c : composed.compartments) {
-                Expression rhs = concern.equations.get(c.get(concern.attribute.name));
+                Expression rhs = concern.equations().get(c.get(concern.attribute().name()));
                 if (rhs == null) {
                     continue; // no equation for this value: the concern leaves it unchanged
                 }

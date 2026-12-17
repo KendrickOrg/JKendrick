@@ -136,7 +136,7 @@ class GoldenTrajectoriesTest {
         StringBuilder order = new StringBuilder();
         GroundModel groundModel = Kendrick.load(paperScript(4)).groundModel();
         for (ComposedModel.Transition transition : groundModel.transitions()) {
-            order.append(transition).append(" : ").append(transition.local).append('\n');
+            order.append(transition).append(" : ").append(transition.local()).append('\n');
         }
         assertMatchesReference("Model4-transitions.txt", order.toString());
     }
@@ -208,22 +208,24 @@ class GoldenTrajectoriesTest {
         }
         ComposedModel composed = groundModel.composed;
         for (Attribute attribute : composed.attributes) {
-            String entry = attribute.entry == null ? "" : ", entry " + attribute.entry;
-            String inherited = attribute.inherited ? ", inherited" : "";
+            String entry = attribute.entry() == null ? "" : ", entry " + attribute.entry();
+            String inherited = attribute.inherited() ? ", inherited" : "";
             lines.add("attribute " + attribute + entry + inherited);
         }
         for (Concern concern : composed.concerns) {
             if (concern.definedByOdesOnly()) {
-                concern.equations.forEach(
-                        (value, rhs) ->
-                                lines.add("d" + value + "/dt = " + FlowExtractor.text(rhs)));
+                concern.equations()
+                        .forEach(
+                                (value, rhs) ->
+                                        lines.add(
+                                                "d" + value + "/dt = " + FlowExtractor.text(rhs)));
             }
         }
         groundModel.parameters.forEach(
                 (name, value) -> {
                     String body =
                             value instanceof ParameterValue.Formula formula
-                                    ? " " + FlowExtractor.text(formula.expression)
+                                    ? " " + FlowExtractor.text(formula.expression())
                                     : "";
                     lines.add("parameter " + name + " = " + value + body);
                 });
@@ -234,7 +236,7 @@ class GoldenTrajectoriesTest {
             }
         }
         for (ComposedModel.Transition transition : groundModel.transitions()) {
-            lines.add(transition + " : " + FlowExtractor.text(transition.local.rate));
+            lines.add(transition + " : " + FlowExtractor.text(transition.local().rate()));
         }
         return String.join("\n", lines) + "\n";
     }

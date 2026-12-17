@@ -44,7 +44,7 @@ public final class RateCompiler {
     private static Compiled negation(Expression.Negation negation, Context context, Reads reads) {
         Compiled operand = compile(negation.operand(), context, reads);
         if (operand instanceof Compiled.Constant) {
-            return new Compiled.Constant(-((Compiled.Constant) operand).value);
+            return new Compiled.Constant(-((Compiled.Constant) operand).value());
         }
         return (t, state) -> -operand.eval(t, state);
     }
@@ -56,8 +56,8 @@ public final class RateCompiler {
             double value =
                     apply(
                             binary.operator(),
-                            ((Compiled.Constant) left).value,
-                            ((Compiled.Constant) right).value);
+                            ((Compiled.Constant) left).value(),
+                            ((Compiled.Constant) right).value());
             return new Compiled.Constant(value);
         }
         switch (binary.operator()) {
@@ -67,11 +67,11 @@ public final class RateCompiler {
                 return (t, state) -> left.eval(t, state) - right.eval(t, state);
             case '*':
                 if (left instanceof Compiled.Constant) {
-                    double constant = ((Compiled.Constant) left).value;
+                    double constant = ((Compiled.Constant) left).value();
                     return (t, state) -> constant * right.eval(t, state);
                 }
                 if (right instanceof Compiled.Constant) {
-                    double constant = ((Compiled.Constant) right).value;
+                    double constant = ((Compiled.Constant) right).value();
                     return (t, state) -> left.eval(t, state) * constant;
                 }
                 return (t, state) -> left.eval(t, state) * right.eval(t, state);
@@ -114,17 +114,17 @@ public final class RateCompiler {
     }
 
     private static Compiled sum(Expression.Sum sum, Context context, Reads reads) {
-        Attribute attribute = context.groundModel.composed.attribute(sum.attribute());
+        Attribute attribute = context.groundModel().composed.attribute(sum.attribute());
         if (attribute == null) {
             throw new IllegalStateException(
                     "sum over unknown attribute %s".formatted(sum.attribute()));
         }
         List<Compiled> terms = new ArrayList<>();
         double constant = 0;
-        for (String value : attribute.values) {
+        for (String value : attribute.values()) {
             Compiled term = compile(sum.body(), context.bind(sum.variable(), value), reads);
             if (term instanceof Compiled.Constant) {
-                constant += ((Compiled.Constant) term).value;
+                constant += ((Compiled.Constant) term).value();
             } else {
                 terms.add(term);
             }
@@ -159,13 +159,13 @@ public final class RateCompiler {
     }
 
     private static Compiled name(IndexedName name, Context context, Reads reads) {
-        ComposedModel composed = context.groundModel.composed;
+        ComposedModel composed = context.groundModel().composed;
         if (name.base().equals("t") && !name.hasIndices()) {
             reads.time = true;
             return (t, state) -> t;
         }
         if (composed.isParameter(name.base())) {
-            ParameterValue value = context.groundModel.parameters.get(name.base());
+            ParameterValue value = context.groundModel().parameters.get(name.base());
             if (value == null) {
                 throw new IllegalStateException(
                         "parameter %s has no value in the scenario".formatted(name.base()));
@@ -181,7 +181,7 @@ public final class RateCompiler {
         Attribute attribute = composed.attributeOfValue(name.base());
         if (attribute != null) {
             Map<String, String> constraints = new LinkedHashMap<>();
-            constraints.put(attribute.name, name.base());
+            constraints.put(attribute.name(), name.base());
             return cardinality(
                     Evaluator.constraints(constraints, name, context, false), composed, reads);
         }

@@ -46,45 +46,45 @@ public final class ComposedModel {
         declared.put("N", "the reserved name N (the population)");
         declared.put("t", "the reserved name t (the time)");
         for (Concern concern : concerns) {
-            if (concern.attribute != null) {
-                if (attributeByName.containsKey(concern.attribute.name)) {
+            if (concern.attribute() != null) {
+                if (attributeByName.containsKey(concern.attribute().name())) {
                     throw new IllegalArgumentException(
                             "attribute %s is declared by two concerns"
-                                    .formatted(concern.attribute.name));
+                                    .formatted(concern.attribute().name()));
                 }
-                declare(declared, concern.attribute.name, "the attribute of " + concern.name);
-                concernAttributes.add(concern.attribute);
-                attributeByName.put(concern.attribute.name, concern.attribute);
-                concernByAttribute.put(concern.attribute.name, concern);
-                for (String value : concern.attribute.values) {
+                declare(declared, concern.attribute().name(), "the attribute of " + concern.name());
+                concernAttributes.add(concern.attribute());
+                attributeByName.put(concern.attribute().name(), concern.attribute());
+                concernByAttribute.put(concern.attribute().name(), concern);
+                for (String value : concern.attribute().values()) {
                     if (attributeByValue.containsKey(value)) {
                         throw new IllegalArgumentException(
                                 "value %s belongs to attributes %s and %s"
                                         .formatted(
                                                 value,
-                                                attributeByValue.get(value).name,
-                                                concern.attribute.name));
+                                                attributeByValue.get(value).name(),
+                                                concern.attribute().name()));
                     }
                     declare(
                             declared,
                             value,
                             "a value of the attribute "
-                                    + concern.attribute.name
+                                    + concern.attribute().name()
                                     + " of "
-                                    + concern.name);
-                    attributeByValue.put(value, concern.attribute);
+                                    + concern.name());
+                    attributeByValue.put(value, concern.attribute());
                 }
             }
-            for (String parameter : concern.parameters) {
+            for (String parameter : concern.parameters()) {
                 Concern other = concernByParameter.putIfAbsent(parameter, concern);
                 if (other != null) {
                     throw new IllegalArgumentException(
                             ("parameter %s is declared by both %s and %s: "
                                             + "a parameter belongs to one concern; "
                                             + "bind the two to the same value in the scenario")
-                                    .formatted(parameter, other.name, concern.name));
+                                    .formatted(parameter, other.name(), concern.name()));
                 }
-                declare(declared, parameter, "a parameter of " + concern.name);
+                declare(declared, parameter, "a parameter of " + concern.name());
             }
         }
         this.attributes = Collections.unmodifiableList(concernAttributes);
@@ -107,11 +107,11 @@ public final class ComposedModel {
     private List<String> inflowWarnings() {
         List<String> result = new ArrayList<>();
         for (Concern concern : concerns) {
-            if (concern.attribute == null) {
+            if (concern.attribute() == null) {
                 continue;
             }
             List<String> inflows = new ArrayList<>();
-            for (Concern.LocalTransition local : concern.transitions) {
+            for (Concern.LocalTransition local : concern.transitions()) {
                 if (local.isBirth()) {
                     inflows.add(local.toString());
                 }
@@ -120,10 +120,10 @@ public final class ComposedModel {
                 continue;
             }
             for (Concern other : concerns) {
-                if (other == concern || other.attribute == null) {
+                if (other == concern || other.attribute() == null) {
                     continue;
                 }
-                if (other.attribute.entry != null || other.attribute.inherited) {
+                if (other.attribute().entry() != null || other.attribute().inherited()) {
                     continue;
                 }
                 result.add(
@@ -134,12 +134,12 @@ public final class ComposedModel {
                                         + "or entry: #(value) in %s "
                                         + "if they are acquired during life")
                                 .formatted(
-                                        concern.name,
+                                        concern.name(),
                                         String.join(", ", inflows),
-                                        other.attribute.name,
-                                        other.name,
-                                        other.name,
-                                        other.name));
+                                        other.attribute().name(),
+                                        other.name(),
+                                        other.name(),
+                                        other.name()));
             }
         }
         return result;
@@ -165,11 +165,11 @@ public final class ComposedModel {
             return;
         }
         Attribute attribute = attributes.get(depth);
-        for (String value : attribute.values) {
-            current.put(attribute.name, value);
+        for (String value : attribute.values()) {
+            current.put(attribute.name(), value);
             product(depth + 1, current, out);
         }
-        current.remove(attribute.name);
+        current.remove(attribute.name());
     }
 
     public int indexOf(Compartment c) {
@@ -224,20 +224,20 @@ public final class ComposedModel {
     public List<Transition> transitions() {
         List<Transition> result = new ArrayList<>();
         for (Concern concern : concerns) {
-            if (concern.attribute == null) {
+            if (concern.attribute() == null) {
                 continue;
             }
-            for (Concern.LocalTransition local : concern.transitions) {
-                String attributeName = concern.attribute.name;
+            for (Concern.LocalTransition local : concern.transitions()) {
+                String attributeName = concern.attribute().name();
                 for (Compartment c : compartments) {
                     if (local.isBirth()) {
-                        if (local.target.equals(c.get(attributeName))
+                        if (local.target().equals(c.get(attributeName))
                                 && isEntry(c, attributeName)) {
                             result.add(new Transition(concern, local, null, c));
                         }
-                    } else if (local.source.equals(c.get(attributeName))) {
+                    } else if (local.source().equals(c.get(attributeName))) {
                         Compartment targetCompartment =
-                                local.isDeath() ? null : c.with(attributeName, local.target);
+                                local.isDeath() ? null : c.with(attributeName, local.target());
                         result.add(new Transition(concern, local, c, targetCompartment));
                     }
                 }
@@ -253,9 +253,9 @@ public final class ComposedModel {
      */
     boolean isEntry(Compartment c, String own) {
         for (Attribute attribute : attributes) {
-            if (!attribute.name.equals(own)
-                    && attribute.entry != null
-                    && !attribute.entry.equals(c.get(attribute.name))) {
+            if (!attribute.name().equals(own)
+                    && attribute.entry() != null
+                    && !attribute.entry().equals(c.get(attribute.name()))) {
                 return false;
             }
         }
@@ -266,8 +266,8 @@ public final class ComposedModel {
     public Set<String> entryAttributes(String own) {
         Set<String> names = new java.util.LinkedHashSet<>();
         for (Attribute attribute : attributes) {
-            if (!attribute.name.equals(own) && attribute.entry != null) {
-                names.add(attribute.name);
+            if (!attribute.name().equals(own) && attribute.entry() != null) {
+                names.add(attribute.name());
             }
         }
         return names;
@@ -278,23 +278,11 @@ public final class ComposedModel {
      * between a compartment and the outside (birth: {@code source} null, absolute rate; death:
      * {@code target} null).
      */
-    public static final class Transition {
-        public final Concern concern;
-        public final Concern.LocalTransition local;
-        public final Compartment source;
-        public final Compartment target;
-
-        Transition(
-                Concern concern,
-                Concern.LocalTransition local,
-                Compartment source,
-                Compartment target) {
-            this.concern = concern;
-            this.local = local;
-            this.source = source;
-            this.target = target;
-        }
-
+    public record Transition(
+            Concern concern,
+            Concern.LocalTransition local,
+            Compartment source,
+            Compartment target) {
         public boolean isBirth() {
             return source == null;
         }
@@ -314,7 +302,7 @@ public final class ComposedModel {
                     + " --> "
                     + (target == null ? "outside" : target.toString())
                     + " ("
-                    + concern.name
+                    + concern.name()
                     + ")";
         }
     }

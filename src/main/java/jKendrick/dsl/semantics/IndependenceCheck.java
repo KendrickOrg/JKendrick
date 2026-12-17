@@ -35,9 +35,9 @@ final class IndependenceCheck {
 
     /** The names that the expressions of a concern may use. */
     private static Set<String> allowedNames(Concern concern) {
-        Set<String> names = new HashSet<>(concern.parameters);
-        if (concern.attribute != null) {
-            names.addAll(concern.attribute.values);
+        Set<String> names = new HashSet<>(concern.parameters());
+        if (concern.attribute() != null) {
+            names.addAll(concern.attribute().values());
         }
         names.add("N");
         names.add("t");
@@ -46,16 +46,16 @@ final class IndependenceCheck {
 
     /** The equations, the default formulas and the transition rates of a concern. */
     private static List<Expression> expressions(Concern concern) {
-        List<Expression> expressions = new ArrayList<>(concern.equations.values());
-        expressions.addAll(concern.parameterFormulas.values());
-        for (Concern.LocalTransition local : concern.transitions) {
-            expressions.add(local.rate);
+        List<Expression> expressions = new ArrayList<>(concern.equations().values());
+        expressions.addAll(concern.parameterFormulas().values());
+        for (Concern.LocalTransition local : concern.transitions()) {
+            expressions.add(local.rate());
         }
         return expressions;
     }
 
     private static void checkIsOwnAttribute(String summed, Concern concern, String where) {
-        if (concern.attribute == null || !concern.attribute.name.equals(summed)) {
+        if (concern.attribute() == null || !concern.attribute().name().equals(summed)) {
             throw new SemanticException(
                     ("%s sums over '%s', which is not its attribute: "
                                     + "a concern must not depend on another one")

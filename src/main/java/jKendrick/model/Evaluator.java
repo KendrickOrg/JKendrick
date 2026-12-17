@@ -85,13 +85,13 @@ public final class Evaluator {
     }
 
     private static double sum(Expression.Sum sum, Context context) {
-        Attribute attribute = context.groundModel.composed.attribute(sum.attribute());
+        Attribute attribute = context.groundModel().composed.attribute(sum.attribute());
         if (attribute == null) {
             throw new IllegalStateException(
                     "sum over unknown attribute %s".formatted(sum.attribute()));
         }
         double total = 0;
-        for (String value : attribute.values) {
+        for (String value : attribute.values()) {
             total += eval(sum.body(), context.bind(sum.variable(), value));
         }
         return total;
@@ -100,12 +100,12 @@ public final class Evaluator {
     // ------------------------------------------------------------------ names
 
     private static double name(IndexedName name, Context context) {
-        ComposedModel composed = context.groundModel.composed;
+        ComposedModel composed = context.groundModel().composed;
         if (name.base().equals("t") && !name.hasIndices()) {
-            return context.t;
+            return context.t();
         }
         if (composed.isParameter(name.base())) {
-            ParameterValue value = context.groundModel.parameters.get(name.base());
+            ParameterValue value = context.groundModel().parameters.get(name.base());
             if (value == null) {
                 throw new IllegalStateException(
                         "parameter %s has no value in the scenario".formatted(name.base()));
@@ -118,7 +118,7 @@ public final class Evaluator {
         Attribute attribute = composed.attributeOfValue(name.base());
         if (attribute != null) {
             Map<String, String> constraints = new LinkedHashMap<>();
-            constraints.put(attribute.name, name.base());
+            constraints.put(attribute.name(), name.base());
             return cardinality(constraints, name, context, false);
         }
         throw new IllegalStateException("unknown name %s".formatted(name));
@@ -126,15 +126,15 @@ public final class Evaluator {
 
     /** The attribute values a parameter reference supplies through its indices, in order. */
     static List<String> indexValues(IndexedName name, Context context) {
-        ComposedModel composed = context.groundModel.composed;
+        ComposedModel composed = context.groundModel().composed;
         List<String> values = new ArrayList<>();
         for (String token : name.indices()) {
             if (composed.attribute(token) != null) {
-                if (context.current == null) {
+                if (context.current() == null) {
                     throw new IllegalStateException(
                             "%s: index %s needs a compartment".formatted(name, token));
                 }
-                values.add(context.current.get(token));
+                values.add(context.current().get(token));
             } else if (composed.attributeOfValue(token) != null) {
                 values.add(token);
             } else {
@@ -148,12 +148,12 @@ public final class Evaluator {
 
     private static String variableValue(
             String variable, String token, IndexedName name, Context context) {
-        if (context.groundModel.attributeOfVariable(variable) == null) {
+        if (context.groundModel().attributeOfVariable(variable) == null) {
             throw new IllegalStateException(
                     "%s: '%s' is neither an attribute, a value nor bound variables"
                             .formatted(name, token));
         }
-        String value = context.variableValues.get(variable);
+        String value = context.variableValues().get(variable);
         if (value == null) {
             throw new IllegalStateException(
                     "%s: variable %s is not bound here".formatted(name, variable));
@@ -164,18 +164,18 @@ public final class Evaluator {
     /** The constraints (attribute -> value) that index tokens add to a cardinality. */
     private static void constrain(
             Map<String, String> constraints, IndexedName name, Context context) {
-        ComposedModel composed = context.groundModel.composed;
+        ComposedModel composed = context.groundModel().composed;
         for (String token : name.indices()) {
             Attribute byName = composed.attribute(token);
             Attribute byValue = composed.attributeOfValue(token);
             if (byName != null) {
-                if (context.current == null) {
+                if (context.current() == null) {
                     throw new IllegalStateException(
                             "%s: index %s needs a compartment".formatted(name, token));
                 }
-                constraints.put(token, context.current.get(token));
+                constraints.put(token, context.current().get(token));
             } else if (byValue != null) {
-                constraints.put(byValue.name, token);
+                constraints.put(byValue.name(), token);
             } else {
                 constraints.putAll(variables(token, name, context));
             }
@@ -188,7 +188,7 @@ public final class Evaluator {
         for (char letter : token.toCharArray()) {
             String variable = String.valueOf(letter);
             String value = variableValue(variable, token, name, context);
-            String attribute = context.groundModel.attributeOfVariable(variable);
+            String attribute = context.groundModel().attributeOfVariable(variable);
             if (result.containsKey(attribute)) {
                 throw new IllegalStateException(
                         "%s: two variables of '%s' range over %s"
@@ -201,10 +201,10 @@ public final class Evaluator {
 
     private static double cardinality(
             Map<String, String> constraints, IndexedName name, Context context, boolean isN) {
-        ComposedModel composed = context.groundModel.composed;
+        ComposedModel composed = context.groundModel().composed;
         double total = 0;
         for (Compartment c : composed.matching(constraints(constraints, name, context, isN))) {
-            total += context.state[composed.indexOf(c)];
+            total += context.state()[composed.indexOf(c)];
         }
         return total;
     }
@@ -216,27 +216,27 @@ public final class Evaluator {
      */
     static Map<String, String> constraints(
             Map<String, String> constraints, IndexedName name, Context context, boolean isN) {
-        ComposedModel composed = context.groundModel.composed;
+        ComposedModel composed = context.groundModel().composed;
         if (name.hasIndices()) {
             constrain(constraints, name, context);
         } else {
-            if (context.current == null) {
+            if (context.current() == null) {
                 throw new IllegalStateException(
                         "%s must be indexed outside a compartment's equation or transition"
                                 .formatted(name));
             }
             String summedByN = null;
             if (isN) {
-                if (context.owner == null || context.owner.attribute == null) {
+                if (context.owner() == null || context.owner().attribute() == null) {
                     throw new IllegalStateException("N must be indexed in a scenario formula");
                 }
-                summedByN = context.owner.attribute.name;
+                summedByN = context.owner().attribute().name();
             }
             for (Attribute attribute : composed.attributes) {
-                if (!constraints.containsKey(attribute.name)
-                        && !attribute.name.equals(summedByN)
-                        && !context.summed.contains(attribute.name)) {
-                    constraints.put(attribute.name, context.current.get(attribute.name));
+                if (!constraints.containsKey(attribute.name())
+                        && !attribute.name().equals(summedByN)
+                        && !context.summed().contains(attribute.name())) {
+                    constraints.put(attribute.name(), context.current().get(attribute.name()));
                 }
             }
         }

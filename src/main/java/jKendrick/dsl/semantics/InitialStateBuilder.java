@@ -53,15 +53,15 @@ final class InitialStateBuilder {
     void assignCompartment(Ast.ValueAssignment assignment) {
         Attribute own = composed.attributeOfValue(assignment.target().base());
         Map<String, String> fixed = new LinkedHashMap<>();
-        fixed.put(own.name, assignment.target().base());
+        fixed.put(own.name(), assignment.target().base());
         List<Attribute> dimensions = new ArrayList<>();
         for (String token : assignment.target().indices()) {
             Attribute mentioned = mentionedAttribute(token, assignment);
             checkIsMentionedOnce(mentioned, fixed, dimensions, assignment);
-            if (token.equals(mentioned.name)) {
+            if (token.equals(mentioned.name())) {
                 dimensions.add(mentioned);
             } else {
-                fixed.put(mentioned.name, token);
+                fixed.put(mentioned.name(), token);
             }
         }
         checkShape(assignment.value(), dimensions, 0, assignment.target().toString());
@@ -89,10 +89,10 @@ final class InitialStateBuilder {
             Map<String, String> fixed,
             List<Attribute> dimensions,
             Ast.ValueAssignment assignment) {
-        if (fixed.containsKey(mentioned.name) || dimensions.contains(mentioned)) {
+        if (fixed.containsKey(mentioned.name()) || dimensions.contains(mentioned)) {
             throw new SemanticException(
                     "%s: %s mentions %s twice"
-                            .formatted(where, assignment.target(), mentioned.name));
+                            .formatted(where, assignment.target(), mentioned.name()));
         }
     }
 
@@ -104,8 +104,8 @@ final class InitialStateBuilder {
     private void warnIfSpreadOverAcquiredStates(
             Ast.ValueAssignment assignment, Map<String, String> fixed, List<Attribute> dimensions) {
         for (Attribute attribute : composed.attributes) {
-            if (attribute.entry != null
-                    && !fixed.containsKey(attribute.name)
+            if (attribute.entry() != null
+                    && !fixed.containsKey(attribute.name())
                     && !dimensions.contains(attribute)
                     && nonzero(assignment.value())) {
                 warnings.add(
@@ -116,10 +116,10 @@ final class InitialStateBuilder {
                                 .formatted(
                                         where,
                                         assignment.target(),
-                                        attribute.name,
-                                        attribute.entry,
-                                        attribute.entry,
-                                        attribute.name));
+                                        attribute.name(),
+                                        attribute.entry(),
+                                        attribute.entry(),
+                                        attribute.name()));
             }
         }
     }
@@ -144,9 +144,9 @@ final class InitialStateBuilder {
         switch (value) {
             case Ast.NumberArray.Nested array -> {
                 Attribute dimension = dimensions.get(depth);
-                for (int i = 0; i < dimension.values.size(); i++) {
+                for (int i = 0; i < dimension.values().size(); i++) {
                     Map<String, String> narrowed = new LinkedHashMap<>(constraints);
-                    narrowed.put(dimension.name, dimension.values.get(i));
+                    narrowed.put(dimension.name(), dimension.values().get(i));
                     spread(array.elements().get(i), dimensions, depth + 1, narrowed, target);
                 }
             }
@@ -185,17 +185,17 @@ final class InitialStateBuilder {
         if (!(value instanceof Ast.NumberArray.Nested array)) {
             throw new SemanticException(
                     "%s: %s: expected %s values for %s"
-                            .formatted(where, target, domain.values.size(), domain.name));
+                            .formatted(where, target, domain.values().size(), domain.name()));
         }
-        if (array.elements().size() != domain.values.size()) {
+        if (array.elements().size() != domain.values().size()) {
             throw new SemanticException(
                     "%s: %s: %s values given for the %s values of %s"
                             .formatted(
                                     where,
                                     target,
                                     array.elements().size(),
-                                    domain.values.size(),
-                                    domain.name));
+                                    domain.values().size(),
+                                    domain.name()));
         }
         for (Ast.NumberArray element : array.elements()) {
             checkShape(element, domains, depth + 1, target);

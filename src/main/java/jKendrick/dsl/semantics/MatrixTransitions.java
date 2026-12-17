@@ -55,9 +55,9 @@ final class MatrixTransitions {
                 if (matrix[i][j] != 0) {
                     transitions.add(
                             new Concern.LocalTransition(
-                                    attribute.values.get(i),
+                                    attribute.values().get(i),
                                     weighted(matrix[i][j], transitionRate),
-                                    attribute.values.get(j)));
+                                    attribute.values().get(j)));
                 }
             }
         }
@@ -97,7 +97,7 @@ final class MatrixTransitions {
      * </ul>
      */
     private double[][] oneWayMatrix(Ast.Topology topology) {
-        int size = attribute.values.size();
+        int size = attribute.values().size();
         double[][] matrix = new double[size][size];
         switch (topology.kind()) {
             case "ring":
@@ -166,7 +166,7 @@ final class MatrixTransitions {
     }
 
     private void checkRingHasAtLeastTwoValues(Ast.Topology topology) {
-        if (attribute.values.size() < 2) {
+        if (attribute.values().size() < 2) {
             throw new SemanticException("%s: a ring needs at least two values".formatted(where))
                     .at(topology);
         }
@@ -186,7 +186,7 @@ final class MatrixTransitions {
     }
 
     private void checkHasOneRowAndOneColumnPerValue(double[][] matrix) {
-        int size = attribute.values.size();
+        int size = attribute.values().size();
         if (matrix.length != size) {
             throw new SemanticException(
                     "%s: connectionMatrix has %s rows for %s values"

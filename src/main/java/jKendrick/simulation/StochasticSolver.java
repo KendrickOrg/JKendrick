@@ -42,7 +42,7 @@ public abstract class StochasticSolver implements Solver {
                                         + "or by equations in flow form (every term a flow "
                                         + "proportional to its source compartment); "
                                         + "the equations of %s could not be read as flows")
-                                .formatted(concern.name));
+                                .formatted(concern.name()));
             }
         }
         double[] initial = groundModel.initialState();

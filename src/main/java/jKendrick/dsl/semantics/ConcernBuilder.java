@@ -74,7 +74,8 @@ final class ConcernBuilder {
                                 kmodel.attribute().values(),
                                 kmodel.entry(),
                                 kmodel.inherited());
-        this.values = attribute == null ? Collections.emptySet() : new HashSet<>(attribute.values);
+        this.values =
+                attribute == null ? Collections.emptySet() : new HashSet<>(attribute.values());
     }
 
     private Concern build() {
@@ -140,7 +141,7 @@ final class ConcernBuilder {
         if (kmodel.entry() != null && !values.contains(kmodel.entry())) {
             throw new SemanticException(
                     "%s: entry value %s is not a value of %s"
-                            .formatted(where, kmodel.entry(), attribute.name));
+                            .formatted(where, kmodel.entry(), attribute.name()));
         }
     }
 
@@ -212,7 +213,7 @@ final class ConcernBuilder {
             return Collections.singletonList(null);
         }
         return isAttributeName(transition.source())
-                ? attribute.values
+                ? attribute.values()
                 : List.of(transition.source());
     }
 
@@ -221,7 +222,7 @@ final class ConcernBuilder {
     }
 
     private boolean isAttributeName(String name) {
-        return attribute != null && name.equals(attribute.name);
+        return attribute != null && name.equals(attribute.name());
     }
 
     private void checkTargetIsAValueOrEmpty(Ast.Transition transition) {

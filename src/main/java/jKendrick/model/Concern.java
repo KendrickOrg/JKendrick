@@ -16,41 +16,26 @@ import java.util.Set;
  *
  * <p>A concern that only declares an attribute (e.g. {@code MultiSpecies}) has a zero Q: its
  * automaton never changes state on its own.
+ *
+ * @param attribute null when the concern has no attribute
+ * @param parameterFormulas default formulas given in the concern, e.g. {@code lambda: #(beta*I/N)};
+ *     scenarios may override them
+ * @param equations one equation per attribute value, when the dynamics is given as ODEs
+ * @param transitions transitions between attribute values, when the dynamics is given as a SAN or
+ *     derived from the equations
  */
-public final class Concern {
-    public final String name;
-
-    /** Null when the concern has no attribute. */
-    public final Attribute attribute;
-
-    public final List<String> parameters;
-
-    /**
-     * Default formulas given in the concern, e.g. {@code lambda: #(beta*I/N)}; scenarios may
-     * override them.
-     */
-    public final Map<String, Expression> parameterFormulas;
-
-    /** One equation per attribute value, when the dynamics is given as ODEs. */
-    public final Map<String, Expression> equations;
-
-    /** Transitions between attribute values, when the dynamics is given as a SAN. */
-    public final List<LocalTransition> transitions;
-
-    public Concern(
-            String name,
-            Attribute attribute,
-            List<String> parameters,
-            Map<String, Expression> parameterFormulas,
-            Map<String, Expression> equations,
-            List<LocalTransition> transitions) {
-        this.name = name;
-        this.attribute = attribute;
-        this.parameters = Collections.unmodifiableList(parameters);
-        this.parameterFormulas =
-                Collections.unmodifiableMap(new LinkedHashMap<>(parameterFormulas));
-        this.equations = Collections.unmodifiableMap(new LinkedHashMap<>(equations));
-        this.transitions = Collections.unmodifiableList(transitions);
+public record Concern(
+        String name,
+        Attribute attribute,
+        List<String> parameters,
+        Map<String, Expression> parameterFormulas,
+        Map<String, Expression> equations,
+        List<LocalTransition> transitions) {
+    public Concern {
+        parameters = List.copyOf(parameters);
+        parameterFormulas = Collections.unmodifiableMap(new LinkedHashMap<>(parameterFormulas));
+        equations = Collections.unmodifiableMap(new LinkedHashMap<>(equations));
+        transitions = List.copyOf(transitions);
     }
 
     /**
@@ -67,10 +52,12 @@ public final class Concern {
                 attribute == null
                         ? null
                         : new Attribute(
-                                rename(attribute.name, renaming),
-                                renameAll(attribute.values, renaming),
-                                attribute.entry == null ? null : rename(attribute.entry, renaming),
-                                attribute.inherited);
+                                rename(attribute.name(), renaming),
+                                renameAll(attribute.values(), renaming),
+                                attribute.entry() == null
+                                        ? null
+                                        : rename(attribute.entry(), renaming),
+                                attribute.inherited());
         Map<String, Expression> renamedFormulas = new LinkedHashMap<>();
         for (Map.Entry<String, Expression> formula : parameterFormulas.entrySet()) {
             renamedFormulas.put(
@@ -83,9 +70,11 @@ public final class Concern {
         }
         List<LocalTransition> renamedTransitions = new ArrayList<>();
         for (LocalTransition transition : transitions) {
-            String source = transition.source == null ? null : rename(transition.source, renaming);
-            Expression rate = rename(transition.rate, renaming);
-            String target = transition.target == null ? null : rename(transition.target, renaming);
+            String source =
+                    transition.source() == null ? null : rename(transition.source(), renaming);
+            Expression rate = rename(transition.rate(), renaming);
+            String target =
+                    transition.target() == null ? null : rename(transition.target(), renaming);
             renamedTransitions.add(new LocalTransition(source, rate, target));
         }
         return new Concern(
@@ -148,8 +137,8 @@ public final class Concern {
     public Set<String> declaredNames() {
         Set<String> out = new LinkedHashSet<>(parameters);
         if (attribute != null) {
-            out.add(attribute.name);
-            out.addAll(attribute.values);
+            out.add(attribute.name());
+            out.addAll(attribute.values());
         }
         return out;
     }
@@ -178,22 +167,11 @@ public final class Concern {
      * A null {@code source} is an inflow (a birth) from the outside, at an absolute rate. A null
      * {@code target} is an outflow (a death) to the outside. Otherwise the rate is per capita of
      * the source compartment.
+     *
+     * @param source null for a birth (from the outside)
+     * @param target null for a death (to the outside)
      */
-    public static final class LocalTransition {
-        /** Null for a birth (from the outside). */
-        public final String source;
-
-        /** Null for a death (to the outside). */
-        public final String target;
-
-        public final Expression rate;
-
-        public LocalTransition(String source, Expression rate, String target) {
-            this.source = source;
-            this.rate = rate;
-            this.target = target;
-        }
-
+    public record LocalTransition(String source, Expression rate, String target) {
         public boolean isBirth() {
             return source == null;
         }

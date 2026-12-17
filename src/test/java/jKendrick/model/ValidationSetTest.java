@@ -66,7 +66,7 @@ class ValidationSetTest {
             GroundModel groundModel, double[] state, Compartment source, Compartment target) {
         List<Double> rates = new ArrayList<>();
         for (ComposedModel.Transition transition : groundModel.transitions()) {
-            if (source.equals(transition.source) && target.equals(transition.target)) {
+            if (source.equals(transition.source()) && target.equals(transition.target())) {
                 rates.add(groundModel.rate(transition, 0, state));
             }
         }
@@ -280,7 +280,7 @@ class ValidationSetTest {
         GroundModel groundModel2 = Kendrick.load(zonesThenSir).groundModel();
         List<String> attributes = new ArrayList<>();
         for (Attribute attribute : groundModel1.composed.attributes) {
-            attributes.add(attribute.name);
+            attributes.add(attribute.name());
         }
         java.util.Collections.sort(attributes);
         // the compartments are a permutation of each other
@@ -325,9 +325,9 @@ class ValidationSetTest {
         Map<String, Integer> counts = new TreeMap<>();
         for (ComposedModel.Transition transition : groundModel.transitions()) {
             String event =
-                    key(transition.source, attributes)
+                    key(transition.source(), attributes)
                             + " -> "
-                            + key(transition.target, attributes)
+                            + key(transition.target(), attributes)
                             + " @ "
                             + Math.round(groundModel.rate(transition, 0, state) * 1e9);
             counts.merge(event, 1, Integer::sum);
