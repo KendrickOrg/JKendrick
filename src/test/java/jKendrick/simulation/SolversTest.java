@@ -16,6 +16,10 @@ import org.junit.jupiter.api.Test;
 class SolversTest {
 
     static GroundModel model(int number) throws IOException {
+        return experiment(number).groundModel();
+    }
+
+    static Experiment experiment(int number) throws IOException {
         String path = "/models/Model" + number + ".kendrick";
         try (InputStream in = SolversTest.class.getResourceAsStream(path)) {
             return Kendrick.load(new String(in.readAllBytes(), StandardCharsets.UTF_8));
@@ -38,8 +42,7 @@ class SolversTest {
 
     @Test
     void theSimulationEntityDrivesTheRun() throws IOException {
-        GroundModel groundModel = model(3);
-        List<Trajectory> runs = Kendrick.run(groundModel); // rungeKutta, 0..1500, step 1
+        List<Trajectory> runs = Kendrick.run(experiment(3)); // rungeKutta, 0..1500, step 1
         assertEquals(1, runs.size());
         Trajectory trajectory = runs.get(0);
         assertEquals(1501, trajectory.size());
@@ -61,8 +64,9 @@ class SolversTest {
 
     @Test
     void gillespieRunsAreIntegerConservativeAndCloseToTheOdeOnAverage() {
-        GroundModel groundModel = Kendrick.load(SIR);
-        List<Trajectory> runs = Kendrick.run(groundModel);
+        Experiment experiment = Kendrick.load(SIR);
+        GroundModel groundModel = experiment.groundModel();
+        List<Trajectory> runs = Kendrick.run(experiment);
         assertEquals(20, runs.size());
         double meanR60 = 0;
         for (Trajectory trajectory : runs) {
@@ -88,7 +92,7 @@ class SolversTest {
 
     @Test
     void tauLeapIsCloseToGillespieOnAverage() {
-        GroundModel groundModel = Kendrick.load(SIR);
+        GroundModel groundModel = Kendrick.load(SIR).groundModel();
         double odeR60 = new RungeKuttaSolver(4).solve(groundModel, 0, 60, 1).get(0).last()[2];
         double mean = 0;
         List<Trajectory> runs = new TauLeapSolver(20, 3, 4).solve(groundModel, 0, 60, 1);
@@ -125,7 +129,7 @@ class SolversTest {
                 Composition C model: 'A'.
                 Scenario Sc on: 'C'; beta: 1; S: 10; I: 1.
                 """;
-        GroundModel groundModel = Kendrick.load(script);
+        GroundModel groundModel = Kendrick.load(script).groundModel();
         IllegalStateException ex =
                 assertThrows(
                         IllegalStateException.class,

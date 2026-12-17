@@ -31,10 +31,11 @@ Simulation Sim solver: '%s'; scenario: 'Sc'; from: 2; to: 12; step: 0.5; runs: 3
     @ParameterizedTest
     @CsvSource({"rungeKutta, 1", "gillespie, 3", "nextReaction, 3", "tauLeap, 3"})
     void aSolverKeepsTheContract(String solver, int expectedRuns) {
-        GroundModel groundModel = Kendrick.load(SIR.formatted(solver));
+        Experiment experiment = Kendrick.load(SIR.formatted(solver));
+        GroundModel groundModel = experiment.groundModel();
         double[] initialState = groundModel.initialState();
 
-        List<Trajectory> runs = Kendrick.run(groundModel);
+        List<Trajectory> runs = Kendrick.run(experiment);
 
         assertEquals(expectedRuns, runs.size());
         for (Trajectory run : runs) {
@@ -52,9 +53,10 @@ Simulation Sim solver: '%s'; scenario: 'Sc'; from: 2; to: 12; step: 0.5; runs: 3
     @ParameterizedTest
     @CsvSource({"rungeKutta", "gillespie", "nextReaction", "tauLeap"})
     void aSolverGivesTheSameTrajectoriesWhenItRunsAgain(String solver) {
-        GroundModel groundModel = Kendrick.load(SIR.formatted(solver));
-        List<Trajectory> first = Kendrick.run(groundModel);
-        List<Trajectory> second = Kendrick.run(groundModel);
+        Experiment experiment = Kendrick.load(SIR.formatted(solver));
+        GroundModel groundModel = experiment.groundModel();
+        List<Trajectory> first = Kendrick.run(experiment);
+        List<Trajectory> second = Kendrick.run(experiment);
         for (int i = 0; i < first.size(); i++) {
             assertTrue(Arrays.deepEquals(first.get(i).states, second.get(i).states));
         }

@@ -124,7 +124,7 @@ class GoldenTrajectoriesTest {
     @Test
     void model4TransitionOrderIsPinned() throws IOException {
         StringBuilder order = new StringBuilder();
-        GroundModel groundModel = Kendrick.load(paperScript(4));
+        GroundModel groundModel = Kendrick.load(paperScript(4)).groundModel();
         for (ComposedModel.Transition transition : groundModel.transitions()) {
             order.append(transition).append(" : ").append(transition.local).append('\n');
         }

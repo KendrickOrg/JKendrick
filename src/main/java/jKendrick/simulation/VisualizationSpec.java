@@ -1,9 +1,9 @@
 package jKendrick.simulation;
 
-import jKendrick.dsl.ast.Ast;
 import jKendrick.model.Attribute;
 import jKendrick.model.Compartment;
 import jKendrick.model.ComposedModel;
+import jKendrick.model.IndexedName;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -40,7 +40,7 @@ public final class VisualizationSpec {
 
     public final String plot;
     public final String simulation;
-    public final List<Ast.Indexed> data;
+    public final List<IndexedName> data;
     public final String legendTitle;
     public final List<String> legends;
     public final String xLabel;
@@ -51,7 +51,7 @@ public final class VisualizationSpec {
             String name,
             String plot,
             String simulation,
-            List<Ast.Indexed> data,
+            List<IndexedName> data,
             String legendTitle,
             List<String> legends,
             String xLabel,
@@ -68,36 +68,36 @@ public final class VisualizationSpec {
         this.title = title;
     }
 
-    public static VisualizationSpec of(String entityName, Map<String, Ast.Literal> arguments) {
+    public static VisualizationSpec of(String entityName, Map<String, Argument> arguments) {
         String plot = string(arguments, "plot", "diagram");
         if (!plot.equals("diagram")) {
             throw new IllegalArgumentException(
                     "Visualization: unknown plot kind '%s' (diagram)".formatted(plot));
         }
-        List<Ast.Indexed> data = new ArrayList<>();
-        Ast.Literal dataArgument = arguments.get("data");
+        List<IndexedName> data = new ArrayList<>();
+        Argument dataArgument = arguments.get("data");
         if (dataArgument != null) {
-            if (dataArgument.elements == null) {
+            if (!(dataArgument instanceof Argument.Array names)) {
                 throw new IllegalArgumentException(
                         "Visualization: 'data:' expects an array such as #(I_species)");
             }
-            for (Ast.Literal element : dataArgument.elements) {
-                if (element.identifier == null) {
+            for (Argument element : names.elements()) {
+                if (!(element instanceof Argument.Name dataName)) {
                     throw new IllegalArgumentException(
                             "Visualization: 'data:' expects names such as I_species");
                 }
-                data.add(Ast.Indexed.parse(element.identifier));
+                data.add(dataName.name());
             }
         }
         List<String> legends = new ArrayList<>();
-        Ast.Literal legendsArgument = arguments.get("legends");
+        Argument legendsArgument = arguments.get("legends");
         if (legendsArgument != null) {
-            if (legendsArgument.elements == null) {
+            if (!(legendsArgument instanceof Argument.Array texts)) {
                 throw new IllegalArgumentException(
                         "Visualization: 'legends:' expects an array of strings");
             }
-            for (Ast.Literal element : legendsArgument.elements) {
-                legends.add(element.string != null ? element.string : element.identifier);
+            for (Argument element : texts.elements()) {
+                legends.add(element.characters());
             }
         }
         String legendTitle = string(arguments, "legendTitle", null);
@@ -113,19 +113,16 @@ public final class VisualizationSpec {
                 string(arguments, "title", null));
     }
 
-    private static String string(
-            Map<String, Ast.Literal> arguments, String key, String defaultValue) {
-        Ast.Literal literal = arguments.get(key);
-        if (literal == null) {
+    private static String string(Map<String, Argument> arguments, String key, String defaultValue) {
+        Argument argument = arguments.get(key);
+        if (argument == null) {
             return defaultValue;
         }
-        if (literal.string != null) {
-            return literal.string;
+        if (argument.characters() == null) {
+            throw new IllegalArgumentException(
+                    "Visualization: '%s:' expects a string".formatted(key));
         }
-        if (literal.identifier != null) {
-            return literal.identifier;
-        }
-        throw new IllegalArgumentException("Visualization: '%s:' expects a string".formatted(key));
+        return argument.characters();
     }
 
     /** The series to plot: label -> values at the trajectory's times, in a stable order. */
@@ -138,7 +135,7 @@ public final class VisualizationSpec {
                 all.put(entry.getKey(), entry.getValue());
             }
         } else {
-            for (Ast.Indexed name : data) {
+            for (IndexedName name : data) {
                 all.putAll(seriesOf(name, trajectory));
             }
         }
@@ -164,17 +161,17 @@ public final class VisualizationSpec {
      * attribute (I_species: one series per species), or an attribute value, which restricts the
      * series to it (I_birds_zone: the infectious birds, one series per zone).
      */
-    private static Map<String, double[]> seriesOf(Ast.Indexed name, Trajectory trajectory) {
+    private static Map<String, double[]> seriesOf(IndexedName name, Trajectory trajectory) {
         ComposedModel composed = trajectory.groundModel.composed;
-        Attribute own = composed.attributeOfValue(name.base);
+        Attribute own = composed.attributeOfValue(name.base());
         if (own == null) {
             throw new IllegalArgumentException(
                     "Visualization: '%s' does not start with an attribute value".formatted(name));
         }
         List<String> groupBy = new ArrayList<>();
         Map<String, String> fixed = new LinkedHashMap<>(); // attribute -> value
-        fixed.put(own.name, name.base);
-        for (String token : name.indices) {
+        fixed.put(own.name, name.base());
+        for (String token : name.indices()) {
             if (composed.attribute(token) != null) {
                 groupBy.add(token);
             } else if (composed.attributeOfValue(token) != null) {

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import jKendrick.model.GroundModel;
+import jKendrick.simulation.Experiment;
 import jKendrick.simulation.Trajectory;
 import jKendrick.simulation.VisualizationSpec;
 import java.io.IOException;
@@ -169,14 +170,15 @@ class GoldenMessagesTest {
     private static String outcomeInTheCurrentLocale(Case testCase) {
         StringBuilder result = new StringBuilder();
         try {
-            GroundModel groundModel = Kendrick.load(testCase.script());
+            Experiment experiment = Kendrick.load(testCase.script());
+            GroundModel groundModel = experiment.groundModel();
             for (String warning : groundModel.warnings) {
                 result.append("warning: ").append(warning).append('\n');
             }
             if (testCase.stage() != Stage.LOAD) {
-                List<Trajectory> runs = Kendrick.run(groundModel);
+                List<Trajectory> runs = Kendrick.run(experiment);
                 if (testCase.stage() == Stage.VISUALIZE) {
-                    for (VisualizationSpec spec : Kendrick.visualizations(groundModel)) {
+                    for (VisualizationSpec spec : Kendrick.visualizations(experiment)) {
                         spec.series(runs.get(0));
                     }
                 }

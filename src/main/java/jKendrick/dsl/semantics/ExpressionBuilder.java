@@ -40,7 +40,7 @@ final class ExpressionBuilder {
         };
     }
 
-    private static IndexedName indexedName(Ast.Indexed name) {
+    static IndexedName indexedName(Ast.Indexed name) {
         return new IndexedName(name.base, name.indices);
     }
 

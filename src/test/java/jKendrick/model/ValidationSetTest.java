@@ -83,7 +83,7 @@ class ValidationSetTest {
                         Scenario Sc on: 'C'; beta: 0; gamma_species: #(0.25 0.1);
                             S_species: #(100 100); I_species: #(10 20).
                         """);
-        GroundModel groundModel = Kendrick.load(script);
+        GroundModel groundModel = Kendrick.load(script).groundModel();
         double[] state = groundModel.initialState();
         // dR/dt = gamma_species * I_species: 0.25 * 10 and 0.1 * 20
         assertEquals(
@@ -119,7 +119,7 @@ class ValidationSetTest {
                             lambda_k: #(sum_ (i in species) beta_ki*I_i/N_i);
                             S_species: #(90 180); I_species: #(10 20).
                         """);
-        GroundModel groundModel = Kendrick.load(script);
+        GroundModel groundModel = Kendrick.load(script).groundModel();
         double[] state = groundModel.initialState();
         // lambda_humans = 0.5 * 10/100 + 0.1 * 20/200 = 0.06; lambda_birds = 0.2 * 10/100 +
         // 0.3 * 20/200 = 0.05
@@ -157,7 +157,7 @@ class ValidationSetTest {
                     S_a_free: 80; S_a_isolated: 20; S_b_free: 40; S_b_isolated: 10.
                 Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.
                 """;
-        GroundModel groundModel = Kendrick.load(si);
+        GroundModel groundModel = Kendrick.load(si).groundModel();
         double[] state = groundModel.initialState();
         // zone a: births mu * N_a = 10 enter S_a_free; deaths 8 among the free and 2
         // among the isolated
@@ -206,7 +206,7 @@ class ValidationSetTest {
                 Scenario Sc on: 'C'; beta: 0.5; iota: 0.02; S: 90; I: 10.
                 Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.
                 """;
-        GroundModel groundModel = Kendrick.load(two);
+        GroundModel groundModel = Kendrick.load(two).groundModel();
         double[] state = groundModel.initialState();
         // lambda = 0.5 * 10 / 100 = 0.05: two events S -> I, rates 0.05 and 0.02, dS/dt =
         // -(0.05 + 0.02) * 90
@@ -234,7 +234,7 @@ class ValidationSetTest {
                 Scenario Sc on: 'C'; beta: 0.5; iota: 0.02; S: 90; I: 10.
                 Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.
                 """;
-        GroundModel groundModel = Kendrick.load(two);
+        GroundModel groundModel = Kendrick.load(two).groundModel();
         double[] state = groundModel.initialState();
         assertEquals(
                 List.of(0.05, 0.02),
@@ -276,8 +276,8 @@ class ValidationSetTest {
                 sir(zones + "Composition C model: 'SIR'; model: 'Zones'.\n" + scenario);
         String zonesThenSir =
                 sir(zones + "Composition C model: 'Zones'; model: 'SIR'.\n" + scenario);
-        GroundModel groundModel1 = Kendrick.load(sirThenZones);
-        GroundModel groundModel2 = Kendrick.load(zonesThenSir);
+        GroundModel groundModel1 = Kendrick.load(sirThenZones).groundModel();
+        GroundModel groundModel2 = Kendrick.load(zonesThenSir).groundModel();
         List<String> attributes = new ArrayList<>();
         for (Attribute attribute : groundModel1.composed.attributes) {
             attributes.add(attribute.name);

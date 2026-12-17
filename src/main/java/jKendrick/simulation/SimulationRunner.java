@@ -1,6 +1,5 @@
 package jKendrick.simulation;
 
-import jKendrick.dsl.ast.Ast;
 import jKendrick.model.GroundModel;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +57,7 @@ public final class SimulationRunner {
             this.quadratureStep = quadratureStep;
         }
 
-        public static Settings of(Map<String, Ast.Literal> arguments) {
+        public static Settings of(Map<String, Argument> arguments) {
             String solver = string(arguments, "solver", "rungeKutta");
             double from = number(arguments, "from", 0);
             double to = number(arguments, "to", -1);
@@ -100,37 +99,34 @@ public final class SimulationRunner {
         }
 
         private static String string(
-                Map<String, Ast.Literal> arguments, String key, String defaultValue) {
-            Ast.Literal literal = arguments.get(key);
-            if (literal == null) {
+                Map<String, Argument> arguments, String key, String defaultValue) {
+            Argument argument = arguments.get(key);
+            if (argument == null) {
                 return defaultValue;
             }
-            if (literal.string != null) {
-                return literal.string;
+            if (argument.characters() == null) {
+                throw new IllegalArgumentException(
+                        "Simulation: '%s:' expects a string".formatted(key));
             }
-            if (literal.identifier != null) {
-                return literal.identifier;
-            }
-            throw new IllegalArgumentException("Simulation: '%s:' expects a string".formatted(key));
+            return argument.characters();
         }
 
         private static double number(
-                Map<String, Ast.Literal> arguments, String key, double defaultValue) {
-            Ast.Literal literal = arguments.get(key);
-            if (literal == null) {
+                Map<String, Argument> arguments, String key, double defaultValue) {
+            Argument argument = arguments.get(key);
+            if (argument == null) {
                 return defaultValue;
             }
-            if (literal.number == null) {
-                throw new IllegalArgumentException(
-                        "Simulation: '%s:' expects a number".formatted(key));
+            if (argument instanceof Argument.Number number) {
+                return number.value();
             }
-            return literal.number;
+            throw new IllegalArgumentException("Simulation: '%s:' expects a number".formatted(key));
         }
     }
 
-    /** Runs the ground model with the settings of its Simulation entity. */
-    public static List<Trajectory> run(GroundModel model) {
-        return run(model, Settings.of(model.simulation));
+    /** Runs the ground model of the experiment as its Simulation entity says. */
+    public static List<Trajectory> run(Experiment experiment) {
+        return run(experiment.groundModel(), Settings.of(experiment.settings().simulation()));
     }
 
     public static List<Trajectory> run(GroundModel model, Settings settings) {

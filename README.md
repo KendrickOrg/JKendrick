@@ -163,17 +163,18 @@ moved to the first one. On the chart, drag a rectangle to zoom on a time interva
     import jKendrick.model.GroundModel;
     import jKendrick.simulation.*;
 
-    GroundModel model = Kendrick.load(Paths.get("model.kendrick"));   // parse + build; or Kendrick.load(String)
-    List<Trajectory> runs = Kendrick.run(model);                        // as the Simulation entity says
+    Experiment experiment = Kendrick.load(Paths.get("model.kendrick")); // parse + build; or Kendrick.load(String)
+    List<Trajectory> runs = Kendrick.run(experiment);                   // as the Simulation entity says
     Trajectory t = runs.get(0);
     Map<String, double[]> byStatus = t.aggregate("status");            // "S", "E", "I", "R" -> values at t.times
+    GroundModel model = experiment.groundModel();                      // without its run settings
     double[] dy = model.derivatives(0, model.initialState());           // the composed ODE system, if needed
 
     // or choose the solver yourself
     Trajectory ode = new RungeKuttaSolver(4).solve(model, 0, 1500, 1).get(0);         // 4 substeps per step
     List<Trajectory> ssa = new GillespieSolver(20, 7L).solve(model, 0, 1500, 1);       // 20 runs, seed 7
     List<Trajectory> nrm = new NextReactionSolver(20, 7L).solve(model, 0, 1500, 1);    // same, for rates that read t
-    XYChart chart = ChartRenderer.chart(Kendrick.visualizations(model).get(0), ssa);  // XChart
+    XYChart chart = ChartRenderer.chart(Kendrick.visualizations(experiment).get(0), ssa);  // XChart
     ChartRenderer.savePng(chart, Paths.get("ssa.png"));
 
 The library jar is `target/JKendrick-0.2-SNAPSHOT.jar`; `mvn install` puts it in the local Maven
@@ -347,8 +348,8 @@ The pipeline is script -> AST -> meta-model objects -> trajectories, one package
   `ExpressionBuilder` (B.1, expressions) converts the expressions of the AST into those of the
   meta-model (`Expression`, with its `IndexedName`s), and the arrays of numbers into `NumberArray`s;
   `ConcernBuilder` and `IndependenceCheck` (B.2, concerns), `CompositionBuilder` (B.3, composition),
-  `ScenarioBuilder` and `InitialStateBuilder` (B.4, scenario) and `RunSettings` (B.5, the Simulation
-  and Visualization arguments). `FlowExtractor` reads equations in flow form as transitions.
+  `ScenarioBuilder` and `InitialStateBuilder` (B.4, scenario) and `RunSettingsBuilder` (B.5, the Simulation
+  and Visualization arguments). The result is an `Experiment`: the ground model and its `RunSettings`. `FlowExtractor` reads equations in flow form as transitions.
 - `jKendrick.model.Evaluator` is the interpreter of `Expression`s and fixes the meaning of names as
   described above; `RateCompiler` compiles each rate once into a closure over `(t, state)` that means
   exactly what `Evaluator` computes (tables become constants, cardinalities sums over precomputed
@@ -434,7 +435,7 @@ its line and column when it has one, with the reference in the matching `.messag
 under three locales and must report the same text. `GoldenMessagesCoverageTest` checks that every place
 of the code that raises an error or a warning is reached by a case, or is listed with the reason: in a
 `.unreachable` file when no script can reach it, or in a `.unchecked` file when its message is built from
-a variable. Most unreachable places are in the interpreter `Evaluator.eval`, which no code of `src/main`
+a variable. Most unreachable places are in the interpreter `Evaluator.eval`, which running a script never
 calls (the solvers use the compiled rates of `RateCompiler`; `RateCompilerTest` compares the two). After a
 deliberate change of a message, regenerate the references with
 `mvn test -Dtest=GoldenMessagesTest -Dgolden.update=true`, review `git diff --word-diff`, and say in the

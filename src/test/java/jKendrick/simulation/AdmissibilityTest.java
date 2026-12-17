@@ -33,9 +33,10 @@ class AdmissibilityTest {
                         Simulation Sim solver: 'gillespie'; scenario: 'Sc';
                             from: 0; to: 10; step: 1.
                         """;
-        GroundModel groundModel = Kendrick.load(script);
+        Experiment experiment = Kendrick.load(script);
+        GroundModel groundModel = experiment.groundModel();
         IllegalStateException ex =
-                assertThrows(IllegalStateException.class, () -> Kendrick.run(groundModel));
+                assertThrows(IllegalStateException.class, () -> Kendrick.run(experiment));
         assertTrue(ex.getMessage().contains("I --> R"), ex.getMessage());
         assertTrue(ex.getMessage().contains("nonnegative"), ex.getMessage());
     }
@@ -53,9 +54,10 @@ class AdmissibilityTest {
                         Simulation Sim solver: 'gillespie'; scenario: 'Sc';
                             from: 0; to: 10; step: 1.
                         """;
-        GroundModel groundModel = Kendrick.load(script);
+        Experiment experiment = Kendrick.load(script);
+        GroundModel groundModel = experiment.groundModel();
         IllegalStateException ex =
-                assertThrows(IllegalStateException.class, () -> Kendrick.run(groundModel));
+                assertThrows(IllegalStateException.class, () -> Kendrick.run(experiment));
         assertTrue(ex.getMessage().contains("NaN"), ex.getMessage());
         assertTrue(ex.getMessage().contains("S_a --> I_a"), ex.getMessage());
     }
@@ -70,8 +72,9 @@ class AdmissibilityTest {
                         Simulation Sim solver: 'nextReaction'; scenario: 'Sc';
                             from: 0; to: 10; step: 1.
                         """;
-        GroundModel groundModel = Kendrick.load(script);
-        assertThrows(IllegalStateException.class, () -> Kendrick.run(groundModel));
+        Experiment experiment = Kendrick.load(script);
+        GroundModel groundModel = experiment.groundModel();
+        assertThrows(IllegalStateException.class, () -> Kendrick.run(experiment));
     }
 
     @Test
@@ -86,9 +89,10 @@ class AdmissibilityTest {
                         Simulation Sim solver: 'gillespie'; scenario: 'Sc';
                             from: 0; to: 2; step: 1.
                         """;
-        GroundModel groundModel = Kendrick.load(script);
+        Experiment experiment = Kendrick.load(script);
+        GroundModel groundModel = experiment.groundModel();
         IllegalStateException ex =
-                assertThrows(IllegalStateException.class, () -> Kendrick.run(groundModel));
+                assertThrows(IllegalStateException.class, () -> Kendrick.run(experiment));
         assertTrue(ex.getMessage().contains("S_a is 2.5"), ex.getMessage());
         // the deterministic solver takes it
         Trajectory deterministic = new RungeKuttaSolver(1).solve(groundModel, 0, 2, 1).get(0);
@@ -105,8 +109,9 @@ class AdmissibilityTest {
                         Simulation Sim solver: 'tauLeap'; scenario: 'Sc';
                             from: 0; to: 5; step: 1; seed: 7.
                         """;
-        GroundModel groundModel = Kendrick.load(script);
-        List<Trajectory> runs = Kendrick.run(groundModel);
+        Experiment experiment = Kendrick.load(script);
+        GroundModel groundModel = experiment.groundModel();
+        List<Trajectory> runs = Kendrick.run(experiment);
         for (double[] state : runs.get(0).states) {
             assertEquals(1000.0, state[0] + state[1] + state[2], 0.0);
             for (double size : state) {

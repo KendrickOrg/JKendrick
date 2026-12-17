@@ -29,7 +29,7 @@ class ModelBuilderTest {
         String path = "/models/Model" + number + ".kendrick";
         try (InputStream stream = ModelBuilderTest.class.getResourceAsStream(path)) {
             String script = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-            return ModelBuilder.build(KendrickParserFacade.parse(script, path));
+            return ModelBuilder.build(KendrickParserFacade.parse(script, path)).groundModel();
         }
     }
 
@@ -294,7 +294,8 @@ class ModelBuilderTest {
                 Composition C model: 'A'.
                 Scenario Sc on: 'C'; beta: 1; S: 10; I: 1.
                 """;
-        GroundModel groundModel = ModelBuilder.build(KendrickParserFacade.parse(script));
+        GroundModel groundModel =
+                ModelBuilder.build(KendrickParserFacade.parse(script)).groundModel();
         assertTrue(groundModel.composed.concerns.get(0).definedByOdesOnly());
         assertEquals(0, groundModel.transitions().size());
         double[] derivatives = groundModel.derivatives(0, groundModel.initialState());
@@ -309,7 +310,8 @@ class ModelBuilderTest {
                 Composition C model: 'A'.
                 Scenario Sc on: 'C'; beta: 1; S: 10; I: 1.
                 """;
-        GroundModel ambiguousModel = ModelBuilder.build(KendrickParserFacade.parse(ambiguous));
+        GroundModel ambiguousModel =
+                ModelBuilder.build(KendrickParserFacade.parse(ambiguous)).groundModel();
         assertTrue(ambiguousModel.composed.concerns.get(0).definedByOdesOnly());
         assertEquals(0, ambiguousModel.transitions().size());
         double[] ambiguousDerivatives =
@@ -328,7 +330,8 @@ class ModelBuilderTest {
                 Composition C model: 'A'.
                 Scenario Sc on: 'C'; beta: 0.5; mu: 0.1; S: 90; I: 10.
                 """;
-        GroundModel groundModel = ModelBuilder.build(KendrickParserFacade.parse(script));
+        GroundModel groundModel =
+                ModelBuilder.build(KendrickParserFacade.parse(script)).groundModel();
         assertEquals(4, groundModel.transitions().size()); // S->I, S->out, I->out, out->S
         double[] derivatives = groundModel.derivatives(0, groundModel.initialState());
         assertEquals(0.1 * 100 - 0.5 * 90 - 0.1 * 90, derivatives[0], 1e-9);
@@ -356,7 +359,8 @@ class ModelBuilderTest {
                 """;
         // without entry, age is inherited: one birth per age class, proportional to its population
         String withoutEntry = sir + String.format(age, "") + rest;
-        GroundModel inherited = ModelBuilder.build(KendrickParserFacade.parse(withoutEntry));
+        GroundModel inherited =
+                ModelBuilder.build(KendrickParserFacade.parse(withoutEntry)).groundModel();
         double[] state = inherited.initialState();
         double births = 0;
         for (ComposedModel.Transition transition : inherited.transitions()) {
@@ -372,7 +376,8 @@ class ModelBuilderTest {
         // with entry: #(young), the whole inflow lands on the young, at the rate mu x
         // whole population
         String withEntry = sir + String.format(age, "entry: #(young);") + rest;
-        GroundModel acquired = ModelBuilder.build(KendrickParserFacade.parse(withEntry));
+        GroundModel acquired =
+                ModelBuilder.build(KendrickParserFacade.parse(withEntry)).groundModel();
         int count = 0;
         for (ComposedModel.Transition transition : acquired.transitions()) {
             if (transition.isBirth()) {
@@ -476,7 +481,8 @@ class ModelBuilderTest {
     }
 
     private static List<String> arcs(String script) throws SemanticException {
-        GroundModel groundModel = ModelBuilder.build(KendrickParserFacade.parse(script));
+        GroundModel groundModel =
+                ModelBuilder.build(KendrickParserFacade.parse(script)).groundModel();
         List<String> arcs = new java.util.ArrayList<>();
         for (Concern.LocalTransition transition :
                 groundModel.composed.concerns.get(0).transitions) {
@@ -628,6 +634,6 @@ class ModelBuilderTest {
                         Composition C model: 'A'.
                         Scenario Sc on: 'C'.
                         """);
-        assertEquals(2, ModelBuilder.build(ok).dimension());
+        assertEquals(2, ModelBuilder.build(ok).groundModel().dimension());
     }
 }

@@ -53,7 +53,7 @@ class RateCompilerTest {
                 Composition C model: 'A'.
                 Scenario Sc on: 'C'; beta: 0.3; S: 10; I: 4.
                 """;
-        GroundModel groundModel = Kendrick.load(script);
+        GroundModel groundModel = Kendrick.load(script).groundModel();
         double[] derivatives = groundModel.derivatives(2.0, new double[] {10, 4});
         assertEquals(-0.3 * 4 * Math.sin(2.0), derivatives[0], 1e-12);
         assertEquals(0.3 * 4 * Math.sin(2.0), derivatives[1], 1e-12);
@@ -117,7 +117,7 @@ class RateCompilerTest {
                 Composition C model: 'SIR'.
                 Scenario Sc on: 'C'; beta: 0.5; gamma: 0.25; S: 990; I: 10.
                 """;
-        GroundModel groundModel = Kendrick.load(timed);
+        GroundModel groundModel = Kendrick.load(timed).groundModel();
         assertEquals(1, groundModel.timeDependent().length);
         ComposedModel.Transition timeDependentTransition =
                 groundModel.transitions().get(groundModel.timeDependent()[0]);

@@ -3,6 +3,7 @@ package jKendrick.ui;
 import jKendrick.Kendrick;
 import jKendrick.chart.ChartRenderer;
 import jKendrick.model.GroundModel;
+import jKendrick.simulation.Experiment;
 import jKendrick.simulation.Trajectory;
 import jKendrick.simulation.VisualizationSpec;
 import java.awt.*;
@@ -171,10 +172,11 @@ public final class KendrickStudio extends JFrame {
         new SwingWorker<Result, Void>() {
             @Override
             protected Result doInBackground() {
-                GroundModel model = Kendrick.load(source);
-                List<Trajectory> runs = Kendrick.run(model);
-                List<VisualizationSpec> specs = Kendrick.visualizations(model);
-                return new Result(model, runs, ChartRenderer.chart(specs.get(0), runs));
+                Experiment experiment = Kendrick.load(source);
+                List<Trajectory> runs = Kendrick.run(experiment);
+                List<VisualizationSpec> specs = Kendrick.visualizations(experiment);
+                XYChart chart = ChartRenderer.chart(specs.get(0), runs);
+                return new Result(experiment.groundModel(), runs, chart);
             }
 
             @Override

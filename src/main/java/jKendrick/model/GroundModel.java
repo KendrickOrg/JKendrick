@@ -1,6 +1,5 @@
 package jKendrick.model;
 
-import jKendrick.dsl.ast.Ast;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -32,14 +31,6 @@ public final class GroundModel {
     private final double[] initialState;
     private final List<ComposedModel.Transition> transitions;
 
-    /** Arguments of the Simulation entity (solver, from, to, step...), or empty. */
-    public final Map<String, Ast.Literal> simulation;
-
-    /**
-     * Arguments of the Visualization entities, by entity name (plot, data, legends...), or empty.
-     */
-    public final Map<String, Map<String, Ast.Literal>> visualizations;
-
     /** Warnings that are not errors: those of the composition, then those of the scenario. */
     public final List<String> warnings;
 
@@ -49,44 +40,6 @@ public final class GroundModel {
             Map<String, ParameterValue> parameters,
             Map<String, String> variables,
             double[] initialState,
-            Map<String, Ast.Literal> simulation) {
-        this(
-                name,
-                composed,
-                parameters,
-                variables,
-                initialState,
-                simulation,
-                Collections.emptyMap());
-    }
-
-    public GroundModel(
-            String name,
-            ComposedModel composed,
-            Map<String, ParameterValue> parameters,
-            Map<String, String> variables,
-            double[] initialState,
-            Map<String, Ast.Literal> simulation,
-            Map<String, Map<String, Ast.Literal>> visualizations) {
-        this(
-                name,
-                composed,
-                parameters,
-                variables,
-                initialState,
-                simulation,
-                visualizations,
-                Collections.emptyList());
-    }
-
-    public GroundModel(
-            String name,
-            ComposedModel composed,
-            Map<String, ParameterValue> parameters,
-            Map<String, String> variables,
-            double[] initialState,
-            Map<String, Ast.Literal> simulation,
-            Map<String, Map<String, Ast.Literal>> visualizations,
             List<String> scenarioWarnings) {
         this.name = name;
         List<String> allWarnings = new ArrayList<>(composed.warnings);
@@ -97,14 +50,6 @@ public final class GroundModel {
         this.variables = Collections.unmodifiableMap(new LinkedHashMap<>(variables));
         this.initialState = initialState.clone();
         this.transitions = composed.transitions();
-        this.simulation = Collections.unmodifiableMap(new LinkedHashMap<>(simulation));
-        Map<String, Map<String, Ast.Literal>> byEntity = new LinkedHashMap<>();
-        for (Map.Entry<String, Map<String, Ast.Literal>> entity : visualizations.entrySet()) {
-            byEntity.put(
-                    entity.getKey(),
-                    Collections.unmodifiableMap(new LinkedHashMap<>(entity.getValue())));
-        }
-        this.visualizations = Collections.unmodifiableMap(byEntity);
     }
 
     public double[] initialState() {

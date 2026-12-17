@@ -33,7 +33,8 @@ class RenamingTest {
             "Simulation Sim solver: 'rungeKutta'; scenario: 'Sc'; from: 0; to: 1; step: 1.";
 
     static GroundModel built(String script) {
-        return ModelBuilder.build(KendrickParserFacade.parse(script, "renaming.kendrick"));
+        return ModelBuilder.build(KendrickParserFacade.parse(script, "renaming.kendrick"))
+                .groundModel();
     }
 
     static List<String> compartmentNames(GroundModel groundModel) {

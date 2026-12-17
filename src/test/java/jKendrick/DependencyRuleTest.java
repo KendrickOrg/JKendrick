@@ -1,21 +1,33 @@
 package jKendrick;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import jKendrick.simulation.Argument;
+import jKendrick.simulation.Experiment;
+import jKendrick.simulation.RunSettings;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
  * The Dependency Rule (Martin, Clean Architecture, ch. 22): the dependencies of the source code
- * point inward. The meta-model ({@code model}) is at the center; around it are the translation
- * ({@code dsl.semantics}) and the simulation; the parser, the charts and the user interface are
- * outside.
+ * point inward. The meta-model ({@code model}) is at the center. The simulation runs its ground
+ * models. The translation ({@code dsl.semantics}) reads the syntax tree and builds what it denotes:
+ * a ground model and its run settings. The parser, the charts and the user interface are outside.
+ *
+ * <p>The rules of the inner packages list what each may use, so that a new package is forbidden to
+ * them until it is listed.
  */
 class DependencyRuleTest {
+    private static final String JAVA = "java..";
     private static final String MODEL = "jKendrick.model..";
     private static final String SYNTAX_TREE = "jKendrick.dsl.ast..";
     private static final String PARSER = "jKendrick.dsl.parser..";
@@ -39,70 +51,35 @@ class DependencyRuleTest {
     }
 
     @Test
-    void theSyntaxTreeDependsOnNoOtherPackage() {
-        noClasses()
-                .that()
-                .resideInAPackage(SYNTAX_TREE)
-                .should()
-                .dependOnClassesThat()
-                .resideInAnyPackage(
-                        MODEL,
-                        PARSER,
-                        GRAMMAR,
-                        TRANSLATION,
-                        SIMULATION,
-                        CHART,
-                        USER_INTERFACE,
-                        ENTRY_POINT,
-                        "org.antlr..")
-                .check(classes);
+    void theModelUsesNoOtherPackage() {
+        assertUsesOnly(MODEL, resideInAnyPackage(MODEL, JAVA));
     }
 
     @Test
-    void theModelDependsOnNeitherTheTranslationNorTheSimulation() {
-        noClasses()
-                .that()
-                .resideInAPackage(MODEL)
-                .should()
-                .dependOnClassesThat()
-                .resideInAnyPackage(
-                        PARSER,
-                        GRAMMAR,
-                        TRANSLATION,
-                        SIMULATION,
-                        CHART,
-                        USER_INTERFACE,
-                        ENTRY_POINT)
-                .check(classes);
+    void theSyntaxTreeUsesNoOtherPackage() {
+        assertUsesOnly(SYNTAX_TREE, resideInAnyPackage(SYNTAX_TREE, JAVA));
     }
 
     @Test
-    void theTranslationDependsOnNeitherTheParserNorTheSimulation() {
-        noClasses()
-                .that()
-                .resideInAPackage(TRANSLATION)
-                .should()
-                .dependOnClassesThat()
-                .resideInAnyPackage(
-                        PARSER,
-                        GRAMMAR,
-                        SIMULATION,
-                        CHART,
-                        USER_INTERFACE,
-                        ENTRY_POINT,
-                        "org.antlr..")
-                .check(classes);
+    void theSimulationUsesOnlyTheModel() {
+        assertUsesOnly(SIMULATION, resideInAnyPackage(SIMULATION, MODEL, JAVA));
     }
 
     @Test
-    void theSimulationDependsOnNeitherTheParserNorTheTranslation() {
-        noClasses()
+    void theTranslationUsesOnlyTheSyntaxTreeTheModelAndTheRunSettings() {
+        assertUsesOnly(
+                TRANSLATION,
+                resideInAnyPackage(TRANSLATION, SYNTAX_TREE, MODEL, JAVA)
+                        .or(belongToAnyOf(Experiment.class, RunSettings.class, Argument.class)));
+    }
+
+    private static void assertUsesOnly(
+            String packageIdentifier, DescribedPredicate<JavaClass> allowed) {
+        classes()
                 .that()
-                .resideInAPackage(SIMULATION)
+                .resideInAPackage(packageIdentifier)
                 .should()
-                .dependOnClassesThat()
-                .resideInAnyPackage(
-                        PARSER, GRAMMAR, TRANSLATION, CHART, USER_INTERFACE, ENTRY_POINT)
+                .onlyDependOnClassesThat(allowed)
                 .check(classes);
     }
 

@@ -37,7 +37,7 @@ class NameClashTest {
     }
 
     static GroundModel build(String script, String fileName) {
-        return ModelBuilder.build(KendrickParserFacade.parse(script, fileName));
+        return ModelBuilder.build(KendrickParserFacade.parse(script, fileName)).groundModel();
     }
 
     static void rejected(String script, String... words) {

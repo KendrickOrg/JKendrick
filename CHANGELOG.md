@@ -19,6 +19,14 @@ solvers; the command line, the language and the output files are unchanged.
 - The nested class `Compiled.Const` is now `Compiled.Constant`.
 - `ChartRenderer` is now in the package `jKendrick.chart` (it was in `jKendrick.simulation`).
 - `Solver.isStochastic()`, which nothing used, is removed.
+- `GroundModel` no longer carries the arguments of the Simulations and Visualizations: its fields
+  `simulation` and `visualizations` are removed, and it has one constructor. `Kendrick.load`,
+  `Kendrick.build` and `ModelBuilder.build` now return an `Experiment`, which holds the
+  `groundModel()` and its `settings()` (`RunSettings`). `Kendrick.run`, `Kendrick.visualizations`
+  and `SimulationRunner.run` take the `Experiment`. To update a program, pass the result of `load`
+  to them, and use its `groundModel()` elsewhere.
+- `SimulationRunner.Settings.of` and `VisualizationSpec.of` take the new type `Argument` instead of
+  `Ast.Literal`, and `VisualizationSpec.data` is a list of `IndexedName`s.
 - The meta-model has its own expressions: `jKendrick.model` gains the sealed types `Expression`
   (`Number`, `Name`, `Binary`, `Negation`, `Call` and `Sum`) and `NumberArray` (`Scalar` and
   `Nested`), and the record `IndexedName`. `Concern`, `Concern.LocalTransition`,

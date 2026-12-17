@@ -35,7 +35,8 @@ class InflowTest {
 
     private static GroundModel build(String tail) {
         String script = SI + tail + SIMULATION;
-        return ModelBuilder.build(KendrickParserFacade.parse(script, "inflow.kendrick"));
+        return ModelBuilder.build(KendrickParserFacade.parse(script, "inflow.kendrick"))
+                .groundModel();
     }
 
     private static double derivative(GroundModel groundModel, String... compartment) {

@@ -6,11 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jKendrick.Kendrick;
-import jKendrick.dsl.ast.Ast;
 import jKendrick.dsl.semantics.SemanticException;
 import jKendrick.model.GroundModel;
+import jKendrick.model.IndexedName;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -19,9 +20,9 @@ class VisualizationSpecTest {
 
     @Test
     void theVisualizationEntityIsCollected() throws IOException {
-        GroundModel groundModel = SolversTest.model(4);
-        assertEquals(1, groundModel.visualizations.size());
-        VisualizationSpec spec = Kendrick.visualizations(groundModel).get(0);
+        Experiment experiment = SolversTest.experiment(4);
+        assertEquals(1, experiment.settings().visualizations().size());
+        VisualizationSpec spec = Kendrick.visualizations(experiment).get(0);
         assertEquals("InfluenzaViz", spec.name);
         assertEquals("diagram", spec.plot);
         assertEquals("InfluenzaSim", spec.simulation);
@@ -29,20 +30,21 @@ class VisualizationSpecTest {
         assertEquals("Infectious", spec.legendTitle);
         assertEquals("Time (days)", spec.xLabel);
         assertEquals(1, spec.data.size());
-        assertEquals("I", spec.data.get(0).base);
-        assertEquals(List.of("species"), spec.data.get(0).indices);
+        assertEquals("I", spec.data.get(0).base());
+        assertEquals(List.of("species"), spec.data.get(0).indices());
         // Model 3 plots the infectious birds per zone
-        VisualizationSpec perZone = Kendrick.visualizations(SolversTest.model(3)).get(0);
-        assertEquals(List.of("birds", "zone"), perZone.data.get(0).indices);
+        VisualizationSpec perZone = Kendrick.visualizations(SolversTest.experiment(3)).get(0);
+        assertEquals(List.of("birds", "zone"), perZone.data.get(0).indices());
         assertTrue(perZone.legends.isEmpty());
     }
 
     @Test
     void dataNamesSumOverTheAttributesNotListed() throws IOException {
-        GroundModel groundModel = SolversTest.model(3); // status x species x zone(15)
+        Experiment experiment = SolversTest.experiment(3); // status x species x zone(15)
+        GroundModel groundModel = experiment.groundModel();
         Trajectory trajectory = new RungeKuttaSolver(1).solve(groundModel, 0, 10, 1).get(0);
         Map<String, double[]> perZone =
-                Kendrick.visualizations(groundModel).get(0).series(trajectory); // I_birds_zone
+                Kendrick.visualizations(experiment).get(0).series(trajectory); // I_birds_zone
         assertEquals(15, perZone.size());
         assertEquals(
                 List.of("I_birds_1", "I_birds_2"), new ArrayList<>(perZone.keySet()).subList(0, 2));
@@ -90,19 +92,22 @@ class VisualizationSpecTest {
 
     @Test
     void withoutDataThereIsOneSeriesPerStatus() throws IOException {
-        GroundModel groundModel = SolversTest.model(1); // its Visualization has no data: argument
+        // the Visualization of Model 1 has no data: argument
+        Experiment experiment = SolversTest.experiment(1);
+        GroundModel groundModel = experiment.groundModel();
         Trajectory trajectory = new RungeKuttaSolver(1).solve(groundModel, 0, 5, 1).get(0);
-        VisualizationSpec spec = Kendrick.visualizations(groundModel).get(0);
+        VisualizationSpec spec = Kendrick.visualizations(experiment).get(0);
         assertTrue(spec.data.isEmpty());
         assertEquals(
                 List.of("S", "E", "I", "R"), new ArrayList<>(spec.series(trajectory).keySet()));
         assertArrayEquals(
                 trajectory.aggregate("status").get("E"), spec.series(trajectory).get("E"), 1e-12);
 
+        Experiment sirExperiment = Kendrick.load(SolversTest.SIR);
         GroundModel sir =
-                Kendrick.load(SolversTest.SIR); // no Visualization entity at all: a default one
+                sirExperiment.groundModel(); // no Visualization entity at all: a default one
         Trajectory sirTrajectory = new RungeKuttaSolver(1).solve(sir, 0, 5, 1).get(0);
-        List<VisualizationSpec> specs = Kendrick.visualizations(sir);
+        List<VisualizationSpec> specs = Kendrick.visualizations(sirExperiment);
         assertEquals(1, specs.size());
         assertEquals("Time (days)", specs.get(0).xLabel);
         assertEquals("Number of individuals", specs.get(0).yLabel);
@@ -149,25 +154,28 @@ class VisualizationSpecTest {
         assertThrows(SemanticException.class, () -> Kendrick.load(script));
     }
 
-    // ---- literal helpers
+    // ---- argument helpers
 
-    private static Map<String, Ast.Literal> args(Object... keysAndValues) {
-        Map<String, Ast.Literal> literals = new java.util.LinkedHashMap<>();
+    private static Map<String, Argument> args(Object... keysAndValues) {
+        Map<String, Argument> arguments = new java.util.LinkedHashMap<>();
         for (int i = 0; i < keysAndValues.length; i += 2) {
-            literals.put((String) keysAndValues[i], (Ast.Literal) keysAndValues[i + 1]);
+            arguments.put((String) keysAndValues[i], (Argument) keysAndValues[i + 1]);
         }
-        return literals;
+        return arguments;
     }
 
-    private static Ast.Literal str(String text) {
-        return Ast.Literal.string(text);
+    private static Argument str(String text) {
+        return new Argument.Text(text);
     }
 
-    private static Ast.Literal id(String name) {
-        return Ast.Literal.identifier(name);
+    /** A name as the translation builds it: split at its underscores. */
+    private static Argument id(String name) {
+        List<String> parts = Arrays.asList(name.split("_"));
+        return new Argument.Name(
+                name, new IndexedName(parts.get(0), parts.subList(1, parts.size())));
     }
 
-    private static Ast.Literal array(Ast.Literal... elements) {
-        return Ast.Literal.array(List.of(elements));
+    private static Argument array(Argument... elements) {
+        return new Argument.Array(List.of(elements));
     }
 }

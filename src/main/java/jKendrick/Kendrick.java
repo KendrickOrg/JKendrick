@@ -5,6 +5,8 @@ import jKendrick.dsl.ast.Ast;
 import jKendrick.dsl.parser.KendrickParserFacade;
 import jKendrick.dsl.semantics.ModelBuilder;
 import jKendrick.model.GroundModel;
+import jKendrick.simulation.Argument;
+import jKendrick.simulation.Experiment;
 import jKendrick.simulation.SimulationRunner;
 import jKendrick.simulation.Trajectory;
 import jKendrick.simulation.VisualizationSpec;
@@ -19,7 +21,8 @@ import java.util.Map;
 import org.knowm.xchart.XYChart;
 
 /**
- * Entry point of the DSL pipeline: script -> AST -> ground model -> trajectories.
+ * Entry point of the DSL pipeline: script -> AST -> ground model and its run settings ->
+ * trajectories.
  *
  * <p>Command line:
  *
@@ -36,32 +39,33 @@ import org.knowm.xchart.XYChart;
 public final class Kendrick {
     private Kendrick() {}
 
-    public static GroundModel load(Path script) throws IOException {
+    public static Experiment load(Path script) throws IOException {
         return build(KendrickParserFacade.parseFile(script));
     }
 
-    public static GroundModel load(String source) {
+    public static Experiment load(String source) {
         return build(KendrickParserFacade.parse(source));
     }
 
-    public static GroundModel build(Ast.Script ast) {
+    public static Experiment build(Ast.Script ast) {
         return ModelBuilder.build(ast);
     }
 
-    public static List<Trajectory> run(GroundModel model) {
-        return SimulationRunner.run(model);
+    public static List<Trajectory> run(Experiment experiment) {
+        return SimulationRunner.run(experiment);
     }
 
     /**
-     * The Visualization entities of the model as specifications; a default one when it has none.
+     * The Visualization entities of the script as specifications; a default one when it has none.
      */
-    public static List<VisualizationSpec> visualizations(GroundModel model) {
+    public static List<VisualizationSpec> visualizations(Experiment experiment) {
         List<VisualizationSpec> specs = new ArrayList<>();
-        for (Map.Entry<String, Map<String, Ast.Literal>> entry : model.visualizations.entrySet()) {
+        for (Map.Entry<String, Map<String, Argument>> entry :
+                experiment.settings().visualizations().entrySet()) {
             specs.add(VisualizationSpec.of(entry.getKey(), entry.getValue()));
         }
         if (specs.isEmpty()) {
-            specs.add(VisualizationSpec.of(model.name, Collections.emptyMap()));
+            specs.add(VisualizationSpec.of(experiment.groundModel().name, Collections.emptyMap()));
         }
         return specs;
     }
@@ -98,7 +102,8 @@ public final class Kendrick {
                             + " [--show]");
             System.exit(2);
         }
-        GroundModel groundModel = load(Paths.get(script));
+        Experiment experiment = load(Paths.get(script));
+        GroundModel groundModel = experiment.groundModel();
         for (String warning : groundModel.warnings) {
             System.err.println("warning: " + warning);
         }
@@ -108,7 +113,7 @@ public final class Kendrick {
                 groundModel.composed.concerns.size(),
                 groundModel.composed.compartments.size(),
                 groundModel.transitions().size());
-        List<Trajectory> runs = run(groundModel);
+        List<Trajectory> runs = run(experiment);
         Trajectory first = runs.get(0);
         System.out.printf(
                 "%d run(s), t = %s .. %s%n",
@@ -126,7 +131,7 @@ public final class Kendrick {
             System.out.println("trajectory written to " + csv);
         }
         if (png != null || show) {
-            List<VisualizationSpec> specs = visualizations(groundModel);
+            List<VisualizationSpec> specs = visualizations(experiment);
             for (VisualizationSpec spec : specs) {
                 XYChart chart = ChartRenderer.chart(spec, runs);
                 if (png != null) {

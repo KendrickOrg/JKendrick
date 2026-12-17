@@ -69,11 +69,9 @@ final class ScenarioBuilder {
      * The ground model denoted by the scenario; its errors are located at the scenario unless they
      * are already located at one of its assignments.
      */
-    static GroundModel groundModel(
-            ComposedModel composed, Ast.Scenario scenario, RunSettings settings) {
+    static GroundModel groundModel(ComposedModel composed, Ast.Scenario scenario) {
         try {
-            return new ScenarioBuilder(composed, scenario)
-                    .build(settings.simulationArguments(), settings.visualizations());
+            return new ScenarioBuilder(composed, scenario).build();
         } catch (SemanticException e) {
             throw e.at(scenario);
         }
@@ -86,9 +84,7 @@ final class ScenarioBuilder {
         this.initialState = new InitialStateBuilder(composed, where);
     }
 
-    private GroundModel build(
-            Map<String, Ast.Literal> simulationArguments,
-            Map<String, Map<String, Ast.Literal>> visualizations) {
+    private GroundModel build() {
         for (Ast.Binding binding : scenario.bindings) {
             if (binding.variable.length() != 1) {
                 throw new SemanticException(
@@ -129,8 +125,6 @@ final class ScenarioBuilder {
                 parameters,
                 variables,
                 initialState.state(),
-                simulationArguments,
-                visualizations,
                 initialState.warnings());
     }
 

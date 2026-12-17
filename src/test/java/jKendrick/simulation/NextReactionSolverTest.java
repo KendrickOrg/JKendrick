@@ -175,16 +175,18 @@ class NextReactionSolverTest {
 
     @Test
     void gillespieRefusesARateThatReadsTheTime() {
-        GroundModel groundModel = Kendrick.load(decay("0.1*t", "gillespie"));
+        Experiment experiment = Kendrick.load(decay("0.1*t", "gillespie"));
+        GroundModel groundModel = experiment.groundModel();
         IllegalStateException ex =
-                assertThrows(IllegalStateException.class, () -> Kendrick.run(groundModel));
+                assertThrows(IllegalStateException.class, () -> Kendrick.run(experiment));
         assertTrue(ex.getMessage().contains("reads the time"), ex.getMessage());
         assertTrue(ex.getMessage().contains("nextReaction"), ex.getMessage());
     }
 
     @Test
     void sameSeedSameTrajectory() {
-        GroundModel groundModel = Kendrick.load(decay("0.1*(1+cos(t))", "nextReaction"));
+        GroundModel groundModel =
+                Kendrick.load(decay("0.1*(1+cos(t))", "nextReaction")).groundModel();
         Trajectory first = new NextReactionSolver(1, 3).solve(groundModel, 0, 10, 1).get(0);
         Trajectory second = new NextReactionSolver(1, 3).solve(groundModel, 0, 10, 1).get(0);
         for (int i = 0; i < first.size(); i++) {
@@ -206,8 +208,9 @@ class NextReactionSolverTest {
                 Simulation Sim solver: 'nextReaction'; scenario: 'Sc';
                     from: 0; to: 60; step: 1; runs: 20; seed: 7.
                 """;
-        GroundModel groundModel = Kendrick.load(sir);
-        List<Trajectory> runs = Kendrick.run(groundModel);
+        Experiment experiment = Kendrick.load(sir);
+        GroundModel groundModel = experiment.groundModel();
+        List<Trajectory> runs = Kendrick.run(experiment);
         double meanR60 = 0;
         for (Trajectory run : runs) {
             for (double[] state : run.states) {

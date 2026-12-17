@@ -4,6 +4,8 @@ import jKendrick.dsl.ast.Ast;
 import jKendrick.model.ComposedModel;
 import jKendrick.model.Concern;
 import jKendrick.model.GroundModel;
+import jKendrick.simulation.Experiment;
+import jKendrick.simulation.RunSettings;
 import java.util.Map;
 
 /**
@@ -22,12 +24,14 @@ import java.util.Map;
  *       gives parameters constant, tabulated or functional values (the heterogeneities, which are
  *       the only place where concerns interact), and gives the compartments their initial
  *       cardinalities.
+ *   <li>The {@code Simulation} and {@code Visualization} entities give the {@link RunSettings} of
+ *       the ground model. The two together are an {@link Experiment}.
  * </ol>
  *
  * <p>Each rule of Appendix B of the paper is translated by its own class: {@link ConcernBuilder}
  * the concerns (rule B.2), with {@link IndependenceCheck}; {@link CompositionBuilder} the
  * composition (B.3); {@link ScenarioBuilder} the scenario (B.4), with {@link InitialStateBuilder};
- * {@link RunSettings} the arguments of the Simulations and Visualizations (B.5).
+ * {@link RunSettingsBuilder} the arguments of the Simulations and Visualizations (B.5).
  */
 public final class ModelBuilder {
 
@@ -40,18 +44,19 @@ public final class ModelBuilder {
     private ModelBuilder() {}
 
     /**
-     * The ground model denoted by a script. The rules are applied, and their checks made, in this
-     * order: the concerns (B.2), the composition (B.3), the Scenario entity (B.4), the arguments of
-     * the Simulations and Visualizations (B.5), and then the body of the scenario (B.4): its
-     * bindings, its assignments and the cycles between its formulas. A script with several errors
-     * reports the first one in this order.
+     * The ground model denoted by a script, with its run settings. The rules are applied, and their
+     * checks made, in this order: the concerns (B.2), the composition (B.3), the Scenario entity
+     * (B.4), the arguments of the Simulations and Visualizations (B.5), and then the body of the
+     * scenario (B.4): its bindings, its assignments and the cycles between its formulas. A script
+     * with several errors reports the first one in this order.
      */
-    public static GroundModel build(Ast.Script script) {
+    public static Experiment build(Ast.Script script) {
         Map<String, Concern> concerns = ConcernBuilder.concerns(script);
         Ast.Composition composition = CompositionBuilder.composition(script);
         ComposedModel composed = CompositionBuilder.compose(composition, concerns);
         Ast.Scenario scenario = ScenarioBuilder.scenario(script, composition);
-        RunSettings settings = RunSettings.of(script);
-        return ScenarioBuilder.groundModel(composed, scenario, settings);
+        RunSettings settings = RunSettingsBuilder.runSettings(script);
+        GroundModel groundModel = ScenarioBuilder.groundModel(composed, scenario);
+        return new Experiment(groundModel, settings);
     }
 }
