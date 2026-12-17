@@ -20,10 +20,6 @@ public record IndexedName(String base, List<String> indices) {
     /** The name with its underscores, except trailing ones, which the split drops. */
     @Override
     public String toString() {
-        StringBuilder text = new StringBuilder(base);
-        for (String index : indices) {
-            text.append('_').append(index);
-        }
-        return text.toString();
+        return indices.isEmpty() ? base : base + "_" + String.join("_", indices);
     }
 }

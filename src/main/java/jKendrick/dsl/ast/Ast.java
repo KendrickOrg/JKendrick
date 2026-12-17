@@ -1,6 +1,5 @@
 package jKendrick.dsl.ast;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -55,18 +54,20 @@ public final class Ast {
      * script does not give is null, or an empty list or map.
      *
      * @param attribute the single attribute of the concern, or null when the concern has none
-     * @param parameterFormulas the default formulas of parameters, e.g. {@code lambda: #(beta*I/N)}
-     * @param connectionMatrix the rows of {@code connectionMatrix:}, or null
-     * @param topology the named graph of {@code topology:}, or null
-     * @param transitionRate the rate of {@code transitionRate:}, or null
      * @param entry the value of {@code entry:}, taken by individuals entering the population
      *     (births, immigration), or null
      * @param inherited whether the attribute is declared {@code inherited}: its values are
      *     inherited on purpose
+     * @param parameterFormulas the default formulas of parameters, e.g. {@code lambda: #(beta*I/N)}
+     * @param connectionMatrix the rows of {@code connectionMatrix:}, or null
+     * @param topology the named graph of {@code topology:}, or null
+     * @param transitionRate the rate of {@code transitionRate:}, or null
      */
     public record KModel(
             String name,
             Attribute attribute,
+            String entry,
+            boolean inherited,
             List<String> parameters,
             Map<String, Expr> parameterFormulas,
             List<Equation> equations,
@@ -74,8 +75,6 @@ public final class Ast {
             List<List<Double>> connectionMatrix,
             Topology topology,
             Expr transitionRate,
-            String entry,
-            boolean inherited,
             Position position)
             implements Entity {
         public KModel {
@@ -254,9 +253,7 @@ public final class Ast {
         /** The name with its underscores, except trailing ones, which the split drops. */
         @Override
         public String toString() {
-            List<String> parts = new ArrayList<>(List.of(base));
-            parts.addAll(indices);
-            return String.join("_", parts);
+            return indices.isEmpty() ? base : base + "_" + String.join("_", indices);
         }
     }
 

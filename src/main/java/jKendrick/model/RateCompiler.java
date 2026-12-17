@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Compiles an expression into a {@link Compiled} closure for a fixed context (compartment, owner
@@ -21,7 +23,7 @@ public final class RateCompiler {
 
     /** What a compiled expression reads: the state indices, and whether it reads the time. */
     public static final class Reads {
-        public final java.util.Set<Integer> state = new java.util.TreeSet<>();
+        public final Set<Integer> state = new TreeSet<>();
         public boolean time;
     }
 

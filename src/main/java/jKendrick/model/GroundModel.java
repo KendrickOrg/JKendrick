@@ -2,7 +2,6 @@ package jKendrick.model;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,7 +74,7 @@ public final class GroundModel {
 
     /** A context for evaluating an expression of {@code owner} localized to {@code current}. */
     public Context context(double t, double[] state, Compartment current, Concern owner) {
-        return new Context(this, t, state, current, owner, new HashMap<>());
+        return new Context(this, t, state, current, owner, Map.of());
     }
 
     /**
@@ -93,7 +92,7 @@ public final class GroundModel {
                 state,
                 transition.target(),
                 transition.concern(),
-                new HashMap<>(),
+                Map.of(),
                 composed.entryAttributes(transition.concern().attribute().name()));
     }
 

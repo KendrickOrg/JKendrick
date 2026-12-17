@@ -30,7 +30,7 @@ public final class SimulationRunner {
      * constructor does not. {@link RunSettings} holds them as written.
      */
     public record Settings(
-            String solver,
+            String solverName,
             double from,
             double to,
             double step,
@@ -41,7 +41,7 @@ public final class SimulationRunner {
             double quadratureStep) {
 
         public static Settings of(Map<String, Argument> arguments) {
-            String solver = string(arguments, "solver", "rungeKutta");
+            String solverName = string(arguments, "solver", "rungeKutta");
             double from = number(arguments, "from", 0);
             double to = number(arguments, "to", -1);
             double step = number(arguments, "step", 1);
@@ -58,12 +58,12 @@ public final class SimulationRunner {
             double quadratureStep =
                     number(arguments, "quadratureStep", NextReactionSolver.QUADRATURE_STEP);
             return new Settings(
-                    solver, from, to, step, runs, seed, substeps, panels, quadratureStep);
+                    solverName, from, to, step, runs, seed, substeps, panels, quadratureStep);
         }
 
         /** The solver that these settings name, with its own settings. */
-        public Solver newSolver() {
-            return switch (solver) {
+        public Solver solver() {
+            return switch (solverName) {
                 case "rungeKutta", "rk4" -> new RungeKuttaSolver(substeps);
                 case "gillespie" -> new GillespieSolver(runs, seed);
                 case "nextReaction", "anderson" ->
@@ -73,7 +73,7 @@ public final class SimulationRunner {
                         throw new IllegalArgumentException(
                                 ("Simulation: unknown solver '%s' "
                                                 + "(rungeKutta, gillespie, nextReaction, tauLeap)")
-                                        .formatted(solver));
+                                        .formatted(solverName));
             };
         }
 
@@ -109,6 +109,6 @@ public final class SimulationRunner {
     }
 
     public static List<Trajectory> run(GroundModel model, Settings settings) {
-        return settings.newSolver().solve(model, settings.from(), settings.to(), settings.step());
+        return settings.solver().solve(model, settings.from(), settings.to(), settings.step());
     }
 }

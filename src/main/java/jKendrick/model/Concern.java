@@ -116,13 +116,12 @@ public record Concern(
                             rename(binary.right(), renaming));
             case Expression.Negation negation ->
                     new Expression.Negation(rename(negation.operand(), renaming));
-            case Expression.Call call -> {
-                List<Expression> arguments = new ArrayList<>();
-                for (Expression argument : call.arguments()) {
-                    arguments.add(rename(argument, renaming));
-                }
-                yield new Expression.Call(call.function(), arguments);
-            }
+            case Expression.Call call ->
+                    new Expression.Call(
+                            call.function(),
+                            call.arguments().stream()
+                                    .map(argument -> rename(argument, renaming))
+                                    .toList());
             case Expression.Sum sum ->
                     new Expression.Sum(
                             sum.variable(),

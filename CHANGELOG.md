@@ -39,14 +39,20 @@ solvers; the command line, the language and the output files are unchanged.
   receives its `Position` when it is built, instead of `line`, `column` and `at(line, column)`.
   `Ast.NumberArray` (`Scalar`, `Nested`) and `Ast.Literal` (`Number`, `Text`, `Identifier`, `Array`)
   are sealed, without `isScalar` and `rank`. The models of a `Composition` and their renamings are one
-  list of `Ast.ModelRef`s. `KModel.connectionMatrix` is a list of rows.
+  list of `Ast.ModelRef`s. `KModel.connectionMatrix` is a list of rows. The factories
+  `Ast.Literal.number`, `string`, `identifier` and `array` are removed.
 - The values of the meta-model are now records too: `Attribute`, `Compartment`, `Concern`,
   `Concern.LocalTransition`, `ComposedModel.Transition`, `Context`, `Compiled.Constant`, and the
   `IndexSpec`, `Constant`, `Table` and `Formula` of `ParameterValue`, which is sealed. Read
-  `attribute.name()` instead of `attribute.name`. Two of them are equal when their components are equal.
-  The constructors of `Attribute` with two and three arguments, which nothing used, are removed.
-- `SimulationRunner.Settings` and `VisualizationSpec` are now records. `Settings.solver()` gives the
-  name of the solver, and `Settings.newSolver()` the solver.
+  `attribute.name()` instead of `attribute.name`. Two of them are equal when their components are equal;
+  the state of a `Context` is an array, which is compared by identity. The constructors of `Attribute`
+  with two and three arguments, which nothing used, and the class `ParameterValue.Resolution` are removed.
+- `SimulationRunner.Settings` and `VisualizationSpec` are now records. The field `Settings.solver` is now
+  `solverName()`; `Settings.solver()` still gives the solver.
+- The constructors of `SimulationRunner.Settings`, `VisualizationSpec` and `ComposedModel.Transition` are
+  now public. Those of the first two do not check their arguments: use `of`, which does.
+- The new records refuse null in their lists, and `Context` in its maps. `Attribute.indexOf(null)` and
+  `SemanticException.at(null)` now throw a `NullPointerException`.
 
 ### Other changes
 

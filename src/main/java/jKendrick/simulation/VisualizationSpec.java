@@ -34,8 +34,12 @@ import java.util.Map;
  * listed. Without {@code data:}, there is one series per value of the model's first attribute (the
  * statuses of the core concern).
  *
+ * <p>{@link #of} checks the arguments of the script; the constructor does not.
+ *
  * @param name the name of the Visualization entity
+ * @param plot the kind of chart; only {@code diagram} for now
  * @param simulation the name of the Simulation that it shows, or null
+ * @param data the names of the series; empty for one series per value of the first attribute
  * @param legendTitle the title of the legend, or null
  * @param legends one label per series, in their order, or empty; a label is null when the script
  *     gives something else than a text or a name

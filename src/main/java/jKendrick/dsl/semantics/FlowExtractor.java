@@ -4,9 +4,11 @@ import jKendrick.model.Concern;
 import jKendrick.model.Expression;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Reads a system of ODEs as a set of transitions, under the hypotheses that let a deterministic
@@ -109,8 +111,8 @@ public final class FlowExtractor {
         //    at most once with each sign in the whole system, otherwise the pairing of -T with +T
         //    would be ambiguous and the equations are not read as flows
         Map<String, Map<String, Term>> positives = new LinkedHashMap<>();
-        java.util.Set<String> seenPositive = new java.util.HashSet<>();
-        java.util.Set<String> seenNegative = new java.util.HashSet<>();
+        Set<String> seenPositive = new HashSet<>();
+        Set<String> seenNegative = new HashSet<>();
         for (Map.Entry<String, List<Term>> entry : terms.entrySet()) {
             Map<String, Term> byKey = new LinkedHashMap<>();
             for (Term term : entry.getValue()) {

@@ -30,8 +30,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * The safety net of behavior-preserving changes, such as the refactorings of the readability plan.
  *
- * <p>The four scripts in {@code src/test/resources/golden} are those of the artifacts repository
- * ({@code kendrick models/Model1.st} to {@code Model4.st}, commit fa034d3). The deterministic
+ * <p>The scripts {@code Model1.st} to {@code Model4.st} in {@code src/test/resources/golden} are
+ * those of the artifacts repository ({@code kendrick models}, commit fa034d3). The deterministic
  * references {@code Model1.csv} to {@code Model4.csv} are rows of the trajectories committed there
  * ({@code generated/kendrick-trajectories}, computed with JKendrick v0.2.6 and reported in the
  * paper), at the times of {@link #PAPER_TIMES}. The other references pin what the paper's
@@ -199,7 +199,12 @@ class GoldenTrajectoriesTest {
     /**
      * The ground model as text, one line per warning, attribute, equation kept, parameter, nonzero
      * initial size and transition, in the order of the model. The values of a table are not shown:
-     * the trajectory depends on them.
+     * the trajectory depends on them. Neither script gives a warning, so the references pin only
+     * their absence.
+     *
+     * <p>Expressions are written as {@link FlowExtractor#text} writes them to match terms, which is
+     * not the syntax of Kendrick: {@code cos(t,)} is {@code cos(t)}, and {@code sum_iinspecies(I)}
+     * is {@code sum_ (i in species) I}.
      */
     private static String translation(GroundModel groundModel) {
         List<String> lines = new ArrayList<>();
@@ -251,11 +256,11 @@ class GoldenTrajectoriesTest {
      */
     private static String simulation(
             String script, String solver, int horizon, int runs, long seed, int substeps) {
-        String paperSolver = "    solver: 'rungeKutta';";
-        String paperHorizon = "    to: 1500;";
+        String solverClause = "    solver: 'rungeKutta';";
+        String horizonClause = "    to: 1500;";
         assertTrue(
-                script.contains(paperSolver) && script.contains(paperHorizon),
-                "the script no longer has the Simulation entity of the paper");
+                script.contains(solverClause) && script.contains(horizonClause),
+                "the script no longer has the solver and the horizon to replace");
         StringBuilder settings = new StringBuilder("    solver: '" + solver + "';");
         if (!solver.equals("rungeKutta")) {
             settings.append("\n    runs: ")
@@ -267,8 +272,8 @@ class GoldenTrajectoriesTest {
         if (substeps != 1) {
             settings.append("\n    substeps: ").append(substeps).append(';');
         }
-        return script.replace(paperSolver, settings.toString())
-                .replace(paperHorizon, "    to: " + horizon + ";");
+        return script.replace(solverClause, settings.toString())
+                .replace(horizonClause, "    to: " + horizon + ";");
     }
 
     private static double[] everyTenDays(int horizon) {

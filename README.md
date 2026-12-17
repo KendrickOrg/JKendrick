@@ -336,7 +336,7 @@ The pipeline is script -> AST -> meta-model objects -> trajectories, one package
 - `jKendrick.dsl.parser.KendrickParserFacade` parses a script with the generated ANTLR parser into
   `jKendrick.dsl.ast.Ast` (`KModel`, `Composition`, `Scenario`, `Simulation`, `Visualization`,
   expressions, `Indexed` names such as `beta_ki` = base `beta`, indices `[ki]`). The AST is purely
-  syntactic and every node records its position.
+  syntactic. Entities, equations, transitions, topologies and assignments record their position.
 - `jKendrick.dsl.semantics.ModelBuilder` gives the AST its meaning by building the objects of
   `jKendrick.model`, which is how the paper defines the semantics of Kendrick: a `KModel` denotes a
   `Concern` (an `Attribute`, parameters, local transitions between attribute values or one equation per
@@ -434,7 +434,9 @@ with four sub-steps). Two scripts that are not models of the paper cover the con
 leave out: `Constructs.st` (renamed concerns, inflows and outflows, negated factors and terms, nested sums, a
 two-way topology, a weighted connection matrix, entry values) and `OdesOnly.st` (equations that are not in
 flow form). Their translation is pinned as text, and their trajectory as numbers. A last test checks that the
-command line writes `Trajectory.toCsv()`, the format the artifacts read. After a deliberate change of behavior, regenerate the references with
+command line writes `Trajectory.toCsv()`, the format the artifacts read.
+
+After a deliberate change of behavior, regenerate the references with
 `mvn test -Dtest=GoldenTrajectoriesTest -Dgolden.update=true` (the run then fails, so that a forgotten switch
 cannot turn the net off), review `git diff`, regenerate `generated/kendrick-trajectories` in the artifacts
 repository, check that the paper's numbers still hold, and say in the commit why the references changed.

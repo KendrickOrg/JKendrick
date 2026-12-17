@@ -168,7 +168,7 @@ final class ScenarioBuilder {
         }
         checkIsNotN(base);
         checkIsAValue(base);
-        initialState.assignCompartment(sizes(assignment));
+        initialState.assignCompartment(requireNumbers(assignment));
     }
 
     private void checkIsNotN(String base) {
@@ -187,14 +187,14 @@ final class ScenarioBuilder {
         }
     }
 
-    /** The assignment of initial sizes: they are numbers, not a formula. */
-    private Ast.ValueAssignment sizes(Ast.Assignment assignment) {
+    /** The assignment, if it gives numbers: initial sizes are not given by a formula. */
+    private Ast.ValueAssignment requireNumbers(Ast.Assignment assignment) {
         return switch (assignment) {
-            case Ast.ValueAssignment given -> given;
-            case Ast.FormulaAssignment given ->
+            case Ast.ValueAssignment numbers -> numbers;
+            case Ast.FormulaAssignment formula ->
                     throw new SemanticException(
                             "%s: compartment %s cannot be given a formula"
-                                    .formatted(where, given.target()));
+                                    .formatted(where, formula.target()));
         };
     }
 
@@ -203,21 +203,21 @@ final class ScenarioBuilder {
         Ast.Indexed target = assignment.target();
         List<ParameterValue.IndexSpec> specs = indexSpecs(target);
         return switch (assignment) {
-            case Ast.FormulaAssignment given -> {
+            case Ast.FormulaAssignment assigned -> {
                 checkIsIndexedByVariables(specs, target);
-                Expression formula = ExpressionBuilder.expression(given.formula());
+                Expression formula = ExpressionBuilder.expression(assigned.formula());
                 yield new ParameterValue.Formula(specs, formula, null);
             }
-            case Ast.ValueAssignment given when specs.isEmpty() ->
-                    new ParameterValue.Constant(number(given.value(), target));
-            case Ast.ValueAssignment given -> {
+            case Ast.ValueAssignment numbers when specs.isEmpty() ->
+                    new ParameterValue.Constant(requireNumber(numbers.value(), target));
+            case Ast.ValueAssignment numbers -> {
                 List<Attribute> domains = new ArrayList<>();
                 for (ParameterValue.IndexSpec spec : specs) {
                     domains.add(composed.attribute(spec.attribute()));
                 }
-                initialState.checkShape(given.value(), domains, 0, target.toString());
+                initialState.checkShape(numbers.value(), domains, 0, target.toString());
                 yield new ParameterValue.Table(
-                        specs, domains, ExpressionBuilder.numberArray(given.value()));
+                        specs, domains, ExpressionBuilder.numberArray(numbers.value()));
             }
         };
     }
@@ -283,8 +283,8 @@ final class ScenarioBuilder {
         }
     }
 
-    /** The value of a parameter without indices: a number, not an array. */
-    private double number(Ast.NumberArray value, Ast.Indexed target) {
+    /** The number, if it is one: a parameter without indices is not given an array. */
+    private double requireNumber(Ast.NumberArray value, Ast.Indexed target) {
         return switch (value) {
             case Ast.NumberArray.Scalar number -> number.value();
             case Ast.NumberArray.Nested _ ->

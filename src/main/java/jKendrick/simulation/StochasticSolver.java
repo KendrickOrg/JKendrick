@@ -6,6 +6,7 @@ import jKendrick.model.GroundModel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.SplittableRandom;
 
 /**
  * Common part of the stochastic solvers: they simulate the composed CTMC, whose events are the
@@ -62,7 +63,7 @@ public abstract class StochasticSolver implements Solver {
         // one seed per run from SplitMix64: consecutive seeds of java.util.Random give nearly
         // equal first draws, which made the first clocks of the next reaction method nearly
         // equal across runs
-        java.util.SplittableRandom seeds = new java.util.SplittableRandom(seed);
+        SplittableRandom seeds = new SplittableRandom(seed);
         for (int r = 0; r < runs; r++) {
             result.add(run(groundModel, from, to, step, new Random(seeds.nextLong())));
         }

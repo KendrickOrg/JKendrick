@@ -29,6 +29,8 @@ import java.util.Set;
  *   <li>{@code groundModel} is the ground model whose parameters, compartments and attributes the
  *       expression names.
  * </ul>
+ *
+ * <p>The state is an array: it is not copied, and {@code equals} compares it by identity.
  */
 public record Context(
         GroundModel groundModel,

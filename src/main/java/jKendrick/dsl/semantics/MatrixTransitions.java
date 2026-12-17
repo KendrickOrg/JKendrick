@@ -72,9 +72,7 @@ final class MatrixTransitions {
     private double[][] matrix() {
         if (kmodel.topology() == null) {
             checkMatrixHasAttribute();
-            return kmodel.connectionMatrix().stream()
-                    .map(row -> row.stream().mapToDouble(Double::doubleValue).toArray())
-                    .toArray(double[][]::new);
+            return toArray(kmodel.connectionMatrix());
         }
         checkHasNoConnectionMatrix(kmodel.topology());
         checkTopologyHasAttribute(kmodel.topology());
@@ -84,6 +82,12 @@ final class MatrixTransitions {
             addReverseEdges(matrix);
         }
         return matrix;
+    }
+
+    private static double[][] toArray(List<List<Double>> rows) {
+        return rows.stream()
+                .map(row -> row.stream().mapToDouble(Double::doubleValue).toArray())
+                .toArray(double[][]::new);
     }
 
     /**

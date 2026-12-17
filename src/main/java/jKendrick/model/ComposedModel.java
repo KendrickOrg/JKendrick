@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -264,7 +265,7 @@ public final class ComposedModel {
 
     /** The names of the attributes with an entry value, other than {@code own}. */
     public Set<String> entryAttributes(String own) {
-        Set<String> names = new java.util.LinkedHashSet<>();
+        Set<String> names = new LinkedHashSet<>();
         for (Attribute attribute : attributes) {
             if (!attribute.name().equals(own) && attribute.entry() != null) {
                 names.add(attribute.name());

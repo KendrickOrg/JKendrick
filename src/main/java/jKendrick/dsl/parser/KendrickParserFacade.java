@@ -21,6 +21,7 @@ import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.RecognitionException;
 import org.antlr.v4.runtime.Recognizer;
 import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 /**
@@ -133,33 +134,40 @@ public final class KendrickParserFacade {
 
             for (KendrickParser.ModelClauseContext clause : ctx.modelClause()) {
                 switch (clause) {
-                    case KendrickParser.AttributeClauseContext given ->
-                            attribute =
-                                    new Ast.Attribute(
-                                            given.attr.getText(), domainValues(given.domain()));
-                    case KendrickParser.ParametersClauseContext given ->
-                            given.ID().forEach(name -> parameters.add(name.getText()));
-                    case KendrickParser.EquationsClauseContext given ->
-                            given.equation().forEach(each -> equations.add(equation(each)));
-                    case KendrickParser.TransitionsClauseContext given ->
-                            given.transition().forEach(each -> transitions.add(transition(each)));
-                    case KendrickParser.ConnectionMatrixClauseContext given ->
+                    case KendrickParser.AttributeClauseContext attributeClause ->
+                            attribute = attribute(attributeClause);
+                    case KendrickParser.ParametersClauseContext names ->
+                            names.ID().stream().map(ParseTree::getText).forEach(parameters::add);
+                    case KendrickParser.EquationsClauseContext system ->
+                            system.equation().stream()
+                                    .map(AstBuilder::equation)
+                                    .forEach(equations::add);
+                    case KendrickParser.TransitionsClauseContext list ->
+                            list.transition().stream()
+                                    .map(AstBuilder::transition)
+                                    .forEach(transitions::add);
+                    case KendrickParser.ConnectionMatrixClauseContext matrix ->
                             connectionMatrix =
-                                    given.row().stream().map(row -> numbers(row.NUMBER())).toList();
-                    case KendrickParser.TopologyClauseContext given -> topology = topology(given);
-                    case KendrickParser.EntryClauseContext given ->
-                            entry = given.entryValue.getText();
+                                    matrix.row().stream()
+                                            .map(row -> numbers(row.NUMBER()))
+                                            .toList();
+                    case KendrickParser.TopologyClauseContext graph -> topology = topology(graph);
+                    case KendrickParser.EntryClauseContext entryClause ->
+                            entry = entryClause.entryValue.getText();
                     case KendrickParser.InheritedClauseContext _ -> inherited = true;
-                    case KendrickParser.TransitionRateClauseContext given ->
-                            transitionRate = expression(given.expr());
-                    case KendrickParser.ParameterFormulaClauseContext given ->
-                            formulas.put(keywordName(given.KEYWORD()), expression(given.expr()));
+                    case KendrickParser.TransitionRateClauseContext rate ->
+                            transitionRate = expression(rate.expr());
+                    case KendrickParser.ParameterFormulaClauseContext formula ->
+                            formulas.put(
+                                    keywordName(formula.KEYWORD()), expression(formula.expr()));
                     default -> throw unknownAlternative(clause);
                 }
             }
             return new Ast.KModel(
                     ctx.name.getText(),
                     attribute,
+                    entry,
+                    inherited,
                     parameters,
                     formulas,
                     equations,
@@ -167,9 +175,11 @@ public final class KendrickParserFacade {
                     connectionMatrix,
                     topology,
                     transitionRate,
-                    entry,
-                    inherited,
                     position(ctx));
+        }
+
+        private static Ast.Attribute attribute(KendrickParser.AttributeClauseContext ctx) {
+            return new Ast.Attribute(ctx.attr.getText(), domainValues(ctx.domain()));
         }
 
         private static List<String> domainValues(KendrickParser.DomainContext domain) {
@@ -234,26 +244,28 @@ public final class KendrickParserFacade {
             List<Ast.Assignment> assignments = new ArrayList<>();
             for (KendrickParser.AssignmentContext assignment : ctx.assignment()) {
                 switch (assignment) {
-                    case KendrickParser.VarAssignmentContext given ->
-                            given.binding().forEach(each -> bindings.add(binding(each)));
-                    case KendrickParser.ArrayAssignmentContext given ->
+                    case KendrickParser.VarAssignmentContext variables ->
+                            variables.binding().stream()
+                                    .map(AstBuilder::binding)
+                                    .forEach(bindings::add);
+                    case KendrickParser.ArrayAssignmentContext array ->
                             assignments.add(
                                     new Ast.ValueAssignment(
-                                            target(given.KEYWORD()),
-                                            numberArray(given.numberArray()),
-                                            position(given)));
-                    case KendrickParser.ScalarAssignmentContext given ->
+                                            target(array.KEYWORD()),
+                                            numberArray(array.numberArray()),
+                                            position(array)));
+                    case KendrickParser.ScalarAssignmentContext number ->
                             assignments.add(
                                     new Ast.ValueAssignment(
-                                            target(given.KEYWORD()),
-                                            new Ast.NumberArray.Scalar(number(given.NUMBER())),
-                                            position(given)));
-                    case KendrickParser.FormulaAssignmentContext given ->
+                                            target(number.KEYWORD()),
+                                            new Ast.NumberArray.Scalar(number(number.NUMBER())),
+                                            position(number)));
+                    case KendrickParser.FormulaAssignmentContext formula ->
                             assignments.add(
                                     new Ast.FormulaAssignment(
-                                            target(given.KEYWORD()),
-                                            expression(given.expr()),
-                                            position(given)));
+                                            target(formula.KEYWORD()),
+                                            expression(formula.expr()),
+                                            position(formula)));
                     default -> throw unknownAlternative(assignment);
                 }
             }

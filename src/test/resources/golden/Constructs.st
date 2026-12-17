@@ -1,7 +1,7 @@
 "Not a model of the paper: a script that uses the constructs that Models 1 to 4 leave out, with
  arbitrary values. It has renamed concerns, inflows and outflows, equations with a negated factor, a
  negated term and a denominator, nested sums, a two-way topology, a weighted connection matrix, and
- entry values."
+ entry values. GoldenTrajectoriesTest replaces the lines of the solver and of the horizon (to:)."
 
 KModel Epidemic
     attribute: #(status in (S I R));
